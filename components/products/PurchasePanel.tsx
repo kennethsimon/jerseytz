@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, Minus, Plus, ShoppingBag, Truck, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Minus, Plus, Shirt, ShoppingBag, Truck, X } from 'lucide-react';
 import { brands, formatPrice, sizes, type Product, type ProductPhoto, type Size } from '../../lib/catalogue';
+import { productEdition, productTitle } from '../../lib/product-details';
 import { subtotal, type BagItem, type Printing } from '../../lib/bag';
 import { BagLine } from '../bag/BagContents';
 import { useBag } from '../bag/BagProvider';
@@ -42,6 +43,7 @@ export function PurchasePanel({ product }: { product: Product }) {
   const variant = variants.find(option => option.size === size);
   const inventory = variant?.inventory ?? product.inventory;
   const limit = Math.max(1, Math.min(orderLimit, inventory ?? orderLimit));
+  const title = productTitle(product);
   const price = variant?.price ?? edition?.price ?? product.price;
   const config = product.personalization;
   const printFee = mode === 'none' ? 0 : config?.fee ?? 0;
@@ -73,6 +75,11 @@ export function PurchasePanel({ product }: { product: Product }) {
     if (error === 'size' || error === 'stock') setError(undefined);
   }
 
+  function changePrintMode(next: typeof mode) {
+    setMode(next);
+    if (error === 'printing') setError(undefined);
+  }
+
   function addToBag(trigger: HTMLButtonElement) {
     if (!variant) {
       setError('size');
@@ -84,7 +91,7 @@ export function PurchasePanel({ product }: { product: Product }) {
       setError('printing');
       if (printOptions.current) {
         printOptions.current.open = true;
-        printOptions.current.querySelector<HTMLElement>(mode === 'player' ? 'select' : 'input[type="text"]')?.focus();
+        printOptions.current.querySelector<HTMLElement>(mode === 'player' ? '.pdp-player select' : 'input[type="text"]')?.focus();
       }
       return;
     }
@@ -92,7 +99,7 @@ export function PurchasePanel({ product }: { product: Product }) {
       ? { mode, name: printName, number: printNumber, fee: config.fee } : undefined;
     const item: BagItem = {
       productId: product.id, variantId: variant.id, slug: product.slug, name: product.name, image: photos[0]?.src,
-      size: variant.size, edition: edition?.label ?? product.variant, editionId,
+      size: variant.size, edition: edition?.label ?? productEdition(product), editionId,
       quantity, unitPrice: price, personalization: printing, currency: product.currency, inventory,
     };
     if (!add(item)) {
@@ -113,9 +120,10 @@ export function PurchasePanel({ product }: { product: Product }) {
         <ProductGallery key={editionId} name={product.name} photos={photos} />
         <div className="pdp-buy">
           <div className="pdp-heading">
-            <p className="pdp-kicker">{brand && <><Link href={`/shop/brand/${brand[0]}`}>{brand[1]}</Link> · </>}{product.season}</p>
-            <h1>{product.name}</h1>
-            <p className="pdp-variant">{edition?.label ?? product.variant}</p>
+            {brand && <p className="pdp-kicker"><Link href={`/shop/brand/${brand[0]}`}>{brand[1]}</Link></p>}
+            <h1>{title}</h1>
+            {edition ? <p className="pdp-variant">{edition.label}</p>
+              : /^stadium\b/i.test(product.variant) && <p className="pdp-variant">Stadium edition</p>}
             <p className="pdp-price">{formatPrice(price)}{product.compareAtPrice != null && product.compareAtPrice > price && <del>{formatPrice(product.compareAtPrice)}</del>}</p>
             <p className="pdp-muted">Product preview · Sample prices and sizes · Stock unverified</p>
           </div>
@@ -147,19 +155,23 @@ export function PurchasePanel({ product }: { product: Product }) {
           </div>
 
           {config && <details className="pdp-details pdp-personalization" ref={printOptions}>
-            <summary><span>Personalize your jersey <small>{mode === 'none' ? `Optional · ${formatPrice(config.fee)}` : printValid ? `${printName} · No. ${printNumber}` : 'Name and number'}</small></span><ChevronDown size={17} /></summary>
+            <summary>
+              <Shirt className="pdp-print-icon" size={20} strokeWidth={1.6} aria-hidden="true" />
+              <span className="pdp-print-label">Make it yours <small>Add your name and number</small></span>
+              <span className="pdp-print-fee">+{formatPrice(config.fee)}<small>per jersey</small></span>
+              <ChevronDown className="pdp-print-chevron" size={17} aria-hidden="true" />
+            </summary>
             <div className="pdp-print-fields">
-              <label>Printing option
-                <select value={mode} onChange={event => {
-                  setMode(event.target.value as typeof mode);
-                  if (error === 'printing') setError(undefined);
-                }}>
+              {config.players?.length ? <label>Printing option
+                <select value={mode} onChange={event => changePrintMode(event.target.value as typeof mode)}>
                   <option value="none">No personalization</option>
-                  {!!config.players?.length && <option value="player">Player name and number</option>}
+                  <option value="player">Player name and number</option>
                   <option value="custom">Custom name and number</option>
                 </select>
-              </label>
-              {mode === 'player' && <label>Player<select value={player} onChange={event => setPlayer(event.target.value)}><option value="">Select a player</option>
+              </label> : <button type="button" className="pdp-underlined pdp-print-toggle" onClick={() => changePrintMode(mode === 'none' ? 'custom' : 'none')}>
+                {mode === 'none' ? 'Add custom printing' : 'Remove personalization'}
+              </button>}
+              {mode === 'player' && <label className="pdp-player">Player<select value={player} onChange={event => setPlayer(event.target.value)}><option value="">Select a player</option>
                 {config.players?.map((entry, index) => <option key={`${entry.name}-${entry.number}`} value={index}>{entry.name} · {entry.number}</option>)}
               </select></label>}
               {mode === 'custom' && <div className="pdp-print-inputs">
@@ -179,10 +191,13 @@ export function PurchasePanel({ product }: { product: Product }) {
           </details>}
 
           <div className="pdp-quantity-row">
-            <div className="pdp-quantity" role="group" aria-label="Quantity">
-              <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)}><Minus size={16} /></button>
-              <output aria-label="Selected quantity">{quantity}</output>
-              <button type="button" aria-label="Increase quantity" disabled={quantity >= limit} onClick={() => setQuantity(quantity + 1)}><Plus size={16} /></button>
+            <div className="pdp-quantity-control">
+              <span id={`${fieldId}-quantity`}>Quantity</span>
+              <div className="pdp-quantity" role="group" aria-labelledby={`${fieldId}-quantity`}>
+                <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)}><Minus size={16} /></button>
+                <output aria-label="Selected quantity">{quantity}</output>
+                <button type="button" aria-label="Increase quantity" disabled={quantity >= limit} onClick={() => setQuantity(quantity + 1)}><Plus size={16} /></button>
+              </div>
             </div>
             <p className="pdp-total">Total <strong aria-live="polite">{formatPrice(total)}</strong></p>
           </div>

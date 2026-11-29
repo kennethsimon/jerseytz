@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ProductGrid } from '../../../components/products/ProductGrid';
 import { PurchasePanel } from '../../../components/products/PurchasePanel';
 import { brands, formatPrice, jerseyTypes, products, type Product } from '../../../lib/catalogue';
+import { productDescription, productTitle } from '../../../lib/product-details';
 import '../../shop.css';
 import '../../product.css';
 
@@ -19,7 +20,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const item = products.find(product => product.slug === slug);
-  return item ? { title: `${item.name} ${item.season} | JerseyTZ`, description: item.description } : {};
+  return item ? { title: `${productTitle(item)} | JerseyTZ`, description: productDescription(item) } : {};
 }
 
 function relatedProducts(product: Product) {
@@ -27,10 +28,10 @@ function relatedProducts(product: Product) {
     return (product.relatedIds?.includes(item.id) ? 32 : 0) +
       (product.club && item.club === product.club ? 16 : 0) +
       (product.league && item.league === product.league ? 8 : 0) +
-      (item.category === product.category ? 4 : 0) + (item.brand === product.brand ? 2 : 0);
+      (item.brand === product.brand ? 2 : 0);
   }
 
-  return products.filter(item => item.id !== product.id)
+  return products.filter(item => item.id !== product.id && item.category === product.category)
     .sort((a, b) => score(b) - score(a) || Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
     .slice(0, 4);
 }
@@ -56,7 +57,10 @@ export default async function ProductPage({ params }: Props) {
       <PurchasePanel key={product.id} product={product} />
 
       <section className="pdp-information" aria-labelledby="pdp-information">
-        <h2 id="pdp-information">Product information</h2>
+        <div className="pdp-editorial">
+          <h2 id="pdp-information">Product information</h2>
+          <p>{productDescription(product)}</p>
+        </div>
         <div>
           <details className="pdp-details" open>
             <summary>Product details <ChevronDown size={17} /></summary>
@@ -65,7 +69,8 @@ export default async function ProductPage({ params }: Props) {
               <div><dt>Season</dt><dd>{product.season}</dd></div>
               {brand && <div><dt>Brand</dt><dd>{brand}</dd></div>}
               <div><dt>Jersey type</dt><dd>{jerseyTypes.find(([key]) => key === product.jerseyType)?.[1]}</dd></div>
-              <div><dt>{product.editions?.length ? 'Editions' : 'Edition'}</dt><dd>{product.editions?.map(edition => edition.label).join(', ') || product.variant}</dd></div>
+              {product.editions?.length ? <div><dt>Editions</dt><dd>{product.editions.map(edition => edition.label).join(', ')}</dd></div>
+                : /^stadium\b/i.test(product.variant) && <div><dt>Edition</dt><dd>Stadium</dd></div>}
               {product.code && <div><dt>Product code</dt><dd>{product.code}</dd></div>}
             </dl>
           </details>
