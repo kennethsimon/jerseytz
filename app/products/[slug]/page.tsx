@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, ChevronRight } from 'lucide-react';
-import { WishlistButton } from '../../../components/products/ProductGrid';
-import { Photo } from '../../../components/shared/Photo';
-import { brands, formatPrice, leagues, products } from '../../../lib/catalogue';
-import { availableImages } from '../../../lib/storefront-images';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ProductGrid } from '../../../components/products/ProductGrid';
+import { PurchasePanel } from '../../../components/products/PurchasePanel';
+import { brands, formatPrice, jerseyTypes, products, type Product } from '../../../lib/catalogue';
 import '../../shop.css';
+import '../../product.css';
 
 type Props = { params: Promise<{ slug: string }> };
+
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return products.map(({ slug }) => ({ slug }));
@@ -20,45 +22,72 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return item ? { title: `${item.name} ${item.season} | JerseyTZ`, description: item.description } : {};
 }
 
+function relatedProducts(product: Product) {
+  function score(item: Product) {
+    return (product.relatedIds?.includes(item.id) ? 32 : 0) +
+      (product.club && item.club === product.club ? 16 : 0) +
+      (product.league && item.league === product.league ? 8 : 0) +
+      (item.category === product.category ? 4 : 0) + (item.brand === product.brand ? 2 : 0);
+  }
+
+  return products.filter(item => item.id !== product.id)
+    .sort((a, b) => score(b) - score(a) || Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
+    .slice(0, 4);
+}
+
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const product = products.find(item => item.slug === slug);
   if (!product) notFound();
-  const installed = new Set(availableImages());
-  const image = product.images.find(path => installed.has(path));
-  const league = leagues.find(([id]) => id === product.league);
-  const brand = brands.find(([id]) => id === product.brand);
+  const brand = brands.find(([id]) => id === product.brand)?.[1];
   const category = product.category === 'national'
     ? { label: 'National Team Jerseys', href: '/shop/national-teams' }
     : { label: 'Club Jerseys', href: '/shop/club-jerseys' };
+  const related = relatedProducts(product);
 
   return (
-    <div className="shell shop-page">
+    <div className="shell pdp-page">
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link><ChevronRight size={12} aria-hidden="true" />
         <Link href="/shop">Shop</Link><ChevronRight size={12} aria-hidden="true" />
         <Link href={category.href}>{category.label}</Link><ChevronRight size={12} aria-hidden="true" />
         <span aria-current="page">{product.name}</span>
       </nav>
-      <article className="product-preview">
-        <div className="product-image">
-          <Photo src={image} alt={`${product.name} ${product.season} ${product.variant}, front view`} fill sizes="(max-width: 720px) 92vw, 47vw" fallback="Photo unavailable" loading="eager" />
+      <PurchasePanel key={product.id} product={product} />
+
+      <section className="pdp-information" aria-labelledby="pdp-information">
+        <h2 id="pdp-information">Product information</h2>
+        <div>
+          <details className="pdp-details" open>
+            <summary>Product details <ChevronDown size={17} /></summary>
+            <dl className="pdp-specs">
+              <div><dt>{product.club ? 'Club' : 'National team'}</dt><dd>{product.club ?? product.country}</dd></div>
+              <div><dt>Season</dt><dd>{product.season}</dd></div>
+              {brand && <div><dt>Brand</dt><dd>{brand}</dd></div>}
+              <div><dt>Jersey type</dt><dd>{jerseyTypes.find(([key]) => key === product.jerseyType)?.[1]}</dd></div>
+              <div><dt>{product.editions?.length ? 'Editions' : 'Edition'}</dt><dd>{product.editions?.map(edition => edition.label).join(', ') || product.variant}</dd></div>
+              {product.code && <div><dt>Product code</dt><dd>{product.code}</dd></div>}
+            </dl>
+          </details>
+          <details className="pdp-details">
+            <summary>Material &amp; care <ChevronDown size={17} /></summary>
+            <p>{product.materialAndCare ?? 'Verified fabric and care information is unavailable for this jersey.'}</p>
+          </details>
+          <details className="pdp-details">
+            <summary>Delivery &amp; returns <ChevronDown size={17} /></summary>
+            <p>Delivery options and charges for Dar es Salaam and other regions will be confirmed during checkout. Return terms are pending.</p>
+          </details>
+          {product.personalization && <details className="pdp-details">
+            <summary>Personalization information <ChevronDown size={17} /></summary>
+            <p>Custom printing adds a sample fee of {formatPrice(product.personalization.fee)} per jersey. Review the spelling and number before you add it to your bag.</p>
+          </details>}
         </div>
-        <div className="product-preview-copy">
-          {brand && <Link className="text-link" href={`/shop/brand/${brand[0]}`}>{brand[1]}</Link>}
-          <h1>{product.name}</h1>
-          <p>{product.season} · {product.variant}</p>
-          <strong className="product-preview-price">{formatPrice(product.price)}</strong>
-          <p>{product.description}</p>
-          <WishlistButton product={product} className="shop-outline product-preview-wishlist" showLabel />
-          <p className="shop-preview">Product preview · Sample price · Stock unverified</p>
-          <div className="product-preview-links">
-            {product.club && <Link className="text-link" href={`/shop/club/${product.teamSlug}`}>Shop {product.club} <ArrowRight size={15} aria-hidden="true" /></Link>}
-            {league && <Link className="text-link" href={`/shop/league/${league[0]}`}>Shop {league[1]} <ArrowRight size={15} aria-hidden="true" /></Link>}
-            <Link className="text-link" href={category.href}>View {category.label} <ArrowRight size={15} aria-hidden="true" /></Link>
-          </div>
-        </div>
-      </article>
+      </section>
+
+      {!!related.length && <section className="pdp-related" aria-labelledby="pdp-related">
+        <div className="section-heading"><h2 id="pdp-related">You May Also Like</h2><Link href={category.href} className="text-link">Shop {category.label} <span aria-hidden="true">↗</span></Link></div>
+        <ProductGrid products={related} />
+      </section>}
     </div>
   );
 }

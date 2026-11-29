@@ -9,7 +9,11 @@ import {
 export function availableImages() {
   return [
     heroImage, mobileHeroImage, editorialHeroImage, mobileEditorialHeroImage, promoImage,
-    ...products.flatMap(({ images }) => images),
+    ...products.flatMap(product => [
+      ...product.images,
+      ...(product.gallery ?? []).map(photo => photo.src),
+      ...(product.editions ?? []).flatMap(edition => (edition.images ?? []).map(photo => photo.src)),
+    ]),
     ...new Set(products.flatMap(product => product.club ? clubCrestImages(product.teamSlug) : [])),
     ...collections.map(({ id }) => collectionImage(id)),
     ...brands.map(([id]) => brandImage(id)),

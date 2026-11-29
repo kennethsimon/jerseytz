@@ -96,7 +96,7 @@ export function filterOptions(scope: Scope): FilterOptions {
   return {
     category: categories, league: leagues,
     team: teamOptions(scopedProducts(scope)),
-    size: sizes.map(size => [size, size]),
+    size: sizes.filter(size => products.some(product => product.availableSizes.includes(size))).map(size => [size, size]),
     brand: brands,
     season: [...new Set(products.map(product => product.season))].sort((a, b) => collator.compare(b, a)).map(season => [season, season]),
     type: jerseyTypes,

@@ -4,16 +4,18 @@ import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'luc
 import { currency } from '../../lib/catalogue';
 
 export type Panel = 'search' | 'wishlist' | null;
-export type Info = 'Our Story' | 'Help Center' | 'Contact' | 'Shopping Bag' | 'Customer Account' | 'Language' | 'Payment Information' | 'Social Media';
+export type Info = 'Our Story' | 'Help Center' | 'Contact' | 'Customer Account' | 'Language' | 'Payment Information' | 'Social Media';
 
 const links = [
   ['National Teams', '/shop/national-teams'], ['Club Jerseys', '/shop/club-jerseys'], ['Retro Jerseys', '/shop/retro-jerseys'],
   ['New Arrivals', '/shop/new-arrivals'], ['Collections', '/shop/collections'],
 ];
 
-export function Header({ panel, count, onPanel, onInfo }: {
+export function Header({ panel, count, bagCount, onBag, onPanel, onInfo }: {
   panel: Panel;
   count: number;
+  bagCount: number;
+  onBag: () => void;
   onPanel: (panel: Panel) => void;
   onInfo: (title: Info) => void;
 }) {
@@ -76,7 +78,7 @@ export function Header({ panel, count, onPanel, onInfo }: {
           <button className="icon" aria-label="Search" aria-expanded={panel === 'search'} onClick={() => onPanel(panel === 'search' ? null : 'search')}><Search /></button>
           <button className="icon" aria-label={`Wishlist, ${count} saved`} aria-pressed={panel === 'wishlist'} onClick={() => onPanel(panel === 'wishlist' ? null : 'wishlist')}><Heart />{count > 0 && <span className="count">{count}</span>}</button>
           <button className="icon account-action" aria-label="Customer account" onClick={() => onInfo('Customer Account')}><UserRound /></button>
-          <button className="icon" aria-label="Shopping bag, 0 items" onClick={() => onInfo('Shopping Bag')}><ShoppingBag /><span className="count bag-count">0</span></button>
+          <Link href="/bag" className="icon" aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`} onClick={onBag}><ShoppingBag /><span className="count bag-count">{bagCount}</span></Link>
         </div>
       </div>
       <dialog className="mobile-drawer" ref={drawer} aria-labelledby="menu-title" onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>

@@ -9,6 +9,8 @@ import { matchingProducts } from '../../lib/shop';
 import { ProductGrid } from '../products/ProductGrid';
 import { Footer } from './Footer';
 import { Header, type Info, type Panel } from './Header';
+import { BagProvider, useBag } from '../bag/BagProvider';
+import { quantityTotal } from '../../lib/bag';
 import { StorefrontContext } from './StorefrontContext';
 
 const wishlistKey = 'jerseytz-wishlist';
@@ -16,7 +18,6 @@ const messages: Record<Info, string> = {
   'Our Story': 'JerseyTZ brings club and national team football style together for supporters in Tanzania.',
   'Help Center': 'Browse the catalogue, search by team or save jerseys to your wishlist. Orders and delivery are coming in a future release.',
   Contact: 'JerseyTZ contact details will be published when customer service opens.',
-  'Shopping Bag': 'Your bag is empty. Ordering is coming in a future release.',
   'Customer Account': 'Customer accounts are coming in a future release. Your wishlist is saved on this device.',
   Language: `${locales[defaultLocale].label} is selected. ${locales.sw.label} is coming in a future release.`,
   'Payment Information': 'Catalogue prices are shown in Tanzanian shillings (TZS). Payment options will be published when ordering opens.',
@@ -24,6 +25,11 @@ const messages: Record<Info, string> = {
 };
 
 export function StorefrontShell({ images, children }: { images: string[]; children: React.ReactNode }) {
+  return <BagProvider><StorefrontContent images={images}>{children}</StorefrontContent></BagProvider>;
+}
+
+function StorefrontContent({ images, children }: { images: string[]; children: React.ReactNode }) {
+  const { items } = useBag();
   const pathname = usePathname();
   const router = useRouter();
   const [activePanel, setActivePanel] = useState<{ type: Panel; path: string } | null>(null);
@@ -87,7 +93,7 @@ export function StorefrontShell({ images, children }: { images: string[]; childr
 
   return (
     <StorefrontContext.Provider value={{ images: imageSet, saved, toggleSaved }}>
-      <Header panel={panel} count={saved.length} onPanel={openPanel} onInfo={openInfo} />
+      <Header panel={panel} count={saved.length} bagCount={quantityTotal(items)} onBag={() => openPanel(null)} onPanel={openPanel} onInfo={openInfo} />
       <main id="main">
         {panel ? (
           <section className="shell section results" aria-labelledby="results-title" onKeyDown={event => {

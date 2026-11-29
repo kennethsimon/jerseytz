@@ -1,7 +1,7 @@
 import { productImage } from './image-paths';
 
 export const currency = 'TZS';
-export const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+export const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as const;
 
 export const categories = [
   ['club', 'Club jerseys'], ['national', 'National teams'], ['retro', 'Retro jerseys'], ['training', 'Training apparel'],
@@ -19,6 +19,19 @@ export const jerseyTypes = [
 export type Size = typeof sizes[number];
 export type Category = typeof categories[number][0];
 export type League = typeof leagues[number][0];
+
+export type ProductPhoto = { src: string; view: 'Front' | 'Back' | 'Side' | 'Crest' | 'Fabric' | 'Lifestyle' };
+export type SizeVariant = { id: string; size: Size; inventory: number | null; price?: number };
+export type Edition = {
+  id: string; label: string; price?: number; images?: readonly ProductPhoto[]; variants: readonly SizeVariant[];
+};
+export type PersonalizationConfig = {
+  fee: number; maxNameLength: number; minNumber: number; maxNumber: number;
+  players?: readonly { name: string; number: string }[];
+};
+
+const demoPrinting: PersonalizationConfig = { fee: 5000, maxNameLength: 14, minNumber: 0, maxNumber: 99 };
+const demoSizes = sizes.filter(size => size !== 'XXXL');
 
 export type Product = {
   id: string;
@@ -39,7 +52,13 @@ export type Product = {
   currency: typeof currency;
   images: readonly string[];
   availableSizes: readonly Size[];
-  variants: readonly { id: string; size: Size; inventory: number | null }[];
+  variants: readonly SizeVariant[];
+  gallery?: readonly ProductPhoto[];
+  editions?: readonly Edition[];
+  personalization?: PersonalizationConfig;
+  code?: string;
+  materialAndCare?: string;
+  relatedIds?: readonly string[];
   inventory: number | null;
   featured: boolean;
   createdAt: string | null;
@@ -70,8 +89,9 @@ export const products: Product[] = demoProducts.map(product => ({
   currency,
   images: [productImage(product.id)],
   // These sizes demonstrate filtering. Inventory has not been supplied.
-  availableSizes: sizes,
-  variants: sizes.map(size => ({ id: `${product.id}-${size}`, size, inventory: null })),
+  availableSizes: demoSizes,
+  personalization: demoPrinting,
+  variants: demoSizes.map(size => ({ id: `${product.id}-${size}`, size, inventory: null })),
   inventory: null,
   featured: true,
   createdAt: null,
