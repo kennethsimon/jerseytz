@@ -1,4 +1,21 @@
-import './globals.css';
 import type { Metadata } from 'next';
-export const metadata: Metadata = {title:'JerseyTZ | Football starts here',description:'Discover football jerseys and collections.'};
-export default function Layout({children}:{children:React.ReactNode}) {return <html lang="en"><body>{children}</body></html>}
+import localFont from 'next/font/local';
+import { defaultLocale } from '../lib/catalogue';
+import './globals.css';
+
+const inter = localFont({ src: './fonts/inter.woff2', variable: '--font-inter', weight: '100 900', display: 'swap' });
+const interTight = localFont({ src: './fonts/inter-tight.woff2', variable: '--font-inter-tight', weight: '100 900', display: 'swap' });
+const barlow = localFont({ src: './fonts/barlow-condensed.woff2', variable: '--font-barlow', weight: '800', display: 'swap' });
+
+export const metadata: Metadata = {
+  title: 'JerseyTZ | Football Jerseys in Tanzania',
+  description: 'Explore national team, club and retro football jerseys at JerseyTZ.',
+};
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang={defaultLocale}>
+      <body className={`${inter.variable} ${interTight.variable} ${barlow.variable}`}>{children}</body>
+    </html>
+  );
+}
