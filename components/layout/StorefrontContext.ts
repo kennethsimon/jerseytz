@@ -5,6 +5,8 @@ import { createContext, useContext } from 'react';
 export const StorefrontContext = createContext<{
   images: ReadonlySet<string>;
   saved: readonly string[];
+  wishlistReady: boolean;
+  saveProduct: (id: string) => boolean;
   toggleSaved: (id: string) => void;
 } | null>(null);
 

@@ -2,21 +2,19 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, Minus, Plus, Shirt, ShoppingBag, Truck, X } from 'lucide-react';
-import { brands, formatPrice, sizes, type Product, type ProductPhoto, type Size } from '../../lib/catalogue';
-import { productEdition, productTitle } from '../../lib/product-details';
-import { subtotal, type BagItem, type Printing } from '../../lib/bag';
-import { BagLine } from '../bag/BagContents';
+import { ArrowRight, ChevronDown, Minus, Plus, Shirt, Truck, X } from 'lucide-react';
+import { brands, formatPrice, sizes, type Product, type Size } from '../../lib/catalogue';
+import { productTitle } from '../../lib/product-details';
+import { configuredTotal, orderLimit } from '../../lib/bag';
+import { configuredItem, printSelection, productSelection, selectionPhotos } from '../../lib/product-configuration';
 import { useBag } from '../bag/BagProvider';
 import { useStorefront } from '../layout/StorefrontContext';
 import { WishlistButton } from './ProductGrid';
 import { ProductGallery } from './ProductGallery';
 
-const orderLimit = 10;
-
 export function PurchasePanel({ product }: { product: Product }) {
   const { images } = useStorefront();
-  const { items, add } = useBag();
+  const { add, confirm } = useBag();
   const fieldId = useId();
   const [editionId, setEditionId] = useState(product.editions?.[0]?.id ?? 'standard');
   const [size, setSize] = useState<Size>();
@@ -26,7 +24,6 @@ export function PurchasePanel({ product }: { product: Product }) {
   const [number, setNumber] = useState('');
   const [player, setPlayer] = useState('');
   const [error, setError] = useState<'size' | 'printing' | 'stock'>();
-  const [added, setAdded] = useState<BagItem>();
   const [showSticky, setShowSticky] = useState(false);
   const [unit, setUnit] = useState<'cm' | 'in'>('cm');
   const [measurement, setMeasurement] = useState<'chest' | 'waist'>('chest');
@@ -35,31 +32,17 @@ export function PurchasePanel({ product }: { product: Product }) {
   const sizeOptions = useRef<HTMLFieldSetElement>(null);
   const printOptions = useRef<HTMLDetailsElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
-  const confirmation = useRef<HTMLDialogElement>(null);
-  const confirmationTrigger = useRef<HTMLButtonElement | null>(null);
-
-  const edition = product.editions?.find(option => option.id === editionId);
-  const variants = edition?.variants ?? product.variants;
-  const variant = variants.find(option => option.size === size);
-  const inventory = variant?.inventory ?? product.inventory;
+  const selection = productSelection(product, editionId, size);
+  const { edition, variants, variant, inventory, price } = selection;
   const limit = Math.max(1, Math.min(orderLimit, inventory ?? orderLimit));
   const title = productTitle(product);
-  const price = variant?.price ?? edition?.price ?? product.price;
   const config = product.personalization;
-  const printFee = mode === 'none' ? 0 : config?.fee ?? 0;
-  const total = quantity * (price + printFee);
+  const total = configuredTotal(price, mode === 'none' ? 0 : config?.fee ?? 0, quantity);
   const brand = brands.find(([key]) => key === product.brand);
-  const cataloguePhotos = product.images.map((src): ProductPhoto => ({ src, view: 'Front' }));
-  const photos = [edition?.images, product.gallery, cataloguePhotos]
-    .map(group => group?.filter(photo => images.has(photo.src)) ?? [])
-    .find(group => group.length) ?? [];
+  const photos = selectionPhotos(product, edition, images);
   const back = photos.find(photo => photo.view === 'Back');
-  const preset = player ? config?.players?.[Number(player)] : undefined;
-  const printName = (mode === 'player' ? preset?.name : name.trim().replace(/\s+/g, ' ')) ?? '';
-  const printNumber = (mode === 'player' ? preset?.number : number.trim()) ?? '';
-  const printValid = !!config && /^[\p{L}\p{M}][\p{L}\p{M} .’'-]*$/u.test(printName) &&
-    printName.length <= config.maxNameLength && /^\d+$/.test(printNumber) &&
-    Number(printNumber) >= config.minNumber && Number(printNumber) <= config.maxNumber;
+  const { printing, printName, printNumber } = printSelection(config, mode, name, number, player);
+  const printValid = !!printing;
 
   useEffect(() => {
     if (!mainButton.current) return;
@@ -95,23 +78,15 @@ export function PurchasePanel({ product }: { product: Product }) {
       }
       return;
     }
-    const printing: Printing | undefined = mode !== 'none' && config
-      ? { mode, name: printName, number: printNumber, fee: config.fee } : undefined;
-    const item: BagItem = {
-      productId: product.id, variantId: variant.id, slug: product.slug, name: product.name, image: photos[0]?.src,
-      size: variant.size, edition: edition?.label ?? productEdition(product), editionId,
-      quantity, unitPrice: price, personalization: printing, currency: product.currency, inventory,
-    };
-    if (!add(item)) {
+    const item = configuredItem(product, editionId, selection, quantity, photos[0]?.src, printing);
+    if (!item || !add(item)) {
       setError('stock');
       sizeOptions.current?.focus();
       sizeOptions.current?.scrollIntoView({ block: 'center' });
       return;
     }
     setError(undefined);
-    setAdded(item);
-    confirmationTrigger.current = trigger;
-    confirmation.current?.showModal();
+    confirm(trigger, item);
   }
 
   return (
@@ -149,7 +124,7 @@ export function PurchasePanel({ product }: { product: Product }) {
                 })}
               </div>
               {(error === 'size' || error === 'stock') && <p className="pdp-error" id={`${fieldId}-size-error`} role="alert">
-                {error === 'size' ? 'Select a size to add this jersey to your bag.' : 'This quantity exceeds the available stock for your size.'}
+                {error === 'size' ? 'Select a size to add this jersey to your bag.' : 'This quantity exceeds the available stock or purchase limit for your size.'}
               </p>}
             </fieldset>
           </div>
@@ -229,21 +204,6 @@ export function PurchasePanel({ product }: { product: Product }) {
         </div>
       </dialog>
 
-      <dialog className="pdp-sheet pdp-confirmation" ref={confirmation} aria-labelledby={`${fieldId}-confirmation`}
-        onClose={() => {
-          const trigger = confirmationTrigger.current;
-          if (trigger?.isConnected) trigger.focus();
-          else mainButton.current?.focus();
-        }}
-        onClick={event => { if (event.target === event.currentTarget) confirmation.current?.close(); }}>
-        <div className="pdp-sheet-content">
-          <div className="pdp-dialog-heading"><h2 id={`${fieldId}-confirmation`}><ShoppingBag size={22} aria-hidden="true" /> Added to bag</h2><button type="button" className="icon" aria-label="Close bag confirmation" onClick={() => confirmation.current?.close()}><X /></button></div>
-          {added && <BagLine item={added} />}
-          <p className="pdp-confirmation-total"><strong>Bag subtotal</strong><strong>{formatPrice(subtotal(items))}</strong></p>
-          <Link className="pdp-primary" href="/bag" onClick={() => confirmation.current?.close()}>View Bag <ArrowRight size={17} aria-hidden="true" /></Link>
-          <button type="button" className="pdp-underlined pdp-continue" onClick={() => confirmation.current?.close()}>Continue Shopping</button>
-        </div>
-      </dialog>
     </>
   );
 }

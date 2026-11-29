@@ -1,4 +1,5 @@
-import { currency, sizes, type Size } from './catalogue';
+import { configuredItem, printSelection, productSelection } from './product-configuration';
+import { currency, products, sizes, type Size } from './catalogue';
 
 export type Printing = { mode: 'custom' | 'player'; name: string; number: string; fee: number };
 export type BagItem = {
@@ -13,16 +14,57 @@ export function bagItemKey(item: BagItem) {
   return JSON.stringify([item.productId, item.editionId, item.variantId, print?.mode, print?.name, print?.number]);
 }
 
+export const orderLimit = 10;
+
 export function lineTotal(item: BagItem) {
-  return item.quantity * (item.unitPrice + (item.personalization?.fee ?? 0));
+  return configuredTotal(item.unitPrice, item.personalization?.fee ?? 0, item.quantity);
 }
 
-export function subtotal(items: readonly BagItem[]) {
-  return items.reduce((total, item) => total + lineTotal(item), 0);
+export function configuredTotal(unitPrice: number, printingFee: number, quantity: number) {
+  return quantity * (unitPrice + printingFee);
+}
+
+type OrderAdjustments = { discount?: number; delivery?: number };
+
+export function orderTotals(items: readonly BagItem[], adjustments: OrderAdjustments = {}) {
+  let merchandise = 0;
+  let personalization = 0;
+  let quantity = 0;
+  for (const item of items) {
+    merchandise += item.unitPrice * item.quantity;
+    personalization += (item.personalization?.fee ?? 0) * item.quantity;
+    quantity += item.quantity;
+  }
+  const subtotal = merchandise + personalization;
+  const discount = Math.min(subtotal, adjustments.discount ?? 0);
+  const delivery = adjustments.delivery;
+  // Storefront estimates only. Checkout must recalculate prices and adjustments on the server.
+  return { merchandise, personalization, quantity, subtotal, discount, delivery, total: subtotal - discount + (delivery ?? 0) };
 }
 
 export function quantityTotal(items: readonly BagItem[]) {
   return items.reduce((total, item) => total + item.quantity, 0);
+}
+
+export function variantCapacity(items: readonly BagItem[], item: Pick<BagItem, 'productId' | 'editionId' | 'variantId' | 'inventory'>, replacing?: string) {
+  const reserved = items.reduce((sum, line) =>
+    line.productId === item.productId && line.editionId === item.editionId && line.variantId === item.variantId &&
+    (replacing === undefined || bagItemKey(line) !== replacing) ? sum + line.quantity : sum, 0);
+  return Math.max(0, Math.min(orderLimit, item.inventory ?? orderLimit) - reserved);
+}
+
+export function updateBag(items: readonly BagItem[], item: BagItem, replacing?: string): BagItem[] | undefined {
+  if (!Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > variantCapacity(items, item, replacing)) return;
+  if (replacing !== undefined && !items.some(line => bagItemKey(line) === replacing)) return;
+
+  const id = bagItemKey(item);
+  const matching = items.find(line => bagItemKey(line) === id && id !== replacing);
+  if (matching) {
+    return items.filter(line => bagItemKey(line) !== replacing)
+      .map(line => line === matching ? { ...item, quantity: line.quantity + item.quantity } : line);
+  }
+
+  return replacing === undefined ? [...items, item] : items.map(line => bagItemKey(line) === replacing ? item : line);
 }
 
 function natural(value: unknown): value is number {
@@ -42,10 +84,34 @@ function isBagItem(value: unknown): value is BagItem {
       typeof print.name === 'string' && typeof print.number === 'string' && natural(print.fee)));
 }
 
+const productsById = new Map(products.map(product => [product.id, product]));
+
+export function bagProduct(item: BagItem) {
+  return productsById.get(item.productId);
+}
+
 export function readBag(raw: string | null): BagItem[] {
   try {
     const data: unknown = JSON.parse(raw ?? '[]');
-    return Array.isArray(data) ? data.filter(isBagItem) : [];
+    if (!Array.isArray(data)) return [];
+    const items: BagItem[] = [];
+    for (const stored of data.filter(isBagItem)) {
+      const product = bagProduct(stored);
+      if (!product) continue;
+      const selection = productSelection(product, stored.editionId, stored.size);
+      const print = stored.personalization;
+      const playerIndex = product.personalization?.players?.findIndex(entry => entry.name === print?.name && entry.number === print.number) ?? -1;
+      const { printing } = printSelection(product.personalization, print?.mode ?? 'none', print?.name ?? '', print?.number ?? '', playerIndex >= 0 ? String(playerIndex) : '');
+      if (print && !printing) continue;
+      const item = configuredItem(product, stored.editionId, selection, stored.quantity, stored.image, printing);
+      if (!item) continue;
+      // Keep existing selections removable or editable if availability changes.
+      // Only new purchases and quantity increases must fit the current capacity.
+      const matching = items.find(line => bagItemKey(line) === bagItemKey(item));
+      if (matching) matching.quantity += item.quantity;
+      else items.push(item);
+    }
+    return items;
   } catch {
     return [];
   }

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { currency } from '../../lib/catalogue';
 
-export type Panel = 'search' | 'wishlist' | null;
+export type Panel = 'search' | null;
 export type Info = 'Our Story' | 'Help Center' | 'Contact' | 'Customer Account' | 'Language' | 'Payment Information' | 'Social Media';
 
 const links = [
@@ -11,8 +11,9 @@ const links = [
   ['New Arrivals', '/shop/new-arrivals'], ['Collections', '/shop/collections'],
 ];
 
-export function Header({ panel, count, bagCount, onBag, onPanel, onInfo }: {
+export function Header({ panel, pathname, count, bagCount, onBag, onPanel, onInfo }: {
   panel: Panel;
+  pathname: string;
   count: number;
   bagCount: number;
   onBag: () => void;
@@ -76,7 +77,7 @@ export function Header({ panel, count, bagCount, onBag, onPanel, onInfo }: {
         </nav>
         <div className="nav-actions">
           <button className="icon" aria-label="Search" aria-expanded={panel === 'search'} onClick={() => onPanel(panel === 'search' ? null : 'search')}><Search /></button>
-          <button className="icon" aria-label={`Wishlist, ${count} saved`} aria-pressed={panel === 'wishlist'} onClick={() => onPanel(panel === 'wishlist' ? null : 'wishlist')}><Heart />{count > 0 && <span className="count">{count}</span>}</button>
+          <Link href="/wishlist" className="icon" aria-label={`Wishlist, ${count} saved`} aria-current={pathname === '/wishlist' ? 'page' : undefined} onClick={shop}><Heart />{count > 0 && <span className="count">{count}</span>}</Link>
           <button className="icon account-action" aria-label="Customer account" onClick={() => onInfo('Customer Account')}><UserRound /></button>
           <Link href="/bag" className="icon" aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`} onClick={onBag}><ShoppingBag /><span className="count bag-count">{bagCount}</span></Link>
         </div>

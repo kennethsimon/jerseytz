@@ -7,6 +7,7 @@ import { useStorefront } from '../layout/StorefrontContext';
 import { Photo } from '../shared/Photo';
 
 type Props = { products: Product[]; sizes?: string; onProductLink?: () => void };
+type GridProps = Props & { onRemove?: (product: Product) => void; renderAction?: (product: Product) => React.ReactNode };
 const homeSizes = '(max-width: 700px) 46vw, (max-width: 1500px) 23vw, 330px';
 
 export function WishlistButton({ product, className = 'favorite', showLabel = false }: { product: Product; className?: string; showLabel?: boolean }) {
@@ -21,7 +22,7 @@ export function WishlistButton({ product, className = 'favorite', showLabel = fa
   );
 }
 
-export function ProductGrid({ products, sizes = homeSizes, onProductLink }: Props) {
+export function ProductGrid({ products, sizes = homeSizes, onProductLink, onRemove, renderAction }: GridProps) {
   const { images } = useStorefront();
 
   return (
@@ -36,13 +37,16 @@ export function ProductGrid({ products, sizes = homeSizes, onProductLink }: Prop
               <Link className="product-photo-link" href={href} aria-label={`View ${product.name}`} onClick={onProductLink}>
                 <Photo src={image} alt={`${product.name} ${product.season} ${product.variant}, front view`} fill sizes={sizes} fallback="Photo unavailable" />
               </Link>
-              <WishlistButton product={product} />
+              {onRemove ? <button className="favorite" type="button" aria-label={`Remove ${product.name} from wishlist`} onClick={() => onRemove(product)}>
+                <Heart size={19} strokeWidth={1.65} fill="currentColor" aria-hidden="true" />
+              </button> : <WishlistButton product={product} />}
             </div>
             <div className="product-info">
               <h3><Link href={href} onClick={onProductLink}>{product.name}</Link></h3>
               <p>{product.season} · {product.variant}</p>
               <strong>{formatPrice(product.price)}</strong>
             </div>
+            {renderAction?.(product)}
           </article>
         );
       })}
