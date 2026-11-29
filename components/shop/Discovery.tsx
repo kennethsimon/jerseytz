@@ -6,7 +6,7 @@ import germany from '../../public/images/catalogue/germany.webp';
 import portugal from '../../public/images/catalogue/portugal.webp';
 import spain from '../../public/images/catalogue/spain.webp';
 import { products } from '../../lib/catalogue';
-import { clubCrestImage } from '../../lib/image-paths';
+import { clubCrestImages } from '../../lib/image-paths';
 import { discoveryLinks, teamOptions, type Filters, type Scope } from '../../lib/shop';
 import { useStorefront } from '../layout/StorefrontContext';
 
@@ -19,23 +19,18 @@ export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }
   const categories = discoveryLinks(scope);
   const nationsPage = scope.discovery === 'national';
   const clubsPage = scope.discovery === 'clubs';
-  const leagueFilter = scope.path === '/shop/club-jerseys' && filters.league.length === 1 ? filters.league[0] : undefined;
-  const clubFilter = clubsPage && !scope.club && filters.team.length === 1 ? filters.team[0] : undefined;
+  const selectedLeagues = scope.league ? [scope.league] : filters.league;
+  const selectedTeams = scope.club ? [scope.club] : filters.team;
   const allTeams = nationsPage
-    ? { label: 'All nations', href: '/shop/national-teams', active: !filters.team.length }
-    : { label: 'All clubs', href: '/shop/club-jerseys', active: scope.path === '/shop/club-jerseys' && !filters.team.length };
+    ? { label: 'All nations', href: '/shop/national-teams', active: !selectedTeams.length }
+    : { label: 'All clubs', href: '/shop/club-jerseys', active: scope.path === '/shop/club-jerseys' && !selectedTeams.length };
 
-  const teams = clubsPage || nationsPage ? teamOptions(nationsPage ? nations : clubs).map(([slug, label]) => {
-    const crest = clubCrestImage(slug);
-    const preview = clubs.find(product => product.teamSlug === slug)?.images.find(path => images.has(path));
-    const flag = nationsPage ? flags.get(slug) : undefined;
-    const art = nationsPage ? flag : images.has(crest) ? crest : preview;
-    return {
-      label, art, flag: !!flag, jersey: !!preview && art === preview,
-      href: nationsPage ? `/shop/national-teams?team=${slug}` : `/shop/club/${slug}`,
-      active: nationsPage ? filters.team.length === 1 && filters.team[0] === slug : (scope.club ?? clubFilter) === slug,
-    };
-  }) : [];
+  const teams = clubsPage || nationsPage ? teamOptions(nationsPage ? nations : clubs).map(([slug, label]) => ({
+    label,
+    art: nationsPage ? flags.get(slug) : clubCrestImages(slug).find(path => images.has(path)),
+    href: nationsPage ? `/shop/national-teams?team=${slug}` : `/shop/club/${slug}`,
+    selected: selectedTeams.includes(slug),
+  })) : [];
 
   return (
     <>
@@ -43,13 +38,27 @@ export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }
         <nav className="shop-discovery" aria-label={clubsPage ? 'Browse leagues' : 'Browse categories'}>
           {categories.map(({ label, href, count }) => {
             const [path, queryString] = href.split('?');
-            const active = leagueFilter
-              ? path === `/shop/league/${leagueFilter}`
-              : path === scope.path && (queryString ? filters.category.includes('training') : !filters.category.length);
+            const league = path.startsWith('/shop/league/') ? path.slice('/shop/league/'.length) : undefined;
+            const selected = league
+              ? selectedLeagues.includes(league)
+              : path === scope.path && (clubsPage
+                ? !selectedLeagues.length
+                : queryString ? filters.category.includes('training') : !filters.category.length);
+            const current = selected && (!league || selectedLeagues.length === 1);
+            const number = count === undefined ? null : <span className="shop-league-count" aria-label={`${count} ${count === 1 ? 'jersey' : 'jerseys'}`}>{count}</span>;
+
+            if (count === 0) {
+              return selected ? (
+                <span key={href} className="shop-league-unavailable" data-selected="" aria-current={current ? 'page' : undefined} aria-disabled="true">
+                  {label}{number}
+                </span>
+              ) : null;
+            }
+
             return (
-              <Link key={href} href={href} aria-current={active ? 'page' : undefined} title={count === 0 ? 'No jerseys in this league yet' : undefined}>
-                {label}
-                {count !== undefined && <span className="shop-league-count" aria-label={`${count} jerseys`}>{count}</span>}
+              <Link key={href} href={href} data-selected={selected ? '' : undefined} aria-current={current ? 'page' : undefined}
+                aria-label={selected && !current ? `${label}, selected, ${count} ${count === 1 ? 'jersey' : 'jerseys'}` : undefined}>
+                {label}{number}
               </Link>
             );
           })}
@@ -57,20 +66,20 @@ export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }
       )}
       {!!teams.length && (
         <nav className={`shop-team-rail${teams.some(team => team.art) ? ' has-art' : ''}`} aria-label={nationsPage ? 'Browse national teams' : 'Browse clubs'}>
-          <Link href={allTeams.href} aria-current={allTeams.active ? 'page' : undefined}>
+          <Link href={allTeams.href} data-selected={allTeams.active ? '' : undefined} aria-current={allTeams.active ? 'page' : undefined}>
             <span className="shop-team-art"><LayoutGrid size={23} strokeWidth={1.5} aria-hidden="true" /></span>
-            <span>{allTeams.label}</span>
+            <span className="shop-team-name">{allTeams.label}</span>
           </Link>
-          {teams.map(team => (
-            <Link key={team.href} href={team.href} aria-current={team.active ? 'page' : undefined}>
-              {team.art && (
-                <span className={`shop-team-art${team.jersey ? ' jersey-art' : ''}`}>
-                  <Image src={team.art} alt="" width={60} height={54} unoptimized={team.flag} />
-                </span>
-              )}
-              <span>{team.label}</span>
-            </Link>
-          ))}
+          {teams.map(team => {
+            const current = team.selected && selectedTeams.length === 1;
+            return (
+              <Link key={team.href} href={team.href} data-selected={team.selected ? '' : undefined} aria-current={current ? 'page' : undefined}
+                aria-label={team.selected && !current ? `${team.label}, selected` : undefined}>
+                {team.art && <span className="shop-team-art"><Image src={team.art} alt="" width={52} height={52} unoptimized /></span>}
+                <span className="shop-team-name">{team.label}</span>
+              </Link>
+            );
+          })}
         </nav>
       )}
     </>

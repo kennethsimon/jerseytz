@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
@@ -11,7 +11,7 @@ import { Discovery } from './Discovery';
 import { FilterGroups } from './Filters';
 
 const pageSize = 4;
-const catalogueSizes = 'auto, (max-width: 950px) 46vw, (max-width: 1080px) 36vw, (max-width: 1500px) 23vw, 296px';
+const catalogueSizes = 'auto, (max-width: 610px) 46vw, (max-width: 950px) 31vw, (max-width: 1500px) 24vw, 330px';
 
 export function Catalogue({ scope }: { scope: Scope }) {
   const searchParams = useSearchParams();
@@ -22,6 +22,8 @@ export function Catalogue({ scope }: { scope: Scope }) {
   const results = selectProducts(items, selected);
   const shown = Math.min(page * pageSize, results.length);
   const drawer = useRef<HTMLDialogElement>(null);
+  const sidebarId = useId();
+  const [filtersHidden, setFiltersHidden] = useState(false);
   const teamLabel = scope.category === 'club' ? 'Club' : scope.category === 'national' ? 'National team' : filterLabels.team;
 
   function change(update: (next: URLSearchParams) => void, pagination = false) {
@@ -105,6 +107,10 @@ export function Catalogue({ scope }: { scope: Scope }) {
       <div className="shop-toolbar">
         <p className="shop-total" role="status">{count}</p>
         <div className="shop-toolbar-actions">
+          <button type="button" className="shop-outline shop-desktop-trigger" aria-expanded={!filtersHidden} aria-controls={sidebarId}
+            onClick={() => setFiltersHidden(hidden => !hidden)}>
+            <SlidersHorizontal size={16} aria-hidden="true" /> {filtersHidden ? 'Show filters' : 'Hide filters'}
+          </button>
           <button type="button" className="shop-outline shop-mobile-trigger" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
             <SlidersHorizontal size={16} aria-hidden="true" /> Filters{chips.length ? ` (${chips.length})` : ''}
           </button>
@@ -128,8 +134,8 @@ export function Catalogue({ scope }: { scope: Scope }) {
         </div>
       )}
 
-      <div className="shop-layout">
-        <aside className="shop-sidebar" aria-label="Catalogue filters">
+      <div className="shop-layout" data-filters-hidden={filtersHidden ? '' : undefined}>
+        <aside id={sidebarId} className="shop-sidebar" aria-label="Catalogue filters" hidden={filtersHidden}>
           <div className="shop-filter-heading"><h2>Filters</h2>{!!chips.length && <button type="button" className="shop-clear" onClick={clear}>Clear all</button>}</div>
           <FilterGroups {...groupProps} />
         </aside>

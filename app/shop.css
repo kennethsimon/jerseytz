@@ -47,7 +47,7 @@
   border-block: 1px solid var(--line);
 }
 
-.shop-discovery a {
+.shop-discovery :is(a, .shop-league-unavailable) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -59,12 +59,12 @@
   font-weight: 620;
 }
 
-.shop-discovery a:is(:hover, [aria-current]) { color: #ba0029; }
-.shop-discovery a[aria-current]::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--red); }
+.shop-discovery a:hover, .shop-discovery [data-selected] { color: #ba0029; }
+.shop-discovery [data-selected]::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--red); }
 .shop-discovery a:focus-visible { outline-offset: -3px; }
 
 .shop-league-count { color: var(--muted); font-size: 11px; font-weight: 500; }
-.shop-discovery [aria-current] .shop-league-count { color: inherit; }
+.shop-discovery [data-selected] .shop-league-count { color: inherit; }
 
 .shop-team-rail {
   display: flex;
@@ -89,15 +89,14 @@
   white-space: nowrap;
 }
 
-.shop-team-rail.has-art a { display: grid; justify-items: center; min-width: 83px; padding: 8px 6px 9px; }
-.shop-team-rail a:is(:hover, [aria-current]) { color: #ba0029; }
+.shop-team-rail.has-art a { display: grid; grid-template-rows: 52px auto; justify-items: center; min-width: 83px; padding: 7px 6px 8px; }
+.shop-team-rail.has-art .shop-team-name { grid-row: 2; }
+.shop-team-rail a:is(:hover, [data-selected]) { color: #ba0029; }
 .shop-team-rail a:focus-visible { outline-offset: -3px; }
-.shop-team-rail [aria-current]::after { content: ''; position: absolute; inset: auto 7px 0; height: 2px; background: var(--red); }
+.shop-team-rail [data-selected]::after { content: ''; position: absolute; inset: auto 7px 0; height: 2px; background: var(--red); }
 
-.shop-team-rail.has-art .shop-team-art { display: grid; place-items: center; width: 60px; height: 54px; }
+.shop-team-rail.has-art .shop-team-art { display: grid; place-items: center; width: 52px; height: 52px; }
 .shop-team-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.shop-team-art.jersey-art { background: #f5f5f5; }
-.shop-team-art.jersey-art img { mix-blend-mode: multiply; }
 .shop-team-rail:not(.has-art) .shop-team-art svg { display: block; width: 16px; height: 16px; }
 @media (hover: hover) {
   .shop-team-rail a:hover .shop-team-art { opacity: .72; }
@@ -128,6 +127,7 @@
 .shop-clear:disabled { opacity: .45; cursor: default; }
 
 .shop-layout { display: grid; grid-template-columns: clamp(200px, 16.1vw, 232px) minmax(0, 1fr); align-items: start; gap: clamp(22px, 2.6vw, 38px); }
+.shop-layout[data-filters-hidden] { grid-template-columns: minmax(0, 1fr); }
 .shop-filter-heading { min-height: 30px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .shop-filter-heading h2, .shop-drawer-top h2 { font-family: var(--font-inter-tight), sans-serif; font-size: 20px; letter-spacing: -.012em; }
 
@@ -154,12 +154,10 @@
   .shop-results .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-@container product-results (565px <= width < 755px) {
-  .shop-results .product-grid:has(> .product:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@container product-results (min-width: 755px) {
-  .shop-results .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 951px) {
+  @container product-results (min-width: 850px) {
+    .shop-results .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
 }
 .shop-pagination { display: grid; justify-items: center; gap: 12px; margin-top: 27px; color: #625f5f; font-size: 12px; }
 .shop-preview { margin-top: 21px; }
@@ -226,6 +224,7 @@
   .shop-layout { grid-template-columns: minmax(0, 1fr); }
   .shop-sidebar { display: none; }
   .shop-toolbar .shop-mobile-trigger { display: inline-flex; }
+  .shop-toolbar .shop-desktop-trigger { display: none; }
 }
 
 @media (max-width: 720px) {
@@ -237,6 +236,7 @@
   .shop-intro { padding-bottom: 13px; }
   .shop-intro h1 { font-size: clamp(28px, 7.7vw, 34px); }
   .shop-discovery { gap: 17px; }
+  .shop-team-rail a { min-width: 76px; }
   .shop-team-rail.has-art a { min-width: 75px; padding-inline: 4px; }
   .shop-toolbar { min-height: 57px; margin-bottom: 12px; }
   .shop-toolbar-actions { gap: 7px; }
