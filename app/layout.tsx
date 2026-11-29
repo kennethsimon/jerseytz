@@ -5,7 +5,6 @@ import './globals.css';
 
 const inter = localFont({ src: './fonts/inter.woff2', variable: '--font-inter', weight: '100 900', display: 'swap' });
 const interTight = localFont({ src: './fonts/inter-tight.woff2', variable: '--font-inter-tight', weight: '100 900', display: 'swap' });
-const barlow = localFont({ src: './fonts/barlow-condensed.woff2', variable: '--font-barlow', weight: '800', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'JerseyTZ | Football Jerseys in Tanzania',
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang={defaultLocale}>
-      <body className={`${inter.variable} ${interTight.variable} ${barlow.variable}`}>{children}</body>
+      <body className={`${inter.variable} ${interTight.variable}`}>{children}</body>
     </html>
   );
 }

@@ -20,9 +20,9 @@ export function ProductGrid({ products, images, saved, onToggle }: Props) {
         return (
           <article className="product" key={product.id}>
             <div className={`product-image${hasPhoto ? '' : ' no-photo'}`}>
-              <Photo src={hasPhoto ? image : undefined} alt={`${product.name} ${product.season} ${product.variant}, front view`} fill sizes="(max-width: 700px) 46vw, (max-width: 950px) 30vw, (max-width: 1500px) 23vw, 330px" fallback="Photo unavailable" />
+              <Photo src={hasPhoto ? image : undefined} alt={`${product.name} ${product.season} ${product.variant}, front view`} fill sizes="(max-width: 700px) 46vw, (max-width: 1500px) 23vw, 330px" fallback="Photo unavailable" />
               <button type="button" className="favorite" aria-label={`Save ${product.name}`} aria-pressed={isSaved} onClick={() => onToggle(product.id)}>
-                <Heart size={19} fill={isSaved ? 'currentColor' : 'none'} />
+                <Heart size={19} strokeWidth={1.65} fill={isSaved ? 'currentColor' : 'none'} />
               </button>
             </div>
             <div className="product-info">

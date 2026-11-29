@@ -1,21 +1,28 @@
 import { ArrowRight } from 'lucide-react';
 import Image, { getImageProps } from 'next/image';
 import { brands, collections } from '../../lib/catalogue';
-import { brandImage, collectionImage, heroImage, mobileHeroImage, promoImage } from '../../lib/image-paths';
+import {
+  brandImage, collectionImage, editorialHeroImage, heroImage, mobileEditorialHeroImage, mobileHeroImage, promoImage,
+} from '../../lib/image-paths';
 import { Photo } from '../shared/Photo';
 
 export function HeroCampaign({ images }: { images: Set<string> }) {
-  const hasHero = images.has(heroImage);
-  const mobile = images.has(mobileHeroImage) ? getImageProps({
-    src: mobileHeroImage, alt: '', fill: true, sizes: '100vw',
+  const hasEditorial = images.has(editorialHeroImage);
+  const desktopSrc = hasEditorial ? editorialHeroImage : heroImage;
+  const mobileSrc = hasEditorial ? mobileEditorialHeroImage : mobileHeroImage;
+  const alt = hasEditorial
+    ? 'Galatasaray supporters wearing red and orange striped jerseys on a city street'
+    : 'A footballer in an orange number 10 jersey lining up a shot on goal';
+  const mobileSrcSet = images.has(mobileSrc) ? getImageProps({
+    src: mobileSrc, alt, fill: true, sizes: '100vw',
   }).props.srcSet : undefined;
 
   return (
     <section className="hero shell" aria-labelledby="hero-title">
-      {hasHero && (
+      {images.has(desktopSrc) && (
         <picture>
-          {mobile && <source media="(max-width: 700px)" srcSet={mobile} sizes="100vw" />}
-          <Photo src={heroImage} alt="A footballer in an orange number 10 jersey lining up a shot on goal" fill fetchPriority="high" loading="eager" sizes="(max-width: 700px) 100vw, (max-width: 1530px) 94vw, 1440px" />
+          {mobileSrcSet && <source media="(max-width: 700px)" srcSet={mobileSrcSet} sizes="100vw" />}
+          <Photo src={desktopSrc} alt={alt} fill fetchPriority="high" loading="eager" sizes="(max-width: 700px) 100vw, (max-width: 1530px) 94vw, 1440px" />
         </picture>
       )}
       <div className="hero-content">
@@ -41,7 +48,7 @@ export function CollectionGrid({ images }: { images: Set<string> }) {
                 <h3>{collection.title}</h3>
                 <p>{collection.description}</p>
                 {collection.href
-                  ? <a className="pill" href={collection.href}>Explore <ArrowRight size={15} /></a>
+                  ? <a className="pill" href={collection.href} aria-label={`Explore ${collection.title}`}>Explore <ArrowRight size={15} /></a>
                   : <span className="collection-status">Coming soon</span>}
               </div>
             </article>
@@ -74,14 +81,13 @@ export function PromotionalBanner({ images }: { images: Set<string> }) {
   return (
     <section className={`shell campaign${images.has(promoImage) ? ' has-photo' : ''}`} aria-labelledby="campaign-heading">
       <div className="campaign-copy">
-        <p className="campaign-label">JerseyTZ Edit</p>
         <h2 id="campaign-heading">The Game<br />Never Stops.</h2>
-        <p>Find the club colours you’ll wear all season.</p>
-        <a className="pill" href="#clubs">Shop Club Jerseys <ArrowRight size={16} /></a>
+        <p>Find your colours for matchday and beyond.</p>
+        <a className="pill" href="#national">Shop National Teams <ArrowRight size={16} /></a>
       </div>
       {images.has(promoImage) && (
         <div className="campaign-photo">
-          <Photo src={promoImage} alt="Football shirts on display" fill sizes="(max-width: 700px) 92vw, (max-width: 1500px) 50vw, 720px" />
+          <Photo src={promoImage} alt="A studio display of national team football jerseys in rows" fill sizes="(max-width: 700px) 92vw, (max-width: 1500px) 50vw, 720px" />
         </div>
       )}
     </section>
