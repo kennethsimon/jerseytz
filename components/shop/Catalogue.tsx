@@ -1,0 +1,181 @@
+'use client';
+
+import { useRef, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { ArrowRight, ChevronDown, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
+import { formatPrice } from '../../lib/catalogue';
+import { discoveryLinks, filterLabels, filterOptions, readSelections, scopedProducts, selectProducts, sortOptions, teamOptions, type Filter, type Scope } from '../../lib/shop';
+import { ProductGrid } from '../products/ProductGrid';
+import { FilterGroups } from './Filters';
+
+const pageSize = 4;
+const catalogueSizes = '(max-width: 640px) 46vw, (max-width: 950px) 30vw, (max-width: 1250px) 24vw, 275px';
+
+export function Catalogue({ scope }: { scope: Scope }) {
+  const searchParams = useSearchParams();
+  const options = filterOptions(scope);
+  const selected = readSelections(searchParams, options);
+  const { filters, query, sort, min, max, page } = selected;
+  const items = scopedProducts(scope);
+  const results = selectProducts(items, selected);
+  const shown = Math.min(page * pageSize, results.length);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const clubs = scope.discovery === 'clubs' ? teamOptions(items) : [];
+
+  function change(update: (next: URLSearchParams) => void, pagination = false) {
+    const next = new URLSearchParams(window.location.search);
+    const current = next.toString();
+    if (!pagination) next.delete('page');
+    update(next);
+    const suffix = next.toString();
+    if (suffix !== current) window.history.pushState(null, '', suffix ? `${scope.path}?${suffix}` : scope.path);
+  }
+
+  function toggle(key: Filter, value: string) {
+    change(next => {
+      if (next.getAll(key).includes(value)) next.delete(key, value);
+      else next.append(key, value);
+    });
+  }
+
+  function updatePrice(minimum: string, maximum: string) {
+    change(next => {
+      if (minimum) next.set('min', minimum);
+      else next.delete('min');
+      if (maximum) next.set('max', maximum);
+      else next.delete('max');
+    });
+  }
+
+  function clear() {
+    change(next => {
+      for (const key of [...Object.keys(filterLabels), 'min', 'max']) next.delete(key);
+    });
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+    change(next => {
+      if (value) next.set('q', value);
+      else next.delete('q');
+    });
+  }
+
+  const chips = (Object.keys(filterLabels) as Filter[]).flatMap(key => filters[key].map(value => ({
+    label: `${filterLabels[key]}: ${options[key].find(([option]) => option === value)?.[1] ?? value}`,
+    id: `${key}-${value}`,
+    remove: () => toggle(key, value),
+  })));
+  if (min !== undefined) chips.push({ label: `From ${formatPrice(min)}`, id: 'min', remove: () => updatePrice('', max?.toString() ?? '') });
+  if (max !== undefined) chips.push({ label: `To ${formatPrice(max)}`, id: 'max', remove: () => updatePrice(min?.toString() ?? '', '') });
+
+  const count = `${results.length} ${results.length === 1 ? 'jersey' : 'jerseys'}`;
+  const comingSoon = !items.length && !query && !chips.length;
+  const groupProps = { options, filters, min, max, onToggle: toggle, onPrice: updatePrice };
+
+  return (
+    <div className="shell shop-page">
+      <nav className="shop-breadcrumb" aria-label="Breadcrumb">
+        <Link href="/">Home</Link><ChevronRight size={12} aria-hidden="true" />
+        {scope.path !== '/shop' && <><Link href="/shop">Shop</Link><ChevronRight size={12} aria-hidden="true" /></>}
+        {scope.section && <><Link href="/shop/club-jerseys">{scope.section}</Link><ChevronRight size={12} aria-hidden="true" /></>}
+        <span aria-current="page">{query ? 'Search' : scope.path === '/shop' ? 'Shop' : scope.title}</span>
+      </nav>
+
+      <header className="shop-intro">
+        <h1>{query ? 'Search Results' : scope.title}</h1>
+        <p>{query ? `Jerseys matching “${query}”.` : scope.description}</p>
+        {(query || scope.path === '/shop') && (
+          <form key={query} className="shop-search" role="search" onSubmit={submit}>
+            <Search size={17} aria-hidden="true" />
+            <input type="search" name="q" aria-label="Search the catalogue" placeholder="Search by team, brand or season" defaultValue={query} maxLength={120} />
+            <button type="submit" className="text-link">Search</button>
+          </form>
+        )}
+      </header>
+
+      <nav className="shop-discovery" aria-label="Browse categories">
+        {discoveryLinks(scope).map(({ label, href }) => {
+          const [path, queryString] = href.split('?');
+          const active = path === scope.path && (queryString
+            ? Array.from(new URLSearchParams(queryString)).every(([key, val]) => searchParams.getAll(key).includes(val))
+            : !filters.team.length && !filters.category.length);
+          return <Link key={href} href={href} aria-current={active ? 'page' : undefined}>{label}</Link>;
+        })}
+      </nav>
+
+      {clubs.length > 1 && (
+        <nav className="shop-clubs" aria-label="Browse clubs">
+          {clubs.map(([slug, label]) => <Link href={`/shop/club/${slug}`} key={slug}>{label} <ArrowRight size={12} aria-hidden="true" /></Link>)}
+        </nav>
+      )}
+
+      <div className="shop-toolbar">
+        <p className="shop-total" role="status">{count}</p>
+        <div className="shop-toolbar-actions">
+          <button type="button" className="shop-outline shop-mobile-trigger" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
+            <SlidersHorizontal size={16} aria-hidden="true" /> Filters{chips.length ? ` (${chips.length})` : ''}
+          </button>
+          <label className="shop-sort">
+            <span>Sort by</span>
+            <select aria-label="Sort by" value={sort} onChange={event => change(next => {
+              if (event.target.value === 'featured') next.delete('sort');
+              else next.set('sort', event.target.value);
+            })}>
+              {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </label>
+        </div>
+      </div>
+
+      {!!chips.length && (
+        <div className="shop-chips" aria-label="Active filters">
+          {chips.map(chip => <button type="button" className="shop-chip" key={chip.id} onClick={chip.remove} aria-label={`Remove ${chip.label}`}>{chip.label}<X size={14} aria-hidden="true" /></button>)}
+          <button type="button" className="shop-clear" onClick={clear}>Clear filters</button>
+        </div>
+      )}
+
+      <div className="shop-layout">
+        <aside className="shop-sidebar" aria-label="Catalogue filters">
+          <div className="shop-filter-heading"><h2>Filters</h2>{!!chips.length && <button type="button" className="shop-clear" onClick={clear}>Clear all</button>}</div>
+          <FilterGroups {...groupProps} />
+        </aside>
+        <section className="shop-results" aria-label="Catalogue results">
+          {!!results.length ? (
+            <>
+              <ProductGrid products={results.slice(0, shown)} sizes={catalogueSizes} />
+              <div className="shop-pagination">
+                <span>Showing {shown} of {results.length} jerseys</span>
+                {shown < results.length && <button className="shop-outline" type="button" onClick={() => change(next => next.set('page', String(page + 1)), true)}>Load more <ArrowRight size={15} aria-hidden="true" /></button>}
+              </div>
+            </>
+          ) : (
+            <div className="shop-empty">
+              <h2>{comingSoon ? 'Coming Soon' : 'No Jerseys Found'}</h2>
+              <p>{comingSoon ? 'This collection is still being prepared. Explore the jerseys in our current catalogue.' : 'Try adjusting your filters to discover more jerseys.'}</p>
+              {chips.length ? <button type="button" className="shop-dark-button" onClick={clear}>Clear Filters</button> : query
+                ? <button type="button" className="shop-dark-button" onClick={() => change(next => next.delete('q'))}>Clear Search</button>
+                : <Link className="shop-dark-button" href="/shop">Shop All Jerseys <ArrowRight size={16} aria-hidden="true" /></Link>}
+            </div>
+          )}
+          <p className="shop-preview">Catalogue preview · Sample prices and sizes · Stock unverified</p>
+        </section>
+      </div>
+
+      <dialog className="shop-drawer" ref={drawer} aria-labelledby="shop-drawer-title" onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>
+        <div className="shop-drawer-body">
+          <div className="shop-drawer-top">
+            <h2 id="shop-drawer-title">Filters{chips.length ? ` (${chips.length})` : ''}</h2>
+            <button type="button" className="shop-clear" onClick={clear} disabled={!chips.length}>Clear all</button>
+            <button type="button" className="icon" aria-label="Close filters" onClick={() => drawer.current?.close()}><X /></button>
+          </div>
+          <div className="shop-drawer-filters"><FilterGroups {...groupProps} /></div>
+          <div className="shop-drawer-bottom"><button type="button" className="shop-dark-button" onClick={() => drawer.current?.close()}>Show {count}</button></div>
+        </div>
+      </dialog>
+    </div>
+  );
+}

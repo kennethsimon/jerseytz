@@ -1,23 +1,81 @@
+import { productImage } from './image-paths';
+
+export const currency = 'TZS';
+export const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+
+export const categories = [
+  ['club', 'Club jerseys'], ['national', 'National teams'], ['retro', 'Retro jerseys'], ['training', 'Training apparel'],
+] as const;
+
+export const leagues = [
+  ['premier-league', 'Premier League'], ['la-liga', 'La Liga'], ['bundesliga', 'Bundesliga'],
+  ['serie-a', 'Serie A'], ['ligue-1', 'Ligue 1'], ['tanzania-premier-league', 'Tanzania Premier League'],
+] as const;
+
+export const jerseyTypes = [
+  ['home', 'Home'], ['away', 'Away'], ['third', 'Third'], ['goalkeeper', 'Goalkeeper'],
+] as const;
+
+export type Size = typeof sizes[number];
+export type Category = typeof categories[number][0];
+export type League = typeof leagues[number][0];
+
 export type Product = {
   id: string;
+  slug: string;
   name: string;
+  description: string;
+  category: Category;
+  club: string | null;
+  teamSlug: string;
+  country: string;
+  league: League | null;
+  brand: typeof brands[number][0];
   season: string;
+  jerseyType: typeof jerseyTypes[number][0];
   variant: string;
-  brand: string;
-  group: 'national' | 'club';
   price: number;
+  compareAtPrice: number | null;
+  currency: typeof currency;
+  images: readonly string[];
+  availableSizes: readonly Size[];
+  variants: readonly { id: string; size: Size; inventory: number | null }[];
+  inventory: number | null;
+  featured: boolean;
+  createdAt: string | null;
 };
 
-export const products: Product[] = [
-  { id: 'argentina', name: 'Argentina', season: '2026', variant: 'Home jersey', brand: 'adidas', group: 'national', price: 65000 },
-  { id: 'spain', name: 'Spain', season: '2026', variant: 'Home jersey', brand: 'adidas', group: 'national', price: 65000 },
-  { id: 'germany', name: 'Germany', season: '2026', variant: 'Home jersey', brand: 'adidas', group: 'national', price: 65000 },
-  { id: 'portugal', name: 'Portugal', season: '2026', variant: 'Home jersey', brand: 'PUMA', group: 'national', price: 65000 },
-  { id: 'barcelona', name: 'FC Barcelona', season: '2025/26', variant: 'Authentic home jersey', brand: 'Nike', group: 'club', price: 70000 },
-  { id: 'real-madrid', name: 'Real Madrid', season: '2025/26', variant: 'Authentic home jersey', brand: 'adidas', group: 'club', price: 70000 },
-  { id: 'bayern', name: 'Bayern Munich', season: '2025/26', variant: 'Home jersey', brand: 'adidas', group: 'club', price: 65000 },
-  { id: 'chelsea', name: 'Chelsea', season: '2025/26', variant: 'Stadium home jersey', brand: 'Nike', group: 'club', price: 65000 },
+type DemoProduct = Pick<Product, 'id' | 'name' | 'country' | 'league' | 'brand' | 'season' | 'variant' | 'price'>;
+
+const demoProducts: DemoProduct[] = [
+  { id: 'argentina', name: 'Argentina', country: 'Argentina', league: null, season: '2026', variant: 'Home jersey', brand: 'adidas', price: 65000 },
+  { id: 'spain', name: 'Spain', country: 'Spain', league: null, season: '2026', variant: 'Home jersey', brand: 'adidas', price: 65000 },
+  { id: 'germany', name: 'Germany', country: 'Germany', league: null, season: '2026', variant: 'Home jersey', brand: 'adidas', price: 65000 },
+  { id: 'portugal', name: 'Portugal', country: 'Portugal', league: null, season: '2026', variant: 'Home jersey', brand: 'puma', price: 65000 },
+  { id: 'barcelona', name: 'FC Barcelona', country: 'Spain', league: 'la-liga', season: '2025/26', variant: 'Authentic home jersey', brand: 'nike', price: 70000 },
+  { id: 'real-madrid', name: 'Real Madrid', country: 'Spain', league: 'la-liga', season: '2025/26', variant: 'Authentic home jersey', brand: 'adidas', price: 70000 },
+  { id: 'bayern', name: 'Bayern Munich', country: 'Germany', league: 'bundesliga', season: '2025/26', variant: 'Home jersey', brand: 'adidas', price: 65000 },
+  { id: 'chelsea', name: 'Chelsea', country: 'England', league: 'premier-league', season: '2025/26', variant: 'Stadium home jersey', brand: 'nike', price: 65000 },
 ];
+
+export const products: Product[] = demoProducts.map(product => ({
+  ...product,
+  slug: product.id,
+  teamSlug: product.id,
+  description: `Explore the ${product.season} ${product.name} ${product.variant.toLowerCase()} in the JerseyTZ catalogue preview.`,
+  category: product.league ? 'club' : 'national',
+  club: product.league ? product.name : null,
+  jerseyType: 'home',
+  compareAtPrice: null,
+  currency,
+  images: [productImage(product.id)],
+  // These sizes demonstrate filtering. Inventory has not been supplied.
+  availableSizes: sizes,
+  variants: sizes.map(size => ({ id: `${product.id}-${size}`, size, inventory: null })),
+  inventory: null,
+  featured: true,
+  createdAt: null,
+}));
 
 export type Collection = {
   id: 'clubs' | 'national' | 'retro' | 'lifestyle';
@@ -27,8 +85,8 @@ export type Collection = {
 };
 
 export const collections: Collection[] = [
-  { id: 'clubs', title: 'Club Jerseys', description: 'Wear your club colours.', href: '#clubs' },
-  { id: 'national', title: 'National Teams', description: 'Represent your country.', href: '#national' },
+  { id: 'clubs', title: 'Club Jerseys', description: 'Wear your club colours.', href: '/shop/club-jerseys' },
+  { id: 'national', title: 'National Teams', description: 'Represent your country.', href: '/shop/national-teams' },
   { id: 'retro', title: 'Retro & Legends', description: 'Kits that tell the story of the game.' },
   { id: 'lifestyle', title: 'Training & Lifestyle', description: 'For on and off the pitch.' },
 ];
@@ -40,7 +98,6 @@ export const brands = [
 
 export const locales = { en: { label: 'English', format: 'en-TZ' }, sw: { label: 'Kiswahili', format: 'sw-TZ' } } as const;
 export const defaultLocale = 'en';
-export const currency = 'TZS';
 const priceFormatter = new Intl.NumberFormat(locales[defaultLocale].format, {
   style: 'currency', currency, currencyDisplay: 'code', maximumFractionDigits: 0,
 });

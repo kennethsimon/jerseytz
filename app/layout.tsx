@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { defaultLocale } from '../lib/catalogue';
+import { StorefrontShell } from '../components/layout/StorefrontShell';
+import { availableImages } from '../lib/storefront-images';
 import './globals.css';
 
 const inter = localFont({ src: './fonts/inter.woff2', variable: '--font-inter', weight: '100 900', display: 'swap' });
@@ -14,7 +16,9 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang={defaultLocale}>
-      <body className={`${inter.variable} ${interTight.variable}`}>{children}</body>
+      <body className={`${inter.variable} ${interTight.variable}`}>
+        <StorefrontShell images={availableImages()}>{children}</StorefrontShell>
+      </body>
     </html>
   );
 }

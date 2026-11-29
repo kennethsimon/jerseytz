@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import Image, { getImageProps, type StaticImageData } from 'next/image';
 import clubPhoto from '../../public/images/storefront/clubs.webp';
@@ -18,7 +19,7 @@ const collectionPhotos: Record<Collection['id'], StaticImageData> = {
   lifestyle: lifestylePhoto,
 };
 
-export function HeroCampaign({ images }: { images: Set<string> }) {
+export function HeroCampaign({ images }: { images: ReadonlySet<string> }) {
   const hasEditorial = images.has(editorialHeroImage);
   const desktopSrc = hasEditorial ? editorialHeroImage : heroImage;
   const mobileSrc = hasEditorial ? mobileEditorialHeroImage : mobileHeroImage;
@@ -40,13 +41,13 @@ export function HeroCampaign({ images }: { images: Set<string> }) {
       <div className="hero-content">
         <h1 id="hero-title">Own the Glory.</h1>
         <p>Your club. Your colours. Your story.</p>
-        <a className="pill" href="#collections">Shop Collections <ArrowRight size={16} /></a>
+        <Link className="pill" href="/shop/collections">Shop Collections <ArrowRight size={16} /></Link>
       </div>
     </section>
   );
 }
 
-export function CollectionGrid({ images }: { images: Set<string> }) {
+export function CollectionGrid({ images }: { images: ReadonlySet<string> }) {
   return (
     <section className="shell section" id="collections" aria-labelledby="collection-heading">
       <div className="section-heading"><h2 id="collection-heading">Popular Collections</h2></div>
@@ -61,7 +62,7 @@ export function CollectionGrid({ images }: { images: Set<string> }) {
                 <h3>{collection.title}</h3>
                 <p>{collection.description}</p>
                 {collection.href
-                  ? <a className="pill" href={collection.href} aria-label={`Explore ${collection.title}`}>Explore <ArrowRight size={15} /></a>
+                  ? <Link className="pill" href={collection.href} aria-label={`Explore ${collection.title}`}>Explore <ArrowRight size={15} /></Link>
                   : <span className="collection-status">Coming soon</span>}
               </div>
             </article>
@@ -72,7 +73,7 @@ export function CollectionGrid({ images }: { images: Set<string> }) {
   );
 }
 
-export function BrandShowcase({ images, onBrowse }: { images: Set<string>; onBrowse: (name: string) => void }) {
+export function BrandShowcase({ images }: { images: ReadonlySet<string> }) {
   return (
     <section className="shell section brands" aria-labelledby="brands-heading">
       <h2 id="brands-heading">Shop by Apparel Brand</h2>
@@ -80,9 +81,9 @@ export function BrandShowcase({ images, onBrowse }: { images: Set<string>; onBro
         {brands.map(([id, label]) => {
           const src = brandImage(id);
           return (
-            <button key={id} type="button" aria-label={`Browse ${label}`} onClick={() => onBrowse(label)}>
+            <Link key={id} href={`/shop/brand/${id}`} aria-label={`Browse ${label}`}>
               {images.has(src) ? <Image unoptimized src={src} width={88} height={40} alt={label} /> : label}
-            </button>
+            </Link>
           );
         })}
       </div>
@@ -90,7 +91,7 @@ export function BrandShowcase({ images, onBrowse }: { images: Set<string>; onBro
   );
 }
 
-export function PromotionalBanner({ images }: { images: Set<string> }) {
+export function PromotionalBanner({ images }: { images: ReadonlySet<string> }) {
   const hasPreview = images.has(promoImage);
   const alt = hasPreview
     ? 'A studio display of national team football jerseys in rows'
@@ -101,7 +102,7 @@ export function PromotionalBanner({ images }: { images: Set<string> }) {
       <div className="campaign-copy">
         <h2 id="campaign-heading">The Game<br />Never Stops.</h2>
         <p>Find your colours for matchday and beyond.</p>
-        <a className="pill" href="#national">Shop National Teams <ArrowRight size={16} /></a>
+        <Link className="pill" href="/shop/national-teams">Shop National Teams <ArrowRight size={16} /></Link>
       </div>
       <div className="campaign-photo">
         <Photo src={hasPreview ? promoImage : campaignPhoto} alt={alt} fill sizes="(max-width: 700px) 92vw, (max-width: 1500px) 55vw, 840px" />

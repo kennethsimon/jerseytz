@@ -1,32 +1,45 @@
+'use client';
+
+import Link from 'next/link';
 import { Heart } from 'lucide-react';
 import { formatPrice, type Product } from '../../lib/catalogue';
-import { productImage } from '../../lib/image-paths';
+import { useStorefront } from '../layout/StorefrontContext';
 import { Photo } from '../shared/Photo';
 
-type Props = {
-  products: Product[];
-  images: Set<string>;
-  saved: string[];
-  onToggle: (id: string) => void;
-};
+type Props = { products: Product[]; sizes?: string; onProductLink?: () => void };
+const homeSizes = '(max-width: 700px) 46vw, (max-width: 1500px) 23vw, 330px';
 
-export function ProductGrid({ products, images, saved, onToggle }: Props) {
+export function WishlistButton({ product, className = 'favorite', showLabel = false }: { product: Product; className?: string; showLabel?: boolean }) {
+  const { saved, toggleSaved } = useStorefront();
+  const isSaved = saved.includes(product.id);
+
+  return (
+    <button type="button" className={className} aria-label={`Save ${product.name}`} aria-pressed={isSaved} onClick={() => toggleSaved(product.id)}>
+      <Heart size={19} strokeWidth={1.65} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
+      {showLabel && (isSaved ? 'Saved to wishlist' : 'Save to wishlist')}
+    </button>
+  );
+}
+
+export function ProductGrid({ products, sizes = homeSizes, onProductLink }: Props) {
+  const { images } = useStorefront();
+
   return (
     <div className="product-grid">
       {products.map(product => {
-        const image = productImage(product.id);
-        const hasPhoto = images.has(image);
-        const isSaved = saved.includes(product.id);
+        const image = product.images.find(path => images.has(path));
+        const href = `/products/${product.slug}`;
+
         return (
           <article className="product" key={product.id}>
-            <div className={`product-image${hasPhoto ? '' : ' no-photo'}`}>
-              <Photo src={hasPhoto ? image : undefined} alt={`${product.name} ${product.season} ${product.variant}, front view`} fill sizes="(max-width: 700px) 46vw, (max-width: 1500px) 23vw, 330px" fallback="Photo unavailable" />
-              <button type="button" className="favorite" aria-label={`Save ${product.name}`} aria-pressed={isSaved} onClick={() => onToggle(product.id)}>
-                <Heart size={19} strokeWidth={1.65} fill={isSaved ? 'currentColor' : 'none'} />
-              </button>
+            <div className={`product-image${image ? '' : ' no-photo'}`}>
+              <Link className="product-photo-link" href={href} aria-label={`View ${product.name}`} onClick={onProductLink}>
+                <Photo src={image} alt={`${product.name} ${product.season} ${product.variant}, front view`} fill sizes={sizes} fallback="Photo unavailable" />
+              </Link>
+              <WishlistButton product={product} />
             </div>
             <div className="product-info">
-              <h3>{product.name}</h3>
+              <h3><Link href={href} onClick={onProductLink}>{product.name}</Link></h3>
               <p>{product.season} · {product.variant}</p>
               <strong>{formatPrice(product.price)}</strong>
             </div>
@@ -42,7 +55,7 @@ export function ProductSection({ id, title, href, linkText, ...grid }: Props & {
     <section className="shell section" id={id} aria-labelledby={`${id}-heading`}>
       <div className="section-heading">
         <h2 id={`${id}-heading`}>{title}</h2>
-        <a className="text-link" href={href}>{linkText}<span aria-hidden="true"> ↗</span></a>
+        <Link className="text-link" href={href}>{linkText}<span aria-hidden="true"> ↗</span></Link>
       </div>
       <ProductGrid {...grid} />
     </section>

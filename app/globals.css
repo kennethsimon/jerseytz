@@ -104,10 +104,10 @@ h2, .results h1 { font: 800 clamp(25px, 2.32vw, 34px)/1.04 var(--font-inter-tigh
 
 .brands { text-align: center; }
 .brand-grid { --brand-gap: 18px; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); column-gap: var(--brand-gap); row-gap: 10px; align-items: center; padding: 22px 0 8px; }
-.brand-grid button { min-height: 59px; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
-.brand-grid button:hover { opacity: .64; }
+.brand-grid a { min-height: 59px; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.brand-grid a:hover { opacity: .64; }
 .brand-grid img { filter: brightness(0); width: min(100%, 89px); height: 44px; object-fit: contain; }
-.brand-grid button:nth-child(1) img, .brand-grid button:nth-child(3) img, .brand-grid button:nth-child(5) img, .brand-grid button:nth-child(7) img { width: min(100%, 66px); }
+.brand-grid a:nth-child(1) img, .brand-grid a:nth-child(3) img, .brand-grid a:nth-child(5) img, .brand-grid a:nth-child(7) img { width: min(100%, 66px); }
 
 .campaign { margin-top: clamp(33px, 4vw, 58px); margin-bottom: clamp(42px, 5.3vw, 78px); display: grid; min-height: 320px; background: #161513; color: white; }
 .campaign.has-photo { grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr); }
@@ -148,7 +148,7 @@ dialog::backdrop { background: rgba(0,0,0,.57); }
   .desktop-nav { display: none; }
   .mobile-trigger { display: inline-grid; margin-left: -6px; }
   .brand-grid { display: flex; flex-wrap: wrap; justify-content: center; }
-  .brand-grid button { width: calc((100% - 4 * var(--brand-gap)) / 5); }
+  .brand-grid a { width: calc((100% - 4 * var(--brand-gap)) / 5); }
   .footer-grid { grid-template-columns: repeat(4, 1fr); }
   .footer-brand { grid-column: 1/-1; }
 }
@@ -180,4 +180,13 @@ dialog::backdrop { background: rgba(0,0,0,.57); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+}
+
+.product-photo-link { position: absolute; inset: 0; display: grid; place-items: center; }
+.product-photo-link:focus-visible { outline-offset: -3px; }
+.no-photo .product-photo-link { justify-items: start; padding: 0 52px 0 10px; }
+.search-box button { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .search-box input { font-size: 12px; }
+  .search-box button { font-size: 11px; }
 }

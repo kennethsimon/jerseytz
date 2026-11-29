@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { currency } from '../../lib/catalogue';
@@ -6,8 +7,8 @@ export type Panel = 'search' | 'wishlist' | null;
 export type Info = 'Our Story' | 'Help Center' | 'Contact' | 'Shopping Bag' | 'Customer Account' | 'Language' | 'Payment Information' | 'Social Media';
 
 const links = [
-  ['National Teams', '#national'], ['Club Jerseys', '#clubs'], ['Retro Jerseys', '#retro'],
-  ['New Arrivals', '#national'], ['Collections', '#collections'],
+  ['National Teams', '/shop/national-teams'], ['Club Jerseys', '/shop/club-jerseys'], ['Retro Jerseys', '/shop/retro-jerseys'],
+  ['New Arrivals', '/shop/new-arrivals'], ['Collections', '/shop/collections'],
 ];
 
 export function Header({ panel, count, onPanel, onInfo }: {
@@ -63,13 +64,13 @@ export function Header({ panel, count, onPanel, onInfo }: {
       </div>
       <div className="shell navigation">
         <button className="icon mobile-trigger" aria-label="Open navigation" onClick={() => drawer.current?.showModal()}><Menu /></button>
-        <a className="wordmark" href="/" onClick={shop} aria-label="JerseyTZ home">JERSEY<strong>TZ</strong><span>.</span></a>
+        <Link className="wordmark" href="/" onClick={shop} aria-label="JerseyTZ home">JERSEY<strong>TZ</strong><span>.</span></Link>
         <nav className="desktop-nav" aria-label="Main navigation">
           <div className="dropdown" ref={dropdownArea}>
             <button className="nav-toggle" ref={toggle} aria-expanded={dropdown} aria-controls="jersey-links" onClick={() => setDropdown(!dropdown)}>Jerseys <ChevronDown size={13} /></button>
-            <div className="dropdown-menu" id="jersey-links" hidden={!dropdown}>{links.slice(0, 3).map(([label, href]) => <a key={label} href={href} onClick={shop}>{label}</a>)}</div>
+            <div className="dropdown-menu" id="jersey-links" hidden={!dropdown}><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.slice(0, 3).map(([label, href]) => <Link key={label} href={href} onClick={shop}>{label}</Link>)}</div>
           </div>
-          {links.map(([label, href]) => <a key={label} href={href} onClick={shop}>{label}</a>)}
+          {links.map(([label, href]) => <Link key={label} href={href} onClick={shop}>{label}</Link>)}
         </nav>
         <div className="nav-actions">
           <button className="icon" aria-label="Search" aria-expanded={panel === 'search'} onClick={() => onPanel(panel === 'search' ? null : 'search')}><Search /></button>
@@ -81,7 +82,7 @@ export function Header({ panel, count, onPanel, onInfo }: {
       <dialog className="mobile-drawer" ref={drawer} aria-labelledby="menu-title" onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>
         <div className="drawer-content">
           <div className="drawer-heading"><h2 id="menu-title">Shop JerseyTZ</h2><button className="icon" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X /></button></div>
-          <nav aria-label="Mobile navigation">{links.map(([label, href]) => <a key={label} href={href} onClick={shop}>{label}</a>)}</nav>
+          <nav aria-label="Mobile navigation"><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.map(([label, href]) => <Link key={label} href={href} onClick={shop}>{label}</Link>)}</nav>
           <div className="drawer-utility">
             {(['Our Story', 'Help Center', 'Contact', 'Customer Account', 'Language'] as const).map(label => (
               <button key={label} onClick={() => { drawer.current?.close(); onInfo(label); }}>{label}</button>
