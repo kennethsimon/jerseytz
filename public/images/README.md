@@ -46,3 +46,16 @@ The homepage uses these tracked WebP photographs when the corresponding local re
 | `storefront/promo.webp` | [Argentina jerseys at the National Historical Museum](https://commons.wikimedia.org/wiki/File:Argentina_jerseys_-_National_Historical_Museum.jpg), Ministerio de Cultura de la Nación | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), including the adapted WebP | Cropped, resized and encoded as WebP, 1440 × 960 |
 
 To verify that a build includes all five photos, build and start the production server in a clean checkout, then run `STOREFRONT_TEST_URL=http://127.0.0.1:3000 node --test scripts/check-published-photos.mjs`. The check expects the bundled images a clean checkout serves without local reference files.
+
+## Catalogue discovery artwork
+
+The four national flags are sourced from public-domain or public-domain-dedicated Wikimedia Commons artwork and resized to 144px-wide lossless WebP.
+
+| Local path | Source |
+| --- | --- |
+| `catalogue/argentina.webp` | [Flag of Argentina](https://commons.wikimedia.org/wiki/File:Flag_of_Argentina.svg) |
+| `catalogue/spain.webp` | [Flag of Spain](https://commons.wikimedia.org/wiki/File:Flag_of_Spain.svg) |
+| `catalogue/germany.webp` | [Flag of Germany](https://commons.wikimedia.org/wiki/File:Flag_of_Germany.svg) |
+| `catalogue/portugal.webp` | [Flag of Portugal](https://commons.wikimedia.org/wiki/File:Flag_of_Portugal.svg) |
+
+Club discovery uses the installed preview jersey photographs when cleared crest artwork is unavailable. A clean checkout uses club names. If crest permission is obtained, place the approved artwork at `public/images/catalogue/clubs/<team-slug>.webp`. League labels use text. Club and league marks were reviewed against official usage sources, including the [FC Barcelona legal notice](https://www.fcbarcelona.com/en/aviso-legal) and [Premier League terms](https://www.premierleague.com/en/terms-and-conditions).

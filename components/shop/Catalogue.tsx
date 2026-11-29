@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { formatPrice } from '../../lib/catalogue';
-import { discoveryLinks, filterLabels, filterOptions, readSelections, scopedProducts, selectProducts, sortOptions, teamOptions, type Filter, type Scope } from '../../lib/shop';
+import { countFacets, filterLabels, filterOptions, readSelections, scopedProducts, selectProducts, sortOptions, visibleFilters, type Filter, type Scope } from '../../lib/shop';
 import { ProductGrid } from '../products/ProductGrid';
+import { Discovery } from './Discovery';
 import { FilterGroups } from './Filters';
 
 const pageSize = 4;
-const catalogueSizes = '(max-width: 640px) 46vw, (max-width: 950px) 30vw, (max-width: 1250px) 24vw, 275px';
+const catalogueSizes = 'auto, (max-width: 950px) 46vw, (max-width: 1080px) 36vw, (max-width: 1500px) 23vw, 296px';
 
 export function Catalogue({ scope }: { scope: Scope }) {
   const searchParams = useSearchParams();
@@ -21,7 +22,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
   const results = selectProducts(items, selected);
   const shown = Math.min(page * pageSize, results.length);
   const drawer = useRef<HTMLDialogElement>(null);
-  const clubs = scope.discovery === 'clubs' ? teamOptions(items) : [];
+  const teamLabel = scope.category === 'club' ? 'Club' : scope.category === 'national' ? 'National team' : filterLabels.team;
 
   function change(update: (next: URLSearchParams) => void, pagination = false) {
     const next = new URLSearchParams(window.location.search);
@@ -64,7 +65,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
   }
 
   const chips = (Object.keys(filterLabels) as Filter[]).flatMap(key => filters[key].map(value => ({
-    label: `${filterLabels[key]}: ${options[key].find(([option]) => option === value)?.[1] ?? value}`,
+    label: `${key === 'team' ? teamLabel : filterLabels[key]}: ${options[key].find(([option]) => option === value)?.[1] ?? value}`,
     id: `${key}-${value}`,
     remove: () => toggle(key, value),
   })));
@@ -73,10 +74,13 @@ export function Catalogue({ scope }: { scope: Scope }) {
 
   const count = `${results.length} ${results.length === 1 ? 'jersey' : 'jerseys'}`;
   const comingSoon = !items.length && !query && !chips.length;
-  const groupProps = { options, filters, min, max, onToggle: toggle, onPrice: updatePrice };
+  const groupProps = {
+    options, groups: visibleFilters(scope, filters), counts: countFacets(items, selected),
+    teamLabel, filters, min, max, onToggle: toggle, onPrice: updatePrice,
+  };
 
   return (
-    <div className="shell shop-page">
+    <div className="shell shop-page catalogue-page">
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link><ChevronRight size={12} aria-hidden="true" />
         {scope.path !== '/shop' && <><Link href="/shop">Shop</Link><ChevronRight size={12} aria-hidden="true" /></>}
@@ -96,21 +100,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
         )}
       </header>
 
-      <nav className="shop-discovery" aria-label="Browse categories">
-        {discoveryLinks(scope).map(({ label, href }) => {
-          const [path, queryString] = href.split('?');
-          const active = path === scope.path && (queryString
-            ? Array.from(new URLSearchParams(queryString)).every(([key, val]) => searchParams.getAll(key).includes(val))
-            : !filters.team.length && !filters.category.length);
-          return <Link key={href} href={href} aria-current={active ? 'page' : undefined}>{label}</Link>;
-        })}
-      </nav>
-
-      {clubs.length > 1 && (
-        <nav className="shop-clubs" aria-label="Browse clubs">
-          {clubs.map(([slug, label]) => <Link href={`/shop/club/${slug}`} key={slug}>{label} <ArrowRight size={12} aria-hidden="true" /></Link>)}
-        </nav>
-      )}
+      <Discovery scope={scope} filters={filters} />
 
       <div className="shop-toolbar">
         <p className="shop-total" role="status">{count}</p>
@@ -147,10 +137,12 @@ export function Catalogue({ scope }: { scope: Scope }) {
           {!!results.length ? (
             <>
               <ProductGrid products={results.slice(0, shown)} sizes={catalogueSizes} />
-              <div className="shop-pagination">
-                <span>Showing {shown} of {results.length} jerseys</span>
-                {shown < results.length && <button className="shop-outline" type="button" onClick={() => change(next => next.set('page', String(page + 1)), true)}>Load more <ArrowRight size={15} aria-hidden="true" /></button>}
-              </div>
+              {results.length > pageSize && (
+                <div className="shop-pagination">
+                  <span>Showing {shown} of {results.length} jerseys</span>
+                  {shown < results.length && <button className="shop-outline" type="button" onClick={() => change(next => next.set('page', String(page + 1)), true)}>Load more <ArrowRight size={15} aria-hidden="true" /></button>}
+                </div>
+              )}
             </>
           ) : (
             <div className="shop-empty">

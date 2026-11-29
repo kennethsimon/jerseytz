@@ -5,7 +5,7 @@ export const sortOptions = [
   ['price-desc', 'Price: high to low'], ['name', 'Name: A–Z'],
 ] as const;
 
-type Discovery = { label: string; href: string };
+type Discovery = { label: string; href: string; count?: number };
 type Option = readonly [string, string];
 export type Scope = {
   title: string;
@@ -85,6 +85,8 @@ export const filterLabels = {
 export type Filter = keyof typeof filterLabels;
 export type FilterOptions = Record<Filter, readonly Option[]>;
 export type Filters = Record<Filter, string[]>;
+export type FacetCounts = ReadonlyMap<Filter, ReadonlyMap<string, number>>;
+const filterKeys = Object.keys(filterLabels) as Filter[];
 
 export function teamOptions(items: Product[]) {
   return [...new Map(items.map(product => [product.teamSlug, product.club ?? product.country]))];
@@ -102,14 +104,17 @@ export function filterOptions(scope: Scope): FilterOptions {
 }
 
 export function discoveryLinks(scope: Scope): Discovery[] {
-  if (scope.discovery === 'clubs') return [
-    { label: 'All clubs', href: clubScope.path },
-    ...leagues.map(([id, label]) => ({ label, href: `/shop/league/${id}` })),
-  ];
-  if (scope.discovery === 'national') return [
-    { label: 'All nations', href: nationalScope.path },
-    ...teamOptions(scopedProducts(nationalScope)).map(([value, label]) => ({ label, href: `${nationalScope.path}?team=${value}` })),
-  ];
+  if (scope.discovery === 'clubs') {
+    const clubs = scopedProducts(clubScope);
+    return [
+      { label: 'All Clubs', href: clubScope.path, count: clubs.length },
+      ...leagues.map(([id, label]) => ({
+        label, href: `/shop/league/${id}`, count: clubs.filter(product => product.league === id).length,
+      })),
+    ];
+  }
+  if (scope.discovery === 'national') return [];
+
   return [
     { label: 'All jerseys', href: root.path },
     ...Object.values(sections).map(section => ({ label: section.title, href: section.path })),
@@ -128,7 +133,7 @@ function readPrice(params: ShopParams, key: string) {
 
 export function readSelections(params: ShopParams, options: FilterOptions) {
   const filters = Object.fromEntries(
-    (Object.keys(options) as Filter[]).map(key => {
+    filterKeys.map(key => {
       const valid = new Set(options[key].map(([value]) => value));
       return [key, [...new Set(params.getAll(key))].filter(value => valid.has(value))];
     }),
@@ -155,14 +160,55 @@ export function matchingProducts(items: Product[], query: string) {
   });
 }
 
-export function selectProducts(items: Product[], { filters, min, max, sort, query }: ReturnType<typeof readSelections>) {
-  const includes = (key: Filter, value: string | null) => !filters[key].length || (value !== null && filters[key].includes(value));
-  const matching = matchingProducts(items, query).filter(product =>
-    includes('category', product.category) && includes('league', product.league) && includes('team', product.teamSlug) &&
-    (!filters.size.length || product.availableSizes.some(size => filters.size.includes(size))) &&
-    includes('brand', product.brand) && includes('season', product.season) && includes('type', product.jerseyType) &&
+type Selections = ReturnType<typeof readSelections>;
+
+const facetValues: Record<Filter, (product: Product) => readonly string[]> = {
+  category: product => [product.category],
+  league: product => product.league ? [product.league] : [],
+  team: product => [product.teamSlug],
+  size: product => product.availableSizes,
+  brand: product => [product.brand],
+  season: product => [product.season],
+  type: product => [product.jerseyType],
+};
+
+function matchingFacets(items: Product[], { min, max, query }: Selections) {
+  return matchingProducts(items, query).filter(product =>
     (min === undefined || product.price >= min) && (max === undefined || product.price <= max),
   );
+}
+
+function matchesFilters(product: Product, filters: Filters, except?: Filter) {
+  return filterKeys.every(key => key === except || !filters[key].length ||
+    facetValues[key](product).some(value => filters[key].includes(value)));
+}
+
+export function countFacets(items: Product[], selected: Selections): FacetCounts {
+  const matching = matchingFacets(items, selected);
+  return new Map(filterKeys.map(key => {
+    const counts = new Map<string, number>();
+    for (const product of matching) {
+      if (!matchesFilters(product, selected.filters, key)) continue;
+      for (const value of facetValues[key](product)) counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    return [key, counts] as const;
+  }));
+}
+
+export function visibleFilters(scope: Scope, filters: Filters) {
+  return filterKeys.filter(key => {
+    if (filters[key].length) return true;
+    if (key === 'category') return !scope.category;
+    if (key === 'league') return scope.category !== 'national' && !scope.league && !scope.club;
+    if (key === 'team') return !scope.club;
+    if (key === 'brand') return !scope.brand;
+    return true;
+  });
+}
+
+export function selectProducts(items: Product[], selected: Selections) {
+  const { filters, sort } = selected;
+  const matching = matchingFacets(items, selected).filter(product => matchesFilters(product, filters));
 
   switch (sort) {
     case 'newest': return matching.sort(newestFirst);

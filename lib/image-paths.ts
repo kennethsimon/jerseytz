@@ -6,3 +6,4 @@ export const promoImage = '/images/campaign/promo.webp';
 export const productImage = (id: string) => `/images/products/${id}.webp`;
 export const collectionImage = (id: string) => `/images/collections/${id}.webp`;
 export const brandImage = (id: string) => `/images/brands/${id}.svg`;
+export const clubCrestImage = (slug: string) => `/images/catalogue/clubs/${slug}.webp`;

@@ -1,9 +1,12 @@
-import type { FormEvent } from 'react';
+import { useId, type FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { filterLabels, type Filter, type FilterOptions, type Filters } from '../../lib/shop';
+import { filterLabels, type FacetCounts, type Filter, type FilterOptions, type Filters } from '../../lib/shop';
 
 type Props = {
   options: FilterOptions;
+  groups: Filter[];
+  counts: FacetCounts;
+  teamLabel: string;
   filters: Filters;
   min?: number;
   max?: number;
@@ -11,7 +14,9 @@ type Props = {
   onPrice: (min: string, max: string) => void;
 };
 
-export function FilterGroups({ options, filters, min, max, onToggle, onPrice }: Props) {
+export function FilterGroups({ options, groups, counts, teamLabel, filters, min, max, onToggle, onPrice }: Props) {
+  const facetId = useId();
+
   function applyPrice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -20,19 +25,24 @@ export function FilterGroups({ options, filters, min, max, onToggle, onPrice }: 
 
   return (
     <div className="shop-filter-groups">
-      {(Object.keys(filterLabels) as Filter[]).map(key => (
-        <details key={key} open={key === 'category' || key === 'league' || !!filters[key].length ? true : undefined}>
+      {groups.map(key => (
+        <details key={key} open={key === groups[0] || !!filters[key].length ? true : undefined}>
           <summary>
-            <span>{filterLabels[key]}{filters[key].length > 0 && <small> ({filters[key].length})</small>}</span>
+            <span>{key === 'team' ? teamLabel : filterLabels[key]}{filters[key].length > 0 && <small> ({filters[key].length})</small>}</span>
             <ChevronDown size={15} aria-hidden="true" />
           </summary>
           <div className="shop-filter-options">
-            {options[key].length ? options[key].map(([value, label]) => (
-              <label key={value}>
-                <input type="checkbox" name={key} value={value} checked={filters[key].includes(value)} onChange={() => onToggle(key, value)} />
-                {label}
-              </label>
-            )) : <p className="shop-muted">No teams in this collection yet.</p>}
+            {options[key].length ? options[key].map(([value, label]) => {
+              const count = counts.get(key)?.get(value) ?? 0;
+              const countId = `${facetId}-${key}-${value}`;
+              return (
+                <label key={value}>
+                  <input type="checkbox" name={key} value={value} checked={filters[key].includes(value)} aria-describedby={countId} onChange={() => onToggle(key, value)} />
+                  {label}
+                  <small id={countId} className="shop-facet-count" aria-hidden="true" aria-label={`${count} matching ${count === 1 ? 'jersey' : 'jerseys'}`}>{count}</small>
+                </label>
+              );
+            }) : <p className="shop-muted">No teams in this collection yet.</p>}
           </div>
         </details>
       ))}
