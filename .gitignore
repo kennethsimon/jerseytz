@@ -2,3 +2,10 @@ node_modules
 .next
 .env*
 next-env.d.ts
+.gstack/
+
+# Development reference photography and marks pending publication clearance.
+/public/images/campaign/promo.webp
+/public/images/collections/*.webp
+/public/images/products/*.webp
+/public/images/brands/*.svg
