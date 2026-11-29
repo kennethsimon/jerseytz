@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, ShoppingBag, Truck } from 'lucide-react';
 import { bagItemKey, orderTotals, variantCapacity } from '../../lib/bag';
 import { formatPrice } from '../../lib/catalogue';
+import { authHref } from '../../lib/auth/routes';
 import {
   checkoutConfiguration, normalizeMobileMoneyPhone, normalizeTanzaniaPhone, quoteDelivery, validateDraft,
   type CheckoutConfiguration, type Draft, type DraftErrors,
@@ -81,7 +82,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
   return <div className="shell checkout-shell checkout-page">
     <div className="checkout-title">
       <h1>Checkout</h1>
-      {items.length > 0 && <p>Guest checkout <span aria-hidden="true">·</span> Tanzania</p>}
+      {items.length > 0 && <p>Guest checkout <span aria-hidden="true">·</span> Tanzania <Link className="checkout-link checkout-account-link" href={authHref('login', '/checkout')}>Sign in</Link></p>}
     </div>
     {!ready || !draftReady ? <p className="checkout-loading" role="status">Loading your checkout…</p>
       : !items.length ? <section className="checkout-empty">

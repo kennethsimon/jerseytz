@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import { authHref } from '../../lib/auth/routes';
 import { currency } from '../../lib/catalogue';
 
 export type Panel = 'search' | null;
-export type Info = 'Our Story' | 'Help Center' | 'Contact' | 'Customer Account' | 'Language' | 'Payment Information' | 'Social Media';
+export type Info = 'Our Story' | 'Help Center' | 'Contact' | 'Account Policies' | 'Language' | 'Payment Information' | 'Social Media';
 
 const links = [
   ['National Teams', '/shop/national-teams'], ['Club Jerseys', '/shop/club-jerseys'], ['Retro Jerseys', '/shop/retro-jerseys'],
@@ -78,7 +79,7 @@ export function Header({ panel, pathname, count, bagCount, onBag, onPanel, onInf
         <div className="nav-actions">
           <button className="icon" aria-label="Search" aria-expanded={panel === 'search'} onClick={() => onPanel(panel === 'search' ? null : 'search')}><Search /></button>
           <Link href="/wishlist" className="icon" aria-label={`Wishlist, ${count} saved`} aria-current={pathname === '/wishlist' ? 'page' : undefined} onClick={shop}><Heart />{count > 0 && <span className="count">{count}</span>}</Link>
-          <button className="icon account-action" aria-label="Customer account" onClick={() => onInfo('Customer Account')}><UserRound /></button>
+          <Link className="icon account-action" href={authHref('login', pathname)} aria-label="Customer account" onClick={shop}><UserRound /></Link>
           <Link href="/bag" className="icon" aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`} onClick={onBag}><ShoppingBag /><span className="count bag-count">{bagCount}</span></Link>
         </div>
       </div>
@@ -87,9 +88,10 @@ export function Header({ panel, pathname, count, bagCount, onBag, onPanel, onInf
           <div className="drawer-heading"><h2 id="menu-title">Shop JerseyTZ</h2><button className="icon" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X /></button></div>
           <nav aria-label="Mobile navigation"><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.map(([label, href]) => <Link key={label} href={href} onClick={shop}>{label}</Link>)}</nav>
           <div className="drawer-utility">
-            {(['Our Story', 'Help Center', 'Contact', 'Customer Account', 'Language'] as const).map(label => (
-              <button key={label} onClick={() => { drawer.current?.close(); onInfo(label); }}>{label}</button>
-            ))}
+            {(['Our Story', 'Help Center', 'Contact', 'Customer Account', 'Language'] as const).map(label => label === 'Customer Account'
+              ? <Link key={label} href={authHref('login', pathname)} onClick={shop}>{label}</Link>
+              : <button key={label} onClick={() => { drawer.current?.close(); onInfo(label); }}>{label}</button>
+            )}
             <span>{currency}</span>
           </div>
         </div>

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { defaultLocale, locales, products } from '../../lib/catalogue';
+import { authRoutes } from '../../lib/auth/routes';
+import { AuthFooter, AuthHeader } from '../auth/AuthChrome';
 import { matchingProducts } from '../../lib/shop';
 import { ProductGrid } from '../products/ProductGrid';
 import { CheckoutFooter, CheckoutHeader } from '../checkout/CheckoutChrome';
@@ -32,7 +34,7 @@ const messages: Record<Info, string> = {
   'Our Story': 'JerseyTZ brings club and national team football style together for supporters in Tanzania.',
   'Help Center': 'Browse the catalogue, search by team or save jerseys to your wishlist. Orders and delivery are coming in a future release.',
   Contact: 'JerseyTZ contact details will be published when customer service opens.',
-  'Customer Account': 'Customer accounts are coming in a future release. Your wishlist is saved on this device.',
+  'Account Policies': 'Account terms and the privacy policy will be published before customer accounts open.',
   Language: `${locales[defaultLocale].label} is selected. ${locales.sw.label} is coming in a future release.`,
   'Payment Information': 'Catalogue prices are shown in Tanzanian shillings (TZS). Payment options will be published when ordering opens.',
   'Social Media': 'Official JerseyTZ social accounts will be listed here when available.',
@@ -45,6 +47,8 @@ export function StorefrontShell({ images, children }: { images: string[]; childr
 function StorefrontContent({ images, children }: { images: string[]; children: React.ReactNode }) {
   const { items } = useBag();
   const pathname = usePathname();
+  const auth = Object.values(authRoutes).some(route => route === pathname) ||
+    (process.env.NODE_ENV === 'development' && pathname.startsWith('/dev/auth/'));
   const checkout = pathname === '/checkout';
   const payment = pathname.startsWith('/checkout/payment');
   const orders = /^\/(?:track-order|order\/confirmation)(?:\/|$)/.test(pathname);
@@ -128,7 +132,7 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
 
   return (
     <StorefrontContext.Provider value={{ images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
-      {minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} /> : <Header panel={panel} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onBag={() => openPanel(null)} onPanel={openPanel} onInfo={openInfo} />}
+      {auth ? <AuthHeader /> : minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} /> : <Header panel={panel} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onBag={() => openPanel(null)} onPanel={openPanel} onInfo={openInfo} />}
       <main id="main">
         {panel ? (
           <section className="shell section results" aria-labelledby="results-title" onKeyDown={event => {
@@ -152,7 +156,7 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
           </section>
         ) : children}
       </main>
-      {minimalChrome ? <CheckoutFooter onInfo={openInfo} showPrivacy={checkout} /> : <Footer onInfo={openInfo} onShop={() => openPanel(null)} />}
+      {auth ? <AuthFooter onInfo={openInfo} /> : minimalChrome ? <CheckoutFooter onInfo={openInfo} showPrivacy={checkout} /> : <Footer pathname={pathname} onInfo={openInfo} onShop={() => openPanel(null)} />}
       <BagPreview />
       <dialog className="info-dialog" ref={dialog} aria-labelledby="info-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="drawer-heading"><h2 id="info-title">{info}</h2><button className="icon" aria-label="Close details" onClick={() => dialog.current?.close()}><X /></button></div>

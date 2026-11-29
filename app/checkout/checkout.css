@@ -196,3 +196,5 @@
 @media (prefers-reduced-motion: reduce) {
   html:has(.checkout-page) { scroll-behavior: auto; }
 }
+
+.checkout-title .checkout-account-link { min-height: auto; margin-inline-start: 10px; }

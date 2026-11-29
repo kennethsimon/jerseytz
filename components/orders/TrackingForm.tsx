@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowRight, PackageSearch } from 'lucide-react';
+import { authHref } from '../../lib/auth/routes';
 import { validTrackingContact } from '../../lib/orders/tracking';
 
 export function TrackingForm({ exampleHref }: { exampleHref?: string }) {
@@ -65,6 +66,7 @@ export function TrackingForm({ exampleHref }: { exampleHref?: string }) {
       <p className="post-muted" role="status">{message
         ? 'Verification is unavailable. Your details stayed on this page.'
         : 'Tracking preview. Live order verification is unavailable.'}</p>
+      <Link className="checkout-link" href={authHref('login', '/track-order')}>Sign in to your account</Link>
       {message && exampleHref && <Link className="checkout-link" href={exampleHref}>View a sample tracking timeline</Link>}
     </form>
   </div>;
