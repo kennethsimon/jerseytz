@@ -32,3 +32,17 @@ Sample prices are shown in TZS. Brand marks identify catalogue filters and do no
 | `brands/kappa.svg` | Kappa mark | — | Kappa | 286 × 134 SVG | [Original](https://www.footylogos.com/brands/assets/kappa-logo-footylogos.svg) | Local reference only. Third-party mark. |
 | `brands/hummel.svg` | hummel mark | — | hummel | 777 × 675 SVG | [Original](https://upload.wikimedia.org/wikipedia/commons/f/f5/Hummel_logo_aktuell.svg) | Local reference only. Third-party mark. |
 | `brands/reebok.svg` | Reebok mark | — | Reebok | 24 × 24 SVG | [Original](https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/reebok.svg) | Local reference only. Third-party mark. |
+
+## Bundled storefront photographs
+
+The homepage uses these tracked WebP photographs when the corresponding local reference image is absent. The listed licenses apply to the photographs. The photos depict football culture and merchandise for editorial illustration.
+
+| Local path | Photograph and credit | License | Changes |
+| --- | --- | --- | --- |
+| `storefront/clubs.webp` | [Crowd of Soccer Fans Gathered in City Street](https://www.pexels.com/photo/crowd-of-soccer-fans-gathered-in-city-street-37294257/), Hayati İlker | [Pexels License](https://www.pexels.com/license/) | Cropped, resized and encoded as WebP, 1280 × 960 |
+| `storefront/national.webp` | [A Group of Soccer Fans](https://www.pexels.com/photo/a-group-of-people-in-red-shirts-are-standing-together-27271720/), Omar Ramadan | [Pexels License](https://www.pexels.com/license/) | Cropped, resized and encoded as WebP, 1280 × 960 |
+| `storefront/retro.webp` | [Pelé 10, Museu do futebol, Pacaembu](https://commons.wikimedia.org/wiki/File:Pel%C3%A9_10,_Museu_do_futebol,_Pacaembu_(6070080673).jpg), Adauto Neto | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | Cropped, resized and encoded as WebP, 1280 × 960 |
+| `storefront/lifestyle.webp` | [Close-up of Football Boots on Grass Field](https://www.pexels.com/photo/close-up-of-football-boots-on-grass-field-32962876/), Muhammed Ali Önem | [Pexels License](https://www.pexels.com/license/) | Cropped, resized and encoded as WebP, 1280 × 960 |
+| `storefront/promo.webp` | [Argentina jerseys at the National Historical Museum](https://commons.wikimedia.org/wiki/File:Argentina_jerseys_-_National_Historical_Museum.jpg), Ministerio de Cultura de la Nación | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), including the adapted WebP | Cropped, resized and encoded as WebP, 1440 × 960 |
+
+To verify that a build includes all five photos, build and start the production server in a clean checkout, then run `STOREFRONT_TEST_URL=http://127.0.0.1:3000 node --test scripts/check-published-photos.mjs`. The check expects the bundled images a clean checkout serves without local reference files.

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Image, { type ImageProps } from 'next/image';
 
 type PhotoProps = Omit<ImageProps, 'onError' | 'src'> & {
-  src?: string;
+  src?: ImageProps['src'];
   fallback?: string;
 };
 

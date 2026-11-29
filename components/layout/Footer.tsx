@@ -14,7 +14,7 @@ export function Footer({ onInfo, onShop, onWishlist }: { onInfo: (title: Info) =
           <div><h2>About JerseyTZ</h2><button onClick={() => onInfo('Our Story')}>Our story</button><button onClick={() => onInfo('Social Media')}>Social media</button></div>
           <div><h2>Customer Account</h2><button onClick={onWishlist}>Wishlist</button><button onClick={() => onInfo('Customer Account')}>Account</button><button onClick={() => onInfo('Payment Information')}>Payment information</button></div>
         </div>
-        <div className="footer-bottom"><small>© JerseyTZ</small><small>Tanzania · TZS</small></div>
+        <div className="footer-bottom"><small>© JerseyTZ</small><small><a href="https://github.com/kennethsimon/jerseytz/blob/main/public/images/README.md#bundled-storefront-photographs">Photo credits</a></small><small>Tanzania · TZS</small></div>
       </div>
     </footer>
   );

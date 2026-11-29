@@ -1,10 +1,22 @@
 import { ArrowRight } from 'lucide-react';
-import Image, { getImageProps } from 'next/image';
-import { brands, collections } from '../../lib/catalogue';
+import Image, { getImageProps, type StaticImageData } from 'next/image';
+import clubPhoto from '../../public/images/storefront/clubs.webp';
+import nationalPhoto from '../../public/images/storefront/national.webp';
+import retroPhoto from '../../public/images/storefront/retro.webp';
+import lifestylePhoto from '../../public/images/storefront/lifestyle.webp';
+import campaignPhoto from '../../public/images/storefront/promo.webp';
+import { brands, collections, type Collection } from '../../lib/catalogue';
 import {
   brandImage, collectionImage, editorialHeroImage, heroImage, mobileEditorialHeroImage, mobileHeroImage, promoImage,
 } from '../../lib/image-paths';
 import { Photo } from '../shared/Photo';
+
+const collectionPhotos: Record<Collection['id'], StaticImageData> = {
+  clubs: clubPhoto,
+  national: nationalPhoto,
+  retro: retroPhoto,
+  lifestyle: lifestylePhoto,
+};
 
 export function HeroCampaign({ images }: { images: Set<string> }) {
   const hasEditorial = images.has(editorialHeroImage);
@@ -40,10 +52,11 @@ export function CollectionGrid({ images }: { images: Set<string> }) {
       <div className="section-heading"><h2 id="collection-heading">Popular Collections</h2></div>
       <div className="collection-grid">
         {collections.map(collection => {
-          const src = collectionImage(collection.id);
+          const preview = collectionImage(collection.id);
+          const src = images.has(preview) ? preview : collectionPhotos[collection.id];
           return (
-            <article id={collection.id === 'retro' ? 'retro' : undefined} key={collection.id} className={`collection${images.has(src) ? ' has-photo' : ''}`}>
-              <Photo src={images.has(src) ? src : undefined} alt="" fill sizes="(max-width: 600px) 92vw, (max-width: 1500px) 47vw, 700px" />
+            <article id={collection.id === 'retro' ? 'retro' : undefined} key={collection.id} className="collection has-photo">
+              <Photo src={src} alt="" fill sizes="(max-width: 600px) 92vw, (max-width: 1500px) 47vw, 700px" />
               <div className="collection-copy">
                 <h3>{collection.title}</h3>
                 <p>{collection.description}</p>
@@ -78,18 +91,21 @@ export function BrandShowcase({ images, onBrowse }: { images: Set<string>; onBro
 }
 
 export function PromotionalBanner({ images }: { images: Set<string> }) {
+  const hasPreview = images.has(promoImage);
+  const alt = hasPreview
+    ? 'A studio display of national team football jerseys in rows'
+    : 'Argentina national team jerseys on display at the National Historical Museum';
+
   return (
-    <section className={`shell campaign${images.has(promoImage) ? ' has-photo' : ''}`} aria-labelledby="campaign-heading">
+    <section className="shell campaign has-photo" aria-labelledby="campaign-heading">
       <div className="campaign-copy">
         <h2 id="campaign-heading">The Game<br />Never Stops.</h2>
         <p>Find your colours for matchday and beyond.</p>
         <a className="pill" href="#national">Shop National Teams <ArrowRight size={16} /></a>
       </div>
-      {images.has(promoImage) && (
-        <div className="campaign-photo">
-          <Photo src={promoImage} alt="A studio display of national team football jerseys in rows" fill sizes="(max-width: 700px) 92vw, (max-width: 1500px) 50vw, 720px" />
-        </div>
-      )}
+      <div className="campaign-photo">
+        <Photo src={hasPreview ? promoImage : campaignPhoto} alt={alt} fill sizes="(max-width: 700px) 92vw, (max-width: 1500px) 55vw, 840px" />
+      </div>
     </section>
   );
 }

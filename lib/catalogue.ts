@@ -20,7 +20,7 @@ export const products: Product[] = [
 ];
 
 export type Collection = {
-  id: string;
+  id: 'clubs' | 'national' | 'retro' | 'lifestyle';
   title: string;
   description: string;
   href?: string;
