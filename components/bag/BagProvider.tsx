@@ -1,12 +1,13 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { bagItemKey, readBag, updateBag, type BagItem } from '../../lib/bag';
+import { bagItemKey, readBagSnapshot, updateBag, type BagItem } from '../../lib/bag';
 
 const key = 'jerseytz-bag-v1';
 const BagContext = createContext<{
   items: readonly BagItem[];
   ready: boolean;
+  unavailable: number;
   confirmation: { trigger: HTMLElement; item: BagItem } | null;
   confirm: (trigger: HTMLElement, item: BagItem) => void;
   closeConfirmation: () => void;
@@ -24,32 +25,37 @@ export function useBag() {
 
 export function BagProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<BagItem[]>([]);
+  const [unavailable, setUnavailable] = useState(0);
   const [ready, setReady] = useState(false);
   const [confirmation, setConfirmation] = useState<{ trigger: HTMLElement; item: BagItem } | null>(null);
-  const latest = useRef<BagItem[] | null>(null);
+  const latest = useRef<ReturnType<typeof readBagSnapshot> | null>(null);
 
   function current() {
-    if (latest.current) return latest.current;
-    try { latest.current = readBag(localStorage.getItem(key)); }
-    catch { latest.current = []; }
-    return latest.current;
+    if (!latest.current) {
+      try { latest.current = readBagSnapshot(localStorage.getItem(key)); }
+      catch { latest.current = { items: [], unavailable: 0 }; }
+    }
+    return latest.current.items;
   }
 
   useEffect(() => {
     setItems(current());
+    setUnavailable(latest.current?.unavailable ?? 0);
     setReady(true);
     function sync(event: StorageEvent) {
       if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
-      latest.current = readBag(event.newValue);
-      setItems(latest.current);
+      latest.current = readBagSnapshot(event.newValue);
+      setItems(latest.current.items);
+      setUnavailable(latest.current.unavailable);
     }
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
 
   function commit(next: BagItem[]) {
-    latest.current = next;
+    latest.current = { items: next, unavailable: 0 };
     setItems(next);
+    setUnavailable(0);
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Keep the in-session bag. */ }
   }
 
@@ -77,7 +83,7 @@ export function BagProvider({ children }: { children: React.ReactNode }) {
   }
 
   return <BagContext.Provider value={{
-    items, ready, confirmation, confirm: (trigger, item) => setConfirmation({ trigger, item }),
+    items, ready, unavailable, confirmation, confirm: (trigger, item) => setConfirmation({ trigger, item }),
     closeConfirmation: () => setConfirmation(null), add: save, edit: (id, item) => save(item, id), setQuantity, remove,
   }}>{children}</BagContext.Provider>;
 }

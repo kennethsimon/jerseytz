@@ -90,11 +90,12 @@ export function bagProduct(item: BagItem) {
   return productsById.get(item.productId);
 }
 
-export function readBag(raw: string | null): BagItem[] {
+export function readBagSnapshot(raw: string | null) {
   try {
     const data: unknown = JSON.parse(raw ?? '[]');
-    if (!Array.isArray(data)) return [];
+    if (!Array.isArray(data)) return { items: [], unavailable: 0 };
     const items: BagItem[] = [];
+    let restored = 0;
     for (const stored of data.filter(isBagItem)) {
       const product = bagProduct(stored);
       if (!product) continue;
@@ -105,14 +106,15 @@ export function readBag(raw: string | null): BagItem[] {
       if (print && !printing) continue;
       const item = configuredItem(product, stored.editionId, selection, stored.quantity, stored.image, printing);
       if (!item) continue;
+      restored += 1;
       // Keep existing selections removable or editable if availability changes.
       // Only new purchases and quantity increases must fit the current capacity.
       const matching = items.find(line => bagItemKey(line) === bagItemKey(item));
       if (matching) matching.quantity += item.quantity;
       else items.push(item);
     }
-    return items;
+    return { items, unavailable: data.length - restored };
   } catch {
-    return [];
+    return { items: [], unavailable: 0 };
   }
 }
