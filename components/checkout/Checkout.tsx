@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, useTransition, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, ShoppingBag, Truck } from 'lucide-react';
 import { bagItemKey, orderTotals, variantCapacity } from '../../lib/bag';
 import { formatPrice } from '../../lib/catalogue';
@@ -24,9 +25,9 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
   const [payment, setPayment] = useState(emptyPayment);
   const [submitted, setSubmitted] = useState(false);
   const [acknowledgedBag, setAcknowledgedBag] = useState<string>();
-  const [notice, setNotice] = useState('');
+  const [continuing, startContinuing] = useTransition();
+  const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
-  const feedback = useRef<HTMLParagraphElement>(null);
   const method = configuration.delivery.find(option => option.id === methodId);
   const requiresAddress = method?.kind !== 'pickup';
   const delivery = quoteDelivery(method, draft);
@@ -55,7 +56,6 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
     if (name === 'region') { next.district = ''; next.ward = ''; }
     if (name === 'district') next.ward = '';
     change(next);
-    setNotice('');
   }
 
   function field(name: Exclude<keyof Draft, 'coordinates'>) {
@@ -64,7 +64,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
 
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (bagNeedsReview || quantityIssue || notice || !items.length) return;
+    if (bagNeedsReview || quantityIssue || continuing || !items.length) return;
     setSubmitted(true);
     const phone = normalizeTanzaniaPhone(draft.phone);
     if (phone && phone !== draft.phone) change({ ...draft, phone });
@@ -75,9 +75,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
       return;
     }
 
-    // No checkout endpoint or authoritative quote exists. Never submit preview amounts.
-    setNotice('Payment is unavailable in this preview. Your details and bag are still here.');
-    requestAnimationFrame(() => feedback.current?.focus());
+    startContinuing(() => router.push('/checkout/payment'));
   }
 
   return <div className="shell checkout-shell checkout-page">
@@ -118,7 +116,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
                   {configuration.delivery.map((option, index) => <label className="checkout-option checkout-radio" key={option.id}>
                     <input name="delivery" type="radio" checked={methodId === option.id} data-checkout-error={submitted && deliveryError && !index ? '' : undefined}
                       aria-describedby={submitted && deliveryError ? 'checkout-delivery-error' : undefined}
-                      onChange={() => { setMethodId(option.id); setNotice(''); }} />
+                      onChange={() => setMethodId(option.id)} />
                     <span><strong>{option.label}</strong>{option.kind === 'pickup' && <small>{option.address}</small>}</span>
                   </label>)}
                 </fieldset>
@@ -148,16 +146,14 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
             </section>}
             <section className="checkout-section" aria-labelledby="checkout-payment">
               <h2 id="checkout-payment">Payment method</h2>
-              <PaymentOptions methods={configuration.payments} value={payment} update={value => { setPayment(value); setNotice(''); }}
+              <PaymentOptions methods={configuration.payments} value={payment} update={setPayment}
                 contactPhone={draft.phone} error={submitted ? paymentIssue : undefined} />
             </section>
             <section className="checkout-section checkout-review" aria-labelledby="checkout-review">
               <h2 id="checkout-review">Order review</h2>
               <div className="checkout-action-total"><span>Estimated total</span><strong>{formatPrice(totals.total)}</strong></div>
-              <button className="shopping-primary" type="submit" disabled={bagNeedsReview || quantityIssue || !!notice}>Continue to Payment <ArrowRight size={17} aria-hidden="true" /></button>
-              {notice
-                ? <p className="checkout-alert" ref={feedback} role="status" tabIndex={-1}>{notice}</p>
-                : <p className="checkout-help">Checkout preview. Orders and payments are currently unavailable.</p>}
+              <button className="shopping-primary" type="submit" disabled={bagNeedsReview || quantityIssue || continuing}>Continue to Payment <ArrowRight size={17} aria-hidden="true" /></button>
+              <p className="checkout-help">Checkout preview. Orders and payments are currently unavailable.</p>
             </section>
           </form>
         </div>

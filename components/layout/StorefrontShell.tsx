@@ -46,6 +46,10 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
   const { items } = useBag();
   const pathname = usePathname();
   const checkout = pathname === '/checkout';
+  const payment = pathname.startsWith('/checkout/payment');
+  const orders = /^\/(?:track-order|order\/confirmation)(?:\/|$)/.test(pathname);
+  const preview = process.env.NODE_ENV === 'development' && pathname.startsWith('/dev/post-checkout/');
+  const minimalChrome = checkout || payment || orders || preview;
   const router = useRouter();
   const [activePanel, setActivePanel] = useState<{ type: Panel; path: string } | null>(null);
   const panel = activePanel?.path === pathname ? activePanel.type : null;
@@ -124,7 +128,7 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
 
   return (
     <StorefrontContext.Provider value={{ images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
-      {checkout ? <CheckoutHeader /> : <Header panel={panel} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onBag={() => openPanel(null)} onPanel={openPanel} onInfo={openInfo} />}
+      {minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} /> : <Header panel={panel} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onBag={() => openPanel(null)} onPanel={openPanel} onInfo={openInfo} />}
       <main id="main">
         {panel ? (
           <section className="shell section results" aria-labelledby="results-title" onKeyDown={event => {
@@ -148,7 +152,7 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
           </section>
         ) : children}
       </main>
-      {checkout ? <CheckoutFooter onInfo={openInfo} /> : <Footer onInfo={openInfo} onShop={() => openPanel(null)} />}
+      {minimalChrome ? <CheckoutFooter onInfo={openInfo} showPrivacy={checkout} /> : <Footer onInfo={openInfo} onShop={() => openPanel(null)} />}
       <BagPreview />
       <dialog className="info-dialog" ref={dialog} aria-labelledby="info-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="drawer-heading"><h2 id="info-title">{info}</h2><button className="icon" aria-label="Close details" onClick={() => dialog.current?.close()}><X /></button></div>
