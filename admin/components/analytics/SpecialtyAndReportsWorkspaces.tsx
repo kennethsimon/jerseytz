@@ -198,7 +198,7 @@ export function CustomerAnalyticsView({ report, options, hasLiveOrders }: Worksp
                         <strong>{c.name || 'Guest customer'}</strong>
                       )}
                     </td>
-                    <td style={{ color: 'var(--muted)' }}>{c.source}</td>
+                    <td style={{ color: 'var(--admin-secondary)' }}>{c.source}</td>
                     <td style={{ textAlign: 'right' }}>{c.orders}</td>
                     <td style={{ textAlign: 'right' }}><strong>{formatPrice(c.netSpend)}</strong></td>
                     <td style={{ textAlign: 'right' }}>{formatPrice(c.orders > 0 ? Math.round(c.netSpend / c.orders) : 0)}</td>
@@ -303,7 +303,7 @@ export function GeographyAnalyticsView({ report, options, hasLiveOrders }: Works
                   <div style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                     {formatPrice(reg.netSales)}
                   </div>
-                  <small style={{ color: 'var(--ink-soft)', fontSize: 11.5 }}>
+                  <small style={{ color: 'var(--admin-secondary)', fontSize: 11.5 }}>
                     {reg.orders} order(s) · {reg.units} unit(s)
                   </small>
                 </button>
@@ -768,21 +768,21 @@ export function PaymentAnalyticsView({ report, options, hasLiveOrders }: Workspa
             <li className="an-insight-row" data-tone={pay.unreconciledCount > 0 ? 'warn' : 'positive'}>
               <div>
                 <strong>Unreconciled transactions</strong>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{pay.unreconciledCount} transaction(s) awaiting settlement verification</div>
+                <div style={{ fontSize: 12, color: 'var(--admin-secondary)' }}>{pay.unreconciledCount} transaction(s) awaiting settlement verification</div>
               </div>
               <strong>{pay.unreconciledCount}</strong>
             </li>
             <li className="an-insight-row" data-tone={pay.discrepancyCount > 0 ? 'warn' : undefined}>
               <div>
                 <strong>Amount / status discrepancies</strong>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Mismatched gateway vs order totals</div>
+                <div style={{ fontSize: 12, color: 'var(--admin-secondary)' }}>Mismatched gateway vs order totals</div>
               </div>
               <strong>{pay.discrepancyCount}</strong>
             </li>
             <li className="an-insight-row" data-tone={pay.duplicateCount > 0 ? 'warn' : undefined}>
               <div>
                 <strong>Flagged duplicate attempts</strong>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Potential double mobile-money callbacks</div>
+                <div style={{ fontSize: 12, color: 'var(--admin-secondary)' }}>Potential double mobile-money callbacks</div>
               </div>
               <strong>{pay.duplicateCount}</strong>
             </li>
@@ -888,7 +888,7 @@ export function DeliveryAnalyticsView({ report, options, hasLiveOrders }: Worksp
               {del.providers.map(p => (
                 <tr key={p.providerId}>
                   <td><strong>{p.name}</strong></td>
-                  <td style={{ color: 'var(--muted)' }}>{p.type}</td>
+                  <td style={{ color: 'var(--admin-secondary)' }}>{p.type}</td>
                   <td style={{ textAlign: 'right' }}>{p.shipments}</td>
                   <td style={{ textAlign: 'right' }}>{p.delivered}</td>
                   <td style={{ textAlign: 'right' }}>{p.failed}</td>
@@ -960,9 +960,9 @@ export function StorefrontAnalyticsView({
               <li key={step.step} className="an-insight-row">
                 <div>
                   <strong>Step {step.step}: {step.label}</strong>
-                  <div style={{ fontSize: 11.5, fontFamily: 'monospace', color: 'var(--muted)' }}>{step.event}</div>
+                  <div style={{ fontSize: 11.5, fontFamily: 'monospace', color: 'var(--admin-secondary)' }}>{step.event}</div>
                 </div>
-                <span style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>
+                <span style={{ fontSize: 12, color: 'var(--admin-secondary)', fontWeight: 600 }}>
                   {step.event === 'order_payment_confirmed'
                     ? `${report.kpis.ordersCount.value ?? 0} verified orders`
                     : posthogStatus.configured
@@ -992,7 +992,7 @@ export function StorefrontAnalyticsView({
                 <li key={dq.id} className="an-insight-row" data-tone="warn">
                   <div>
                     <strong>{dq.title} ({dq.count})</strong>
-                    <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{dq.description}</div>
+                    <div style={{ fontSize: 12, color: 'var(--admin-secondary)', marginTop: 2 }}>{dq.description}</div>
                   </div>
                   <Link href={dq.href} className="catalog-link no-print" style={{ whiteSpace: 'nowrap', fontSize: 12 }}>
                     Fix <ArrowRight size={12} />
@@ -1019,7 +1019,7 @@ export function StorefrontAnalyticsView({
                 padding: '4px 8px',
                 borderRadius: 5,
                 background: '#f4f4f5',
-                border: '1px solid var(--border)',
+                border: '1px solid var(--admin-line)',
                 fontSize: 11.5,
               }}
             >
@@ -1211,9 +1211,9 @@ export function ReportsCentreView({ reportsState }: { reportsState: ReportsState
                       </span>
                     )}
                   </td>
-                  <td style={{ textTransform: 'capitalize', color: 'var(--muted)' }}>{rep.category}</td>
-                  <td style={{ color: 'var(--muted)', fontSize: 12 }}>{rep.description}</td>
-                  <td style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  <td style={{ textTransform: 'capitalize', color: 'var(--admin-secondary)' }}>{rep.category}</td>
+                  <td style={{ color: 'var(--admin-secondary)', fontSize: 12 }}>{rep.description}</td>
+                  <td style={{ fontSize: 12, color: 'var(--admin-secondary)' }}>
                     {reportsState.lastGeneratedAt[rep.id]?.slice(0, 16).replace('T', ' ') ?? '—'}
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -1400,7 +1400,7 @@ export function ReportDetailView({
               <h2>Methodology & data completeness notes</h2>
             </div>
           </div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: 'var(--muted)', display: 'grid', gap: 4 }}>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: 'var(--admin-secondary)', display: 'grid', gap: 4 }}>
             {generated.completenessNotes.map((n, i) => <li key={i}>{n}</li>)}
           </ul>
         </section>
@@ -1806,7 +1806,7 @@ export function ReportsSettingsView({
                 <li key={d.id} className="an-insight-row" data-tone="warn">
                   <div>
                     <strong>{d.title} ({d.count})</strong>
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>{d.description}</div>
+                    <div style={{ fontSize: 12, color: 'var(--admin-secondary)' }}>{d.description}</div>
                   </div>
                   <Link href={d.href} className="catalog-link" style={{ fontSize: 12 }}>Resolve →</Link>
                 </li>
@@ -1839,12 +1839,12 @@ export function ReportsSettingsView({
                 <tr key={m.id}>
                   <td>
                     <strong>{m.name}</strong>
-                    <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>{m.description}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--admin-secondary)' }}>{m.description}</div>
                   </td>
                   <td><code style={{ fontSize: 11 }}>{m.formula}</code></td>
                   <td style={{ fontSize: 12 }}>{m.dataSource}</td>
                   <td style={{ fontSize: 12 }}>{m.dateAttribution.replace(/_/g, ' ')}</td>
-                  <td style={{ fontSize: 12, color: 'var(--muted)' }}>{m.completenessRequirement}</td>
+                  <td style={{ fontSize: 12, color: 'var(--admin-secondary)' }}>{m.completenessRequirement}</td>
                 </tr>
               ))}
             </tbody>

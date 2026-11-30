@@ -576,7 +576,8 @@ export function TimeSeriesChart({
 
   const inspectIdx = activeIndex !== null && points[activeIndex] ? activeIndex : points.length - 1;
   const inspectPoint = points[inspectIdx];
-  const strokeColor = activeSeries.accent === 'red' ? '#dc2626' : '#09090b';
+  const strokeColor = activeSeries.accent === 'ink' ? '#171717' : '#e60032';
+  const fillArea = activeSeries.accent === 'ink' ? 'rgba(23,23,23,0.04)' : '#fff0f3';
 
   return (
     <div className="an-card">
@@ -618,7 +619,7 @@ export function TimeSeriesChart({
                   <strong>{formatMetricValue(values[inspectIdx], activeSeries.format)}</strong>
                 </span>
                 {hasComparisonLine && cmpValues[inspectIdx] !== null && (
-                  <span style={{ color: 'var(--muted)' }}>
+                  <span style={{ color: 'var(--admin-secondary)' }}>
                     Comparison: {formatMetricValue(cmpValues[inspectIdx], activeSeries.format)}
                   </span>
                 )}
@@ -663,9 +664,9 @@ export function TimeSeriesChart({
               );
             })}
 
-            <path d={areaPath} fill={activeSeries.accent === 'red' ? 'rgba(220,38,38,0.06)' : 'rgba(9,9,11,0.04)'} />
-            {cmpPath && <path d={cmpPath} fill="none" stroke="#a1a1aa" strokeWidth="1.6" strokeDasharray="4 4" />}
-            <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round" />
+            <path d={areaPath} fill={fillArea} />
+            {cmpPath && <path d={cmpPath} fill="none" stroke="#919199" strokeWidth="1.5" strokeDasharray="4 4" />}
+            <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
 
             {points.map((pt, idx) => {
               const cx = xAt(idx);
@@ -675,18 +676,20 @@ export function TimeSeriesChart({
               return (
                 <g key={pt.key}>
                   {showLabel && (
-                    <text x={cx} y={height - 8} textAnchor="middle" fontSize="10" fill="#71717a">
+                    <text x={cx} y={height - 8} textAnchor="middle" fontSize="10" fill="#68686f">
                       {pt.label}
                     </text>
                   )}
                   {isSelected && (
-                    <line x1={cx} y1={padTop} x2={cx} y2={padTop + plotH} stroke="#d4d4d8" strokeWidth="1" />
+                    <line x1={cx} y1={padTop} x2={cx} y2={padTop + plotH} stroke="#a58891" strokeWidth="1" strokeDasharray="3 3" />
                   )}
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={isSelected ? 4.2 : 2.5}
-                    fill={isSelected ? '#dc2626' : strokeColor}
+                    r={isSelected ? 4 : 2.5}
+                    fill={isSelected ? '#ffffff' : strokeColor}
+                    stroke={isSelected ? strokeColor : 'none'}
+                    strokeWidth={isSelected ? 2 : 0}
                   />
                   <rect
                     x={cx - plotW / Math.max(2, points.length * 2)}
@@ -926,10 +929,10 @@ export function AnalyticsDrilldownDrawer({
   return (
     <div className="an-drawer-backdrop no-print" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div className="an-drawer" onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, borderBottom: '1px solid var(--admin-line)', paddingBottom: 12 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{title}</h2>
-            {subtitle && <p style={{ margin: '3px 0 0', fontSize: 12, color: 'var(--muted)' }}>{subtitle}</p>}
+            {subtitle && <p style={{ margin: '3px 0 0', fontSize: 12, color: 'var(--admin-secondary)' }}>{subtitle}</p>}
           </div>
           <button type="button" className="catalog-btn" onClick={onClose} aria-label="Close detail panel">
             <X size={14} /> Close

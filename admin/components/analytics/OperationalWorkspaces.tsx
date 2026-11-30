@@ -644,7 +644,7 @@ export function ProductAnalyticsView({ report, options, hasLiveOrders }: Workspa
               <li key={ins.id} className="an-insight-row" data-tone={ins.id.includes('low') ? 'warn' : undefined}>
                 <div>
                   <strong>{ins.title}</strong>
-                  <div style={{ color: 'var(--muted)', fontSize: 12, marginTop: 2 }}>{ins.detail}</div>
+                  <div style={{ color: 'var(--admin-secondary)', fontSize: 12, marginTop: 2 }}>{ins.detail}</div>
                 </div>
                 <Link href={ins.href} className="catalog-link no-print" style={{ whiteSpace: 'nowrap', fontSize: 12 }}>
                   Inspect <ArrowRight size={12} />
@@ -710,7 +710,7 @@ export function ProductAnalyticsView({ report, options, hasLiveOrders }: Workspa
                   <td>
                     <strong style={{ textDecoration: 'underline', textDecorationColor: '#d4d4d8' }}>{r.name}</strong>
                   </td>
-                  <td style={{ color: 'var(--muted)', fontSize: 12 }}>{r.teamName} · {r.season} · {r.edition}</td>
+                  <td style={{ color: 'var(--admin-secondary)', fontSize: 12 }}>{r.teamName} · {r.season} · {r.edition}</td>
                   <td style={{ textAlign: 'right' }}>{r.unitsSold}</td>
                   <td style={{ textAlign: 'right' }}><strong>{formatPrice(r.netSales)}</strong></td>
                   <td style={{ textAlign: 'right' }}>{r.grossProfit !== null ? formatPrice(r.grossProfit) : 'Cost req.'}</td>
@@ -892,7 +892,7 @@ export function FootballAnalyticsView({ report, options, hasLiveOrders }: Worksp
               {report.football.clubs.map(club => (
                 <tr key={club.teamId} onClick={() => setSelectedTeamId(club.teamId)} style={{ cursor: 'pointer' }}>
                   <td><strong style={{ textDecoration: 'underline', textDecorationColor: '#d4d4d8' }}>{club.name}</strong></td>
-                  <td style={{ color: 'var(--muted)' }}>{club.leagueName}</td>
+                  <td style={{ color: 'var(--admin-secondary)' }}>{club.leagueName}</td>
                   <td style={{ textAlign: 'right' }}>{club.unitsSold}</td>
                   <td style={{ textAlign: 'right' }}><strong>{formatPrice(club.netSales)}</strong></td>
                   <td style={{ textAlign: 'right' }}>{club.revenueSharePct.toFixed(1)}%</td>
@@ -930,7 +930,7 @@ export function FootballAnalyticsView({ report, options, hasLiveOrders }: Worksp
               {report.football.nationalTeams.map(nt => (
                 <tr key={nt.teamId} onClick={() => setSelectedTeamId(nt.teamId)} style={{ cursor: 'pointer' }}>
                   <td><strong style={{ textDecoration: 'underline', textDecorationColor: '#d4d4d8' }}>{nt.name}</strong></td>
-                  <td style={{ color: 'var(--muted)' }}>{nt.country}</td>
+                  <td style={{ color: 'var(--admin-secondary)' }}>{nt.country}</td>
                   <td style={{ textAlign: 'right' }}>{nt.unitsSold}</td>
                   <td style={{ textAlign: 'right' }}><strong>{formatPrice(nt.netSales)}</strong></td>
                   <td style={{ textAlign: 'right' }}>{nt.revenueSharePct.toFixed(1)}%</td>
