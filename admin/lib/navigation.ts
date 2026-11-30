@@ -26,7 +26,8 @@ export const navigation: readonly NavGroup[] = [
     { label: 'Media library', icon: Image, href: '/admin/storefront/media' },
   ] },
   { label: 'Insights', items: [
-    { label: 'Analytics', icon: BarChart3 }, { label: 'Reports', icon: FileChartColumn },
+    { label: 'Analytics', icon: BarChart3, href: '/admin/analytics' },
+    { label: 'Reports', icon: FileChartColumn, href: '/admin/reports' },
   ] },
   { label: 'System', items: [
     { label: 'Customer support', icon: CircleHelp, href: '/admin/support' }, { label: 'Staff & permissions', icon: ShieldCheck },

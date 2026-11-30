@@ -17,6 +17,9 @@ import { BagPreview } from '../bag/BagPreview';
 import { BagProvider, useBag } from '../bag/BagProvider';
 import { quantityTotal } from '../../lib/bag';
 import { StorefrontContext } from './StorefrontContext';
+import { createBehavioralTracker } from '../../lib/analytics/posthog';
+
+const storefrontTracker = createBehavioralTracker();
 
 const wishlistKey = 'jerseytz-wishlist';
 
@@ -92,6 +95,20 @@ function StorefrontContent({ images, products, catalogue, cms, children }: { cat
   useEffect(() => {
     if (search && search.path !== pathname) setSearch(null);
   }, [pathname, search]);
+
+  useEffect(() => {
+    if (!storefrontTracker.isConfigured) return;
+    storefrontTracker.recordPageView(pathname);
+    if (pathname.startsWith('/products/')) {
+      const slug = pathname.slice('/products/'.length).split('/')[0];
+      const matched = products.find(p => p.slug === slug);
+      if (matched) storefrontTracker.recordProductView(matched.id, matched.category);
+    } else if (pathname === '/checkout') {
+      storefrontTracker.recordCheckoutStep('checkout_started');
+    } else if (pathname === '/national-teams' || pathname === '/club-jerseys' || pathname === '/retro-jerseys' || pathname === '/new-arrivals') {
+      storefrontTracker.recordCollectionView(pathname.slice(1));
+    }
+  }, [pathname, products]);
 
   function openSearch(trigger: HTMLButtonElement) {
     const query = pathname === '/search' ? new URLSearchParams(window.location.search).get('q') : null;

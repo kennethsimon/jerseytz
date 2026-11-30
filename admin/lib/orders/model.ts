@@ -123,6 +123,7 @@ export type OrderItemSnapshot = {
   size: string;
   sku: string;
   unitPrice: number;
+  unitCost?: number | null;
   priceAdjustment: number;
   priceAdjustmentReason: string;
   personalization?: OrderPersonalizationSnapshot;

@@ -7,7 +7,8 @@ export type StaffPermission =
   | 'customers:read' | 'customers:write' | 'payments:read' | 'payments:write'
   | 'delivery:read' | 'delivery:write'
   | 'marketing:read' | 'marketing:write' | 'subscribers:export'
-  | 'cms:read' | 'cms:write' | 'cms:publish' | 'media:write' | 'seo:write';
+  | 'cms:read' | 'cms:write' | 'cms:publish' | 'media:write' | 'seo:write'
+  | 'analytics:read' | 'finance:read' | 'customers:analytics' | 'reports:read' | 'reports:write';
 export type StaffSession = Readonly<{ id: string; name: string; roleLabel: string; permissions: readonly StaffPermission[]; expiresAt: string }>;
 
 export interface StaffAuthentication {
@@ -24,6 +25,7 @@ const allPermissions: readonly StaffPermission[] = [
   'delivery:read', 'delivery:write',
   'marketing:read', 'marketing:write', 'subscribers:export',
   'cms:read', 'cms:write', 'cms:publish', 'media:write', 'seo:write',
+  'analytics:read', 'finance:read', 'customers:analytics', 'reports:read', 'reports:write',
 ];
 
 export function requireAdminPreview(permission: StaffPermission): PreviewAccess {

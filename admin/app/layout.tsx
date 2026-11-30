@@ -4,6 +4,7 @@ import './admin.css';
 import './catalogue.css';
 import './inventory.css';
 import './orders.css';
+import './analytics.css';
 
 const inter = localFont({ src: './fonts/inter.woff2', variable: '--font-inter', weight: '100 900', display: 'swap' });
 

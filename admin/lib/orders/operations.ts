@@ -150,6 +150,7 @@ function resolveSnapshot(
       size: variant.size,
       sku: variant.sku,
       unitPrice: basePrice,
+      unitCost: product.cost ?? null,
       priceAdjustment,
       priceAdjustmentReason: item.priceAdjustmentReason.trim().slice(0, 200),
       ...(personalization ? { personalization } : {}),

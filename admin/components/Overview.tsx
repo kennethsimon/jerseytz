@@ -83,11 +83,12 @@ export function Overview({ range, data }: { range: Range; data: Dashboard | null
 
     <div className="admin-split admin-overview-primary">
       <Panel title="Revenue over time" subtitle={data ? `Paid order revenue · ${data.range.aggregation === 'day' ? 'Daily' : data.range.aggregation === 'week' ? 'Weekly' : 'Monthly'} · TZS` : 'Paid order revenue in TZS'}
+        action={<Link href={`/admin/analytics/sales?range=${range.id}`} className="catalog-link" style={{ fontSize: 12 }}>Sales analytics →</Link>}
         className="admin-revenue-panel">
         {data && data.revenue.length > 0 ? <RevenueChart key={range.id} series={data.revenue} aggregation={range.aggregation} />
           : <Empty heading="No revenue data">{data ? 'No sales were recorded in this date range.' : 'Revenue will appear once order data is available.'}</Empty>}
       </Panel>
-      <Panel title="Orders overview" subtitle="Payment status in the selected period">
+      <Panel title="Orders overview" subtitle="Payment status in the selected period" action={<Link href={`/admin/analytics?range=${range.id}`} className="catalog-link" style={{ fontSize: 12 }}>Analytics →</Link>}>
         {data ? <OrdersBreakdown data={data} /> : <Empty heading="No order data">Order and fulfillment totals will appear here.</Empty>}
       </Panel>
     </div>
@@ -108,14 +109,14 @@ export function Overview({ range, data }: { range: Range; data: Dashboard | null
     </div>
 
     <div className="admin-split admin-overview-secondary">
-      <Panel title="Best-selling products" subtitle="Ranked by units in paid orders">
+      <Panel title="Best-selling products" subtitle="Ranked by units in paid orders" action={<Link href={`/admin/analytics/products?range=${range.id}`} className="catalog-link" style={{ fontSize: 12 }}>Product analytics →</Link>}>
         {data?.products.length ? <ul className="admin-product-list">{data.products.map(product => <li key={product.id}>
           <div className="admin-product-photo">{product.image ? <Image src={product.image} width={42} height={42} alt="" unoptimized /> : <Shirt size={19} aria-hidden="true" />}</div>
           <div><strong>{product.name}</strong><small>{product.season} · {product.edition}</small></div>
           <div className="admin-product-sales"><strong>{formatMoney(product.revenue)}</strong><small>{formatNumber(product.units)} sold</small></div>
         </li>)}</ul> : <Empty heading="No product sales">Paid product sales will appear here.</Empty>}
       </Panel>
-      <Panel title="Inventory health" subtitle={data ? `Variant snapshot · ${formatFullDate(data.inventory.asOf)}` : 'Variant stock snapshot'}>
+      <Panel title="Inventory health" subtitle={data ? `Variant snapshot · ${formatFullDate(data.inventory.asOf)}` : 'Variant stock snapshot'} action={<Link href="/admin/analytics/inventory" className="catalog-link" style={{ fontSize: 12 }}>Inventory analytics →</Link>}>
         {data ? <dl className="admin-inventory">
           <div><dt>Active products</dt><dd>{formatNumber(data.inventory.activeProducts)}</dd></div>
           <div><dt>Available units</dt><dd>{formatNumber(data.inventory.availableUnits)}</dd></div>

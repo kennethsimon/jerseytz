@@ -18,6 +18,8 @@ import { localMarketingRepository } from './marketing/repository';
 import { summarizeMarketing } from './marketing/model';
 import { localStorefrontRepository } from './storefront/repository';
 import { diagnoseStorefrontIssues } from './storefront/model';
+import { buildFullAnalyticsReport } from './analytics/engine';
+import { defaultAnalyticsFilters, eatDayEndMs, eatDayStartMs, type DateRangePreset } from './analytics/metrics';
 import { previewPhotoPath } from './preview-photos';
 
 export interface DashboardService {
@@ -85,35 +87,101 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
   let metrics = overview.metrics;
   let payments = overview.payments;
   let fulfillment = overview.fulfillment;
+  let period = overview.period;
+  let comparison = overview.comparison;
+  let revenueSeries = overview.revenue;
+  let topProducts = products;
 
   if (hasLiveOrders) {
-    const activeOrders = ordersState.orders.filter(o => o.status !== 'archived');
-    const paidOrders = activeOrders.filter(o => o.paymentStatus === 'paid' && o.status !== 'cancelled');
-    const netRevenue = paidOrders.reduce((s, o) => s + Math.max(0, o.amountPaid - o.amountRefunded), 0);
-    const customers = new Set(activeOrders.map(o => o.customer.phone)).size;
+    // Use the centralized analytics engine so Overview and /admin/analytics always produce identical totals for identical ranges.
+    const analyticsFilters = {
+      ...defaultAnalyticsFilters(),
+      preset: range.id as DateRangePreset,
+      granularity: range.aggregation,
+    };
+    const report = buildFullAnalyticsReport(
+      {
+        catalogue,
+        inventory: invState,
+        orders: ordersState,
+        customers: customersState,
+        payments: paymentsState,
+        delivery: deliveryState,
+        discounts: discountsState,
+        marketing: marketingState,
+        storefront: storefrontState,
+      },
+      analyticsFilters,
+    );
+
+    period = { start: report.window.startYmd, end: report.window.endYmd };
+    comparison = report.window.comparison
+      ? { start: report.window.comparison.startYmd, end: report.window.comparison.endYmd }
+      : overview.comparison;
+
+    const toDashMetric = (m: { value: number | null; previous: number | null; changePct: number | null }) => ({
+      value: m.value ?? 0,
+      previous: m.previous ?? 0,
+      change: m.changePct !== null ? m.changePct / 100 : null,
+    });
 
     metrics = {
-      revenue: { value: netRevenue, previous: 0, change: null },
-      orders: { value: activeOrders.length, previous: 0, change: null },
-      average: { value: paidOrders.length ? netRevenue / paidOrders.length : 0, previous: 0, change: null },
-      customers: { value: customers, previous: 0, change: null },
+      revenue: toDashMetric(report.kpis.netSales),
+      orders: toDashMetric(report.kpis.ordersCount),
+      average: toDashMetric(report.kpis.aov),
+      customers: toDashMetric(report.kpis.purchasingCustomers),
     };
 
-    const paymentStatuses: readonly Payment[] = ['paid', 'pending', 'review', 'cancelled'];
-    payments = paymentStatuses.map(status => ({ status, count: activeOrders.filter(o => mapDashPayment(o) === status).length }));
-    const fulStatuses: readonly Fulfillment[] = ['unfulfilled', 'processing', 'personalizing', 'ready', 'shipped', 'delivered', 'cancelled'];
-    fulfillment = fulStatuses.map(status => ({ status, count: paidOrders.filter(o => mapDashFulfillment(o) === status).length }));
-
-    orders = activeOrders.slice(0, 6).map(o => ({
-      reference: o.reference,
-      customer: customerFullName(o.customer),
-      date: o.createdAt.slice(0, 10),
-      items: o.items.reduce((s, i) => s + i.quantity, 0),
-      total: o.total,
-      payment: mapDashPayment(o),
-      fulfillment: mapDashFulfillment(o),
-      detailHref: `/admin/orders/${o.id}`,
+    revenueSeries = report.timeSeries.map(pt => ({
+      start: pt.startYmd,
+      end: pt.endYmd,
+      revenue: pt.netSales,
     }));
+
+    const startMs = eatDayStartMs(report.window.startYmd);
+    const endMs = eatDayEndMs(report.window.endYmd);
+    const activeOrdersInRange = ordersState.orders.filter(o => {
+      if (o.status === 'archived') return false;
+      const t = Date.parse(o.createdAt);
+      return !Number.isNaN(t) && t >= startMs && t <= endMs;
+    });
+    const paidOrdersInRange = activeOrdersInRange.filter(o => o.paymentStatus === 'paid' && o.status !== 'cancelled');
+
+    const paymentStatuses: readonly Payment[] = ['paid', 'pending', 'review', 'cancelled'];
+    payments = paymentStatuses.map(status => ({ status, count: activeOrdersInRange.filter(o => mapDashPayment(o) === status).length }));
+    const fulStatuses: readonly Fulfillment[] = ['unfulfilled', 'processing', 'personalizing', 'ready', 'shipped', 'delivered', 'cancelled'];
+    fulfillment = fulStatuses.map(status => ({ status, count: paidOrdersInRange.filter(o => mapDashFulfillment(o) === status).length }));
+
+    orders = ordersState.orders
+      .filter(o => o.status !== 'archived')
+      .slice(0, 6)
+      .map(o => ({
+        reference: o.reference,
+        customer: customerFullName(o.customer),
+        date: o.createdAt.slice(0, 10),
+        items: o.items.reduce((s, i) => s + i.quantity, 0),
+        total: o.total,
+        payment: mapDashPayment(o),
+        fulfillment: mapDashFulfillment(o),
+        detailHref: `/admin/orders/${o.id}`,
+      }));
+
+    const rankedLiveProducts = report.products.rows.filter(r => r.unitsSold > 0).slice(0, 5);
+    if (rankedLiveProducts.length > 0) {
+      topProducts = rankedLiveProducts.map(r => {
+        const catProd = catalogue.products.find(p => p.id === r.productId);
+        const primaryAsset = catProd?.media[0]?.key;
+        return {
+          id: r.productId,
+          name: r.name,
+          season: r.season,
+          edition: r.edition,
+          units: r.unitsSold,
+          revenue: r.netSales,
+          image: primaryAsset && primaryAsset.startsWith('/') ? primaryAsset : undefined,
+        };
+      });
+    }
   }
 
   const awaitingProcessingCount = hasLiveOrders
@@ -175,5 +243,5 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
     })),
   ];
 
-  return { ...overview, metrics, payments, fulfillment, orders, products, inventory, attention };
+  return { ...overview, period, comparison, revenue: revenueSeries, metrics, payments, fulfillment, orders, products: topProducts, inventory, attention };
 }
