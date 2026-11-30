@@ -55,3 +55,8 @@ export function readVerificationChallenge(adapter = service) {
 export function readRecoverySession(adapter = service): Promise<RecoverySession> | RecoverySession {
   return adapter?.readRecoverySession() ?? { status: 'invalid' };
 }
+
+export async function readCustomerSession(adapter: AuthenticationService | undefined = service): Promise<AuthSession | null> {
+  const session = await adapter?.readSession();
+  return session && Date.parse(session.expiresAt) > Date.now() ? session : null;
+}

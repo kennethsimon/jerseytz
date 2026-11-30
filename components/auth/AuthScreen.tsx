@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { isAccountPath } from '../../lib/account/routes';
 import { authHref, type AuthRoute } from '../../lib/auth/routes';
 import { matchingPasswordIssue, maximumPasswordLength, minimumPasswordLength, normalizeVerificationCode, parseIdentifier, passwordIssue, verificationCodeLength } from '../../lib/auth/validation';
 import { AuthField } from './AuthField';
@@ -193,7 +194,7 @@ export function AuthScreen({ route, returnTo, preview, challenge, recoveryStatus
       {route === 'login' && <><span>New to JerseyTZ?</span><Link className="auth-secondary-action" href={path('register')}>Create Account <ArrowRight size={16} aria-hidden="true" /></Link></>}
       {route === 'register' && <p>Already have an account? <Link className="auth-text" href={path('login')}>Sign In</Link></p>}
       {route !== 'login' && route !== 'register' && <Link className="auth-text" href={path('login')}>Return to Sign In</Link>}
-      {returnTo && !preview && <Link className="auth-text auth-return" href={returnTo}>
+      {returnTo && !preview && !isAccountPath(returnTo) && <Link className="auth-text auth-return" href={returnTo}>
         {returnTo.startsWith('/checkout') ? 'Continue as a guest' : 'Return to your previous page'}
       </Link>}
     </div>

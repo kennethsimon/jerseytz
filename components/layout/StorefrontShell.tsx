@@ -156,7 +156,7 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
           </section>
         ) : children}
       </main>
-      {auth ? <AuthFooter onInfo={openInfo} /> : minimalChrome ? <CheckoutFooter onInfo={openInfo} showPrivacy={checkout} /> : <Footer pathname={pathname} onInfo={openInfo} onShop={() => openPanel(null)} />}
+      {auth ? <AuthFooter onInfo={openInfo} /> : minimalChrome ? <CheckoutFooter onInfo={openInfo} showPrivacy={checkout} /> : <Footer onInfo={openInfo} onShop={() => openPanel(null)} />}
       <BagPreview />
       <dialog className="info-dialog" ref={dialog} aria-labelledby="info-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="drawer-heading"><h2 id="info-title">{info}</h2><button className="icon" aria-label="Close details" onClick={() => dialog.current?.close()}><X /></button></div>

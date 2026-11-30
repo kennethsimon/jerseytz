@@ -1,14 +1,13 @@
 import type { HTMLInputAutoCompleteAttribute } from 'react';
-import type { Draft } from '../../lib/checkout/model';
 
-export function DraftField({ name, label, value, onChange, error, required, type = 'text', autoComplete, placeholder, hint, multiline }: {
-  name: Exclude<keyof Draft, 'coordinates'>; label: string; value: string; onChange: (value: string) => void;
+export function DraftField({ name, label, value, onChange, error, required, type = 'text', autoComplete, placeholder, hint, multiline, submitName = true }: {
+  name: string; label: string; value: string; onChange: (value: string) => void;
   error?: string; required?: boolean; type?: 'text' | 'email' | 'tel'; autoComplete?: HTMLInputAutoCompleteAttribute;
-  placeholder?: string; hint?: string; multiline?: boolean;
+  placeholder?: string; hint?: string; multiline?: boolean; submitName?: boolean;
 }) {
   const id = `checkout-${name}`;
   const description = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ');
-  const props = { id, name, value, required, autoComplete, placeholder, 'aria-invalid': !!error, 'aria-describedby': description || undefined };
+  const props = { id, name: submitName ? name : undefined, value, required, autoComplete, placeholder, 'aria-invalid': !!error, 'aria-describedby': description || undefined };
 
   return <div className="checkout-field">
     <label htmlFor={id}>{label}{!required && <span> (optional)</span>}</label>

@@ -45,7 +45,7 @@ export function OrderConfirmation({ order, trackingHref }: { order: Order; track
   </>;
 }
 
-function Timeline({ order }: { order: Order }) {
+export function Timeline({ order }: { order: Order }) {
   const latest = order.timeline.at(-1)?.stage;
   const activity = new Map(order.timeline.map(event => [event.stage, event]));
   const stages = [...new Set([...order.plannedStages, ...activity.keys()])];

@@ -39,12 +39,16 @@ export function validateDraft(draft: Draft, requiresAddress: boolean): DraftErro
   if (!draft.phone.trim()) errors.phone = 'Enter a phone number for delivery updates.';
   else if (!normalizeTanzaniaPhone(draft.phone)) errors.phone = 'Enter a valid Tanzanian number, such as 0712 345 678.';
   if (draft.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) errors.email = 'Enter an email address in the correct format.';
-  if (requiresAddress) {
-    if (!regions.some(option => option.id === draft.region)) errors.region = 'Select a region in Tanzania.';
-    if (!districtsFor(draft.region).some(option => option.id === draft.district)) errors.district = 'Select a district in your region.';
-    if (draft.ward && !wardsFor(draft.region, draft.district).some(option => option.id === draft.ward)) errors.ward = 'Select a ward in your district.';
-    if (!draft.street.trim()) errors.street = 'Enter your street or area.';
-  }
+  if (requiresAddress) Object.assign(errors, validateDeliveryAddress(draft));
+  return errors;
+}
+
+export function validateDeliveryAddress(address: DeliveryAddress): Partial<Record<keyof DeliveryAddress, string>> {
+  const errors: Partial<Record<keyof DeliveryAddress, string>> = {};
+  if (!regions.some(option => option.id === address.region)) errors.region = 'Select a region in Tanzania.';
+  if (!districtsFor(address.region).some(option => option.id === address.district)) errors.district = 'Select a district in your region.';
+  if (address.ward && !wardsFor(address.region, address.district).some(option => option.id === address.ward)) errors.ward = 'Select a ward in your district.';
+  if (!address.street.trim()) errors.street = 'Enter your street or area.';
   return errors;
 }
 

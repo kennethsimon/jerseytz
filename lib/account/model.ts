@@ -1,0 +1,33 @@
+import type { CustomerIdentity } from '../auth/service';
+import type { DeliveryAddress, TanzanianPhone } from '../checkout/model';
+import type { Order } from '../orders/model';
+
+export type CustomerProfile = Readonly<Pick<CustomerIdentity, 'firstName' | 'lastName' | 'email' | 'phone'>>;
+export type AddressInput = DeliveryAddress & {
+  label: string; recipient: string; phone: TanzanianPhone;
+};
+export type CustomerAddress = Readonly<AddressInput & { id: string; isDefault: boolean }>;
+
+export const marketingOptions = {
+  releases: 'New jersey releases', offers: 'Special offers',
+  collections: 'Collection announcements', news: 'JerseyTZ news',
+} as const;
+export type CustomerPreferences = Readonly<Record<keyof typeof marketingOptions, boolean>>;
+
+export type Shipment = Readonly<{
+  courier?: string; trackingReference?: string; estimatedDate?: string;
+}>;
+
+export type AccountOrder = Readonly<Order & {
+  paymentMethod?: string; deliveryAddress?: readonly string[]; shipment?: Shipment;
+  receiptHref?: string;
+}>;
+
+export type AccountData = Readonly<{
+  profile: CustomerProfile;
+  orders: readonly AccountOrder[];
+  addresses: readonly CustomerAddress[];
+  preferences: CustomerPreferences;
+}>;
+
+export type AccountState = 'ready' | 'loading' | 'error';
