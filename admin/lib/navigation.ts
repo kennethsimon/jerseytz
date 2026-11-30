@@ -1,0 +1,32 @@
+import {
+  BarChart3, Boxes, CircleHelp, CreditCard, FileChartColumn, Image, Layers3, LayoutDashboard, ListChecks, Paintbrush,
+  Percent, Settings, ShieldCheck, Shirt, ShoppingBag, Tag, Trophy, Truck, Users, Volleyball, type LucideIcon,
+} from 'lucide-react';
+
+type NavItem = { label: string; icon: LucideIcon; href?: string };
+type NavGroup = { label: string; items: readonly NavItem[] };
+
+export const navigation: readonly NavGroup[] = [
+  { label: 'Workspace', items: [
+    { label: 'Overview', icon: LayoutDashboard, href: '/admin' },
+    { label: 'Orders', icon: ShoppingBag }, { label: 'Products', icon: Shirt },
+    { label: 'Inventory', icon: Boxes }, { label: 'Customers', icon: Users },
+  ] },
+  { label: 'Catalogue', items: [
+    { label: 'Collections', icon: Layers3 }, { label: 'Clubs & teams', icon: Volleyball },
+    { label: 'Leagues', icon: Trophy }, { label: 'Brands', icon: Tag },
+  ] },
+  { label: 'Operations', items: [
+    { label: 'Personalization', icon: Paintbrush }, { label: 'Delivery', icon: Truck }, { label: 'Payments', icon: CreditCard },
+  ] },
+  { label: 'Marketing', items: [
+    { label: 'Discounts', icon: Percent }, { label: 'Storefront content', icon: Layers3 }, { label: 'Media library', icon: Image },
+  ] },
+  { label: 'Insights', items: [
+    { label: 'Analytics', icon: BarChart3 }, { label: 'Reports', icon: FileChartColumn },
+  ] },
+  { label: 'System', items: [
+    { label: 'Customer support', icon: CircleHelp }, { label: 'Staff & permissions', icon: ShieldCheck },
+    { label: 'Activity logs', icon: ListChecks }, { label: 'Settings', icon: Settings },
+  ] },
+];
