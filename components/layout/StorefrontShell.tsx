@@ -1,16 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
-import { usePathname, useRouter } from 'next/navigation';
+import { X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { defaultLocale, locales, products } from '../../lib/catalogue';
 import { authRoutes } from '../../lib/auth/routes';
 import { AuthFooter, AuthHeader } from '../auth/AuthChrome';
-import { matchingProducts } from '../../lib/shop';
-import { ProductGrid } from '../products/ProductGrid';
+import { SearchOverlay } from '../search/SearchOverlay';
+import { cleanSearch } from '../../lib/search';
 import { CheckoutFooter, CheckoutHeader } from '../checkout/CheckoutChrome';
 import { Footer } from './Footer';
-import { Header, type Info, type Panel } from './Header';
+import { Header, type Info } from './Header';
 import { BagPreview } from '../bag/BagPreview';
 import { BagProvider, useBag } from '../bag/BagProvider';
 import { quantityTotal } from '../../lib/bag';
@@ -54,16 +54,13 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
   const orders = /^\/(?:track-order|order\/confirmation)(?:\/|$)/.test(pathname);
   const preview = process.env.NODE_ENV === 'development' && pathname.startsWith('/dev/post-checkout/');
   const minimalChrome = checkout || payment || orders || preview;
-  const router = useRouter();
-  const [activePanel, setActivePanel] = useState<{ type: Panel; path: string } | null>(null);
-  const panel = activePanel?.path === pathname ? activePanel.type : null;
-  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState<{ trigger: HTMLButtonElement; path: string; query: string } | null>(null);
+  const activeSearch = search?.path === pathname ? search : null;
   const [saved, setSaved] = useState<string[]>([]);
   const latestSaved = useRef<string[] | null>(null);
   const [wishlistLoaded, setWishlistLoaded] = useState(false);
   const [info, setInfo] = useState<Info>('Our Story');
   const dialog = useRef<HTMLDialogElement>(null);
-  const search = useRef<HTMLInputElement>(null);
   const imageSet = useMemo(() => new Set(images), [images]);
 
   function currentSaved() {
@@ -99,21 +96,12 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
   }
 
   useEffect(() => {
-    if (activePanel && activePanel.path !== pathname) setActivePanel(null);
-  }, [activePanel, pathname]);
+    if (search && search.path !== pathname) setSearch(null);
+  }, [pathname, search]);
 
-  useEffect(() => {
-    if (panel === 'search') search.current?.focus();
-  }, [panel]);
-
-  function openPanel(next: Panel) {
-    setQuery('');
-    setActivePanel(next ? { type: next, path: pathname } : null);
-  }
-
-  function closePanel() {
-    openPanel(null);
-    document.querySelector<HTMLButtonElement>('button[aria-label="Search"]')?.focus();
+  function openSearch(trigger: HTMLButtonElement) {
+    const query = pathname === '/search' ? new URLSearchParams(window.location.search).get('q') : null;
+    setSearch({ trigger, path: pathname, query: cleanSearch(query ?? '') });
   }
 
   function openInfo(title: Info) {
@@ -127,36 +115,13 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
     else saveProduct(id);
   }
 
-  const filtered = panel === 'search' ? matchingProducts(products, query) : [];
-  const shopSearch = query.trim() ? `/shop?${new URLSearchParams({ q: query.trim() })}` : '/shop';
-
   return (
     <StorefrontContext.Provider value={{ images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
-      {auth ? <AuthHeader /> : minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} /> : <Header panel={panel} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onBag={() => openPanel(null)} onPanel={openPanel} onInfo={openInfo} />}
-      <main id="main">
-        {panel ? (
-          <section className="shell section results" aria-labelledby="results-title" onKeyDown={event => {
-            if (event.key === 'Escape') closePanel();
-          }}>
-            <div className="section-heading">
-              <h1 id="results-title" tabIndex={-1}>Search Jerseys</h1>
-              <button className="icon" aria-label="Close search" onClick={closePanel}><X /></button>
-            </div>
-            <form className="search-box" onSubmit={event => {
-              event.preventDefault();
-              openPanel(null);
-              router.push(shopSearch);
-            }}>
-              <Search size={20} />
-              <input ref={search} type="search" aria-label="Search jerseys, clubs or countries" placeholder="Search jerseys, clubs or countries" maxLength={120} value={query} onChange={event => setQuery(event.target.value)} />
-              <button type="submit" className="text-link">Browse results <span aria-hidden="true">↗</span></button>
-            </form>
-            <p className="result-count" role="status">{filtered.length ? `${filtered.length} ${filtered.length === 1 ? 'jersey' : 'jerseys'}` : 'No jerseys found.'}</p>
-            <ProductGrid products={filtered} onProductLink={() => openPanel(null)} />
-          </section>
-        ) : children}
-      </main>
-      {auth ? <AuthFooter onInfo={openInfo} /> : minimalChrome ? <CheckoutFooter onInfo={openInfo} showPrivacy={checkout} /> : <Footer onInfo={openInfo} onShop={() => openPanel(null)} />}
+      {auth ? <AuthHeader /> : minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} />
+        : <Header searchOpen={!!activeSearch} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onSearch={openSearch} onInfo={openInfo} />}
+      <main id="main">{children}</main>
+      {auth ? <AuthFooter onInfo={openInfo} /> : minimalChrome ? <CheckoutFooter onInfo={openInfo} showPrivacy={checkout} /> : <Footer onInfo={openInfo} />}
+      {activeSearch && <SearchOverlay trigger={activeSearch.trigger} initialQuery={activeSearch.query} onClose={() => setSearch(null)} />}
       <BagPreview />
       <dialog className="info-dialog" ref={dialog} aria-labelledby="info-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="drawer-heading"><h2 id="info-title">{info}</h2><button className="icon" aria-label="Close details" onClick={() => dialog.current?.close()}><X /></button></div>

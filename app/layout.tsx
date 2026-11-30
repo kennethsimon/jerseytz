@@ -5,6 +5,7 @@ import { StorefrontShell } from '../components/layout/StorefrontShell';
 import { availableImages } from '../lib/storefront-images';
 import './globals.css';
 import './shopping.css';
+import './search.css';
 
 const inter = localFont({ src: './fonts/inter.woff2', variable: '--font-inter', weight: '100 900', display: 'swap' });
 const interTight = localFont({ src: './fonts/inter-tight.woff2', variable: '--font-inter-tight', weight: '100 900', display: 'swap' });

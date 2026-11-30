@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { currency } from '../../lib/catalogue';
 
-export type Panel = 'search' | null;
 export type Info = 'Our Story' | 'Help Center' | 'Contact' | 'Account Policies' | 'Language' | 'Payment Information' | 'Social Media';
 
 const links = [
@@ -11,13 +10,12 @@ const links = [
   ['New Arrivals', '/shop/new-arrivals'], ['Collections', '/shop/collections'],
 ];
 
-export function Header({ panel, pathname, count, bagCount, onBag, onPanel, onInfo }: {
-  panel: Panel;
+export function Header({ searchOpen, pathname, count, bagCount, onSearch, onInfo }: {
+  searchOpen: boolean;
   pathname: string;
   count: number;
   bagCount: number;
-  onBag: () => void;
-  onPanel: (panel: Panel) => void;
+  onSearch: (trigger: HTMLButtonElement) => void;
   onInfo: (title: Info) => void;
 }) {
   const [dropdown, setDropdown] = useState(false);
@@ -47,7 +45,6 @@ export function Header({ panel, pathname, count, bagCount, onBag, onPanel, onInf
   function shop() {
     setDropdown(false);
     drawer.current?.close();
-    onPanel(null);
   }
 
   return (
@@ -76,10 +73,10 @@ export function Header({ panel, pathname, count, bagCount, onBag, onPanel, onInf
           {links.map(([label, href]) => <Link key={label} href={href} onClick={shop}>{label}</Link>)}
         </nav>
         <div className="nav-actions">
-          <button className="icon" aria-label="Search" aria-expanded={panel === 'search'} onClick={() => onPanel(panel === 'search' ? null : 'search')}><Search /></button>
+          <button className="icon" aria-label="Search" aria-haspopup="dialog" aria-expanded={searchOpen} aria-controls={searchOpen ? 'jersey-search-dialog' : undefined} onClick={event => { shop(); onSearch(event.currentTarget); }}><Search /></button>
           <Link href="/wishlist" className="icon" aria-label={`Wishlist, ${count} saved`} aria-current={pathname === '/wishlist' ? 'page' : undefined} onClick={shop}><Heart />{count > 0 && <span className="count">{count}</span>}</Link>
           <Link className="icon account-action" href="/account" aria-label="Customer account" onClick={shop}><UserRound /></Link>
-          <Link href="/bag" className="icon" aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`} onClick={onBag}><ShoppingBag /><span className="count bag-count">{bagCount}</span></Link>
+          <Link href="/bag" className="icon" aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`}><ShoppingBag /><span className="count bag-count">{bagCount}</span></Link>
         </div>
       </div>
       <dialog className="mobile-drawer" ref={drawer} aria-labelledby="menu-title" onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>

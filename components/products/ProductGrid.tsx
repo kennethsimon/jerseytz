@@ -34,7 +34,7 @@ export function ProductGrid({ products, sizes = homeSizes, onProductLink, onRemo
         return (
           <article className="product" key={product.id}>
             <div className={`product-image${image ? '' : ' no-photo'}`}>
-              <Link className="product-photo-link" href={href} aria-label={`View ${product.name}`} onClick={onProductLink}>
+              <Link className="product-photo-link" href={href} aria-label={`View ${product.name}`} onNavigate={onProductLink}>
                 <Photo src={image} alt={`${product.name} ${product.season} ${product.variant}, front view`} fill sizes={sizes} fallback="Photo unavailable" />
               </Link>
               {onRemove ? <button className="favorite" type="button" aria-label={`Remove ${product.name} from wishlist`} onClick={() => onRemove(product)}>
@@ -42,7 +42,7 @@ export function ProductGrid({ products, sizes = homeSizes, onProductLink, onRemo
               </button> : <WishlistButton product={product} />}
             </div>
             <div className="product-info">
-              <h3><Link href={href} onClick={onProductLink}>{product.name}</Link></h3>
+              <h3><Link href={href} onNavigate={onProductLink}>{product.name}</Link></h3>
               <p>{product.season} · {product.variant}</p>
               <strong>{formatPrice(product.price)}</strong>
             </div>

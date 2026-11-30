@@ -1,11 +1,14 @@
 'use client';
 
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { formatPrice } from '../../lib/catalogue';
-import { countFacets, filterLabels, filterOptions, readSelections, scopedProducts, selectProducts, sortOptions, visibleFilters, type Filter, type Scope } from '../../lib/shop';
+import { catalogueMatches, filterLabels, filterOptions, readSelections, scopedProducts, searchSortOptions, sortOptions, visibleFilters, type Filter, type Scope } from '../../lib/shop';
+import { cleanSearch, searchLimit, searchProducts } from '../../lib/search';
+import { curatedSearches, selectedProducts } from '../../lib/search-discovery';
+import { rememberSearch } from '../search/recent';
 import { ProductGrid } from '../products/ProductGrid';
 import { Discovery } from './Discovery';
 import { FilterGroups } from './Filters';
@@ -15,14 +18,18 @@ const catalogueSizes = 'auto, (max-width: 610px) 46vw, (max-width: 950px) 31vw, 
 
 export function Catalogue({ scope }: { scope: Scope }) {
   const searchParams = useSearchParams();
-  const options = filterOptions(scope);
-  const selected = readSelections(searchParams, options);
+  const searchMode = scope.path === '/search';
+  const options = useMemo(() => filterOptions(scope), [scope]);
+  const items = useMemo(() => scopedProducts(scope), [scope]);
+  const sorts = useMemo(() => searchMode ? searchSortOptions(items) : sortOptions, [items, searchMode]);
+  const selected = readSelections(searchParams, options, sorts);
   const { filters, query, sort, min, max, page } = selected;
-  const items = scopedProducts(scope);
-  const results = selectProducts(items, selected);
+  const ranked = useMemo(() => searchProducts(items, query), [items, query]);
+  const { results, counts } = catalogueMatches(ranked, selected);
   const shown = Math.min(page * pageSize, results.length);
   const drawer = useRef<HTMLDialogElement>(null);
   const sidebarId = useId();
+  const searchInput = useRef<HTMLInputElement>(null);
   const [filtersHidden, setFiltersHidden] = useState(false);
   const teamLabel = scope.category === 'club' ? 'Club' : scope.category === 'national' ? 'National team' : filterLabels.team;
 
@@ -59,7 +66,8 @@ export function Catalogue({ scope }: { scope: Scope }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+    const value = cleanSearch(String(new FormData(event.currentTarget).get('q') ?? ''));
+    if (searchMode) rememberSearch(value);
     change(next => {
       if (value) next.set('q', value);
       else next.delete('q');
@@ -75,37 +83,38 @@ export function Catalogue({ scope }: { scope: Scope }) {
   if (max !== undefined) chips.push({ label: `To ${formatPrice(max)}`, id: 'max', remove: () => updatePrice(min?.toString() ?? '', '') });
 
   const count = `${results.length} ${results.length === 1 ? 'jersey' : 'jerseys'}`;
+  const resultCount = searchMode ? `${results.length} ${results.length === 1 ? 'result' : 'results'}${query ? ` for “${query}”` : ''}` : count;
   const comingSoon = !items.length && !query && !chips.length;
   const groupProps = {
-    options, groups: visibleFilters(scope, filters), counts: countFacets(items, selected),
+    options, groups: visibleFilters(scope, filters).filter(key => !searchMode || options[key].length > 0), counts,
     teamLabel, filters, min, max, onToggle: toggle, onPrice: updatePrice,
   };
 
   return (
-    <div className="shell shop-page catalogue-page">
+    <div className={`shell shop-page catalogue-page${searchMode ? ' dedicated-search-page' : ''}`}>
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link><ChevronRight size={12} aria-hidden="true" />
         {scope.path !== '/shop' && <><Link href="/shop">Shop</Link><ChevronRight size={12} aria-hidden="true" /></>}
         {scope.section && <><Link href="/shop/club-jerseys">{scope.section}</Link><ChevronRight size={12} aria-hidden="true" /></>}
-        <span aria-current="page">{query ? 'Search' : scope.path === '/shop' ? 'Shop' : scope.title}</span>
+        <span aria-current="page">{searchMode || query ? 'Search' : scope.path === '/shop' ? 'Shop' : scope.title}</span>
       </nav>
 
       <header className="shop-intro">
-        <h1>{query ? 'Search Results' : scope.title}</h1>
-        <p>{query ? `Jerseys matching “${query}”.` : scope.description}</p>
-        {(query || scope.path === '/shop') && (
+        <h1>{searchMode || query ? 'Search Results' : scope.title}</h1>
+        {!searchMode && <p>{query ? `Jerseys matching “${query}”.` : scope.description}</p>}
+        {(searchMode || query || scope.path === '/shop') && (
           <form key={query} className="shop-search" role="search" onSubmit={submit}>
             <Search size={17} aria-hidden="true" />
-            <input type="search" name="q" aria-label="Search the catalogue" placeholder="Search by team, brand or season" defaultValue={query} maxLength={120} />
+            <input ref={searchInput} type="search" name="q" aria-label="Search the catalogue" placeholder="Search by team, brand or season" defaultValue={query} maxLength={searchLimit} />
             <button type="submit" className="text-link">Search</button>
           </form>
         )}
       </header>
 
-      <Discovery scope={scope} filters={filters} />
+      {!searchMode && <Discovery scope={scope} filters={filters} />}
 
       <div className="shop-toolbar">
-        <p className="shop-total" role="status">{count}</p>
+        <p className="shop-total" role="status">{resultCount}</p>
         <div className="shop-toolbar-actions">
           <button type="button" className="shop-outline shop-desktop-trigger" aria-expanded={!filtersHidden} aria-controls={sidebarId}
             onClick={() => setFiltersHidden(hidden => !hidden)}>
@@ -117,10 +126,10 @@ export function Catalogue({ scope }: { scope: Scope }) {
           <label className="shop-sort">
             <span>Sort by</span>
             <select aria-label="Sort by" value={sort} onChange={event => change(next => {
-              if (event.target.value === 'featured') next.delete('sort');
+              if (event.target.value === sorts[0][0]) next.delete('sort');
               else next.set('sort', event.target.value);
             })}>
-              {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              {sorts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             <ChevronDown size={15} aria-hidden="true" />
           </label>
@@ -150,6 +159,10 @@ export function Catalogue({ scope }: { scope: Scope }) {
                 </div>
               )}
             </>
+          ) : searchMode ? (
+            <SearchEmpty query={query} chips={chips.length} clear={clear}
+              edit={() => { searchInput.current?.scrollIntoView({ block: 'center' }); searchInput.current?.focus(); }}
+              suggest={value => { rememberSearch(value); change(next => next.set('q', value)); }} />
           ) : (
             <div className="shop-empty">
               <h2>{comingSoon ? 'Coming Soon' : 'No Jerseys Found'}</h2>
@@ -176,4 +189,26 @@ export function Catalogue({ scope }: { scope: Scope }) {
       </dialog>
     </div>
   );
+}
+
+
+function SearchEmpty({ query, chips, clear, edit, suggest }: {
+  query: string; chips: number; clear: () => void; edit: () => void; suggest: (value: string) => void;
+}) {
+  return <>
+    <div className="shop-empty dedicated-search-empty">
+      <h2>{chips ? 'No matches with these filters.' : 'No matches found.'}</h2>
+      <p>{chips ? 'Clear your filters to see more results.' : `We couldn’t find any jerseys matching “${query}”. Try another team, brand or jersey name.`}</p>
+      <button type="button" className="shop-dark-button" onClick={chips ? clear : edit}>{chips ? 'Clear All Filters' : 'Edit Search'}</button>
+      <div className="dedicated-search-discovery">
+        <Link className="jersey-search-text" href="/shop/club-jerseys">Explore Club Jerseys <ArrowRight size={15} aria-hidden="true" /></Link>
+        <Link className="jersey-search-text" href="/shop/national-teams">Explore National Teams <ArrowRight size={15} aria-hidden="true" /></Link>
+      </div>
+      {!chips && <div className="dedicated-search-discovery" aria-label="Other searches">{curatedSearches.slice(0, 3).map(value =>
+        <button className="shop-outline" type="button" key={value} onClick={() => suggest(value)}>{value}</button>)}</div>}
+    </div>
+    {!chips && selectedProducts.length > 0 && <section className="dedicated-search-selected" aria-label="Selected jerseys">
+      <h2>Discover jerseys</h2><ProductGrid products={selectedProducts} sizes={catalogueSizes} />
+    </section>}
+  </>;
 }

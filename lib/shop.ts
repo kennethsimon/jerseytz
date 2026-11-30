@@ -1,4 +1,5 @@
 import { brands, categories, jerseyTypes, leagues, products, sizes, type Product } from './catalogue';
+import { cleanSearch } from './search';
 
 export const sortOptions = [
   ['featured', 'Featured'], ['newest', 'Newest'], ['price-asc', 'Price: low to high'],
@@ -24,6 +25,8 @@ const root: Scope = {
   title: 'All Jerseys', description: 'Explore club and national team football jerseys in the JerseyTZ catalogue.',
   path: '/shop', discovery: 'main',
 };
+export const searchScope: Scope = { ...root, title: 'Search Results', description: 'Search the JerseyTZ catalogue.', path: '/search' };
+
 const clubScope: Scope = {
   title: 'Club Jerseys', description: "Wear your club colours. Discover football jerseys from the world's biggest clubs.",
   path: '/shop/club-jerseys', category: 'club', discovery: 'clubs',
@@ -93,7 +96,7 @@ export function teamOptions(items: Product[]) {
 }
 
 export function filterOptions(scope: Scope): FilterOptions {
-  return {
+  const options: FilterOptions = {
     category: categories, league: leagues,
     team: teamOptions(scopedProducts(scope)),
     size: sizes.filter(size => products.some(product => product.availableSizes.includes(size))).map(size => [size, size]),
@@ -101,6 +104,19 @@ export function filterOptions(scope: Scope): FilterOptions {
     season: [...new Set(products.map(product => product.season))].sort((a, b) => collator.compare(b, a)).map(season => [season, season]),
     type: jerseyTypes,
   };
+  if (scope.path !== '/search') return options;
+  const items = scopedProducts(scope);
+  for (const key of filterKeys) {
+    options[key] = options[key].filter(([value]) => items.some(product => facetValues[key](product).includes(value)));
+  }
+  return options;
+}
+
+type SortOptions = readonly (typeof sortOptions[number] | readonly ['relevance', 'Relevance'])[];
+
+export function searchSortOptions(items: readonly Product[]): SortOptions {
+  const dated = items.length > 0 && items.every(item => item.createdAt && Number.isFinite(Date.parse(item.createdAt)));
+  return [['relevance', 'Relevance'], ...sortOptions.filter(([value]) => value !== 'newest' || dated)];
 }
 
 export function discoveryLinks(scope: Scope): Discovery[] {
@@ -131,7 +147,7 @@ function readPrice(params: ShopParams, key: string) {
   return Number.isSafeInteger(amount) ? amount : undefined;
 }
 
-export function readSelections(params: ShopParams, options: FilterOptions) {
+export function readSelections(params: ShopParams, options: FilterOptions, sorts: SortOptions = sortOptions) {
   const filters = Object.fromEntries(
     filterKeys.map(key => {
       const valid = new Set(options[key].map(([value]) => value));
@@ -141,23 +157,10 @@ export function readSelections(params: ShopParams, options: FilterOptions) {
 
   return {
     filters, min: readPrice(params, 'min'), max: readPrice(params, 'max'),
-    sort: sortOptions.find(([value]) => value === params.get('sort'))?.[0] ?? 'featured',
-    query: params.get('q')?.trim().slice(0, 120) ?? '',
+    sort: sorts.find(([value]) => value === params.get('sort'))?.[0] ?? sorts[0][0],
+    query: cleanSearch(params.get('q') ?? ''),
     page: Math.max(1, Math.min(1000, readPrice(params, 'page') ?? 1)),
   };
-}
-
-export function matchingProducts(items: Product[], query: string) {
-  const words = query.toLocaleLowerCase('en').trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return items;
-
-  return items.filter(product => {
-    const league = leagues.find(([id]) => id === product.league)?.[1];
-    const brand = brands.find(([id]) => id === product.brand)?.[1];
-    const category = categories.find(([id]) => id === product.category)?.[1];
-    const terms = [product.name, product.club, product.country, league, brand, category, product.season, product.variant].join(' ').toLocaleLowerCase('en');
-    return words.every(word => terms.includes(word));
-  });
 }
 
 type Selections = ReturnType<typeof readSelections>;
@@ -172,23 +175,16 @@ const facetValues: Record<Filter, (product: Product) => readonly string[]> = {
   type: product => [product.jerseyType],
 };
 
-function matchingFacets(items: Product[], { min, max, query }: Selections) {
-  return matchingProducts(items, query).filter(product =>
-    (min === undefined || product.price >= min) && (max === undefined || product.price <= max),
-  );
-}
-
 function matchesFilters(product: Product, filters: Filters, except?: Filter) {
   return filterKeys.every(key => key === except || !filters[key].length ||
     facetValues[key](product).some(value => filters[key].includes(value)));
 }
 
-export function countFacets(items: Product[], selected: Selections): FacetCounts {
-  const matching = matchingFacets(items, selected);
+function countFacets(matching: readonly Product[], filters: Filters): FacetCounts {
   return new Map(filterKeys.map(key => {
     const counts = new Map<string, number>();
     for (const product of matching) {
-      if (!matchesFilters(product, selected.filters, key)) continue;
+      if (!matchesFilters(product, filters, key)) continue;
       for (const value of facetValues[key](product)) counts.set(value, (counts.get(value) ?? 0) + 1);
     }
     return [key, counts] as const;
@@ -206,11 +202,20 @@ export function visibleFilters(scope: Scope, filters: Filters) {
   });
 }
 
-export function selectProducts(items: Product[], selected: Selections) {
-  const { filters, sort } = selected;
-  const matching = matchingFacets(items, selected).filter(product => matchesFilters(product, filters));
+export function catalogueMatches(ranked: Product[], selected: Selections) {
+  const { filters, sort, min, max } = selected;
+  const matching = ranked.filter(product =>
+    (min === undefined || product.price >= min) && (max === undefined || product.price <= max),
+  );
+  const results = matching.filter(product => matchesFilters(product, filters));
+  const counts = countFacets(matching, filters);
+  return { results: sortMatches(results, sort), counts };
+}
+
+function sortMatches(matching: Product[], sort: Selections['sort']) {
 
   switch (sort) {
+    case 'relevance': return matching;
     case 'newest': return matching.sort(newestFirst);
     case 'price-asc': return matching.sort((a, b) => a.price - b.price);
     case 'price-desc': return matching.sort((a, b) => b.price - a.price);
