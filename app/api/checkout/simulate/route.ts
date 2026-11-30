@@ -9,6 +9,8 @@ import { evaluateBasketDiscounts, type EvaluableBasketLine } from '../../../../a
 import { recordOrderDiscountRedemptions } from '../../../../admin/lib/discounts/operations';
 import { localMarketingRepository } from '../../../../admin/lib/marketing/repository';
 import { activeFlashSaleIdSet } from '../../../../admin/lib/marketing/model';
+import { calculateConfiguredTax } from '../../../../admin/lib/settings/model';
+import { localSettingsRepository } from '../../../../admin/lib/settings/repository';
 import { localPaymentsRepository } from '../../../../admin/lib/payments/repository';
 import {
   createPaymentTransaction,
@@ -86,11 +88,19 @@ export async function POST(request: Request) {
     const payRepo = localPaymentsRepository(dir);
     const discRepo = localDiscountsRepository(dir);
     const mktRepo = localMarketingRepository(dir);
-    const [catalogue, discountsState, marketingState] = await Promise.all([
+    const [catalogue, discountsState, marketingState, sysSettings] = await Promise.all([
       catRepo.read(),
       discRepo.read(),
       mktRepo.read(),
+      localSettingsRepository(dir).read(),
     ]);
+
+    if (sysSettings.maintenance.availabilityMode !== 'open') {
+      return Response.json(
+        { error: 'New checkout submissions are temporarily paused while store maintenance or browsing-only mode is active. Existing orders remain accessible.' },
+        { status: 403 },
+      );
+    }
 
     let subtotal = 0;
     const evalLines: EvaluableBasketLine[] = [];
@@ -120,7 +130,8 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Delivery is unavailable for the selected region or method.' }, { status: 400 });
     }
 
-    const enteredCodes = body.discountCode?.trim() ? [body.discountCode.trim()] : [];
+    const promoAllowed = sysSettings.features.discountCodes && sysSettings.checkout.discountCodesEnabled;
+    const enteredCodes = promoAllowed && body.discountCode?.trim() ? [body.discountCode.trim()] : [];
     const discountEval = evaluateBasketDiscounts({
       catalogue,
       discountsState,
@@ -164,6 +175,18 @@ export async function POST(request: Request) {
     let existingOrder = targetOrderId ? currentOrdersState.orders.find(o => o.id === targetOrderId) : undefined;
 
     if (!existingOrder || existingOrder.paymentStatus === 'paid' || existingOrder.status === 'cancelled') {
+      const merchOnlySubtotal = evalLines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
+      const printTotal = evalLines.reduce((s, l) => s + l.personalizationFee * l.quantity, 0);
+      const effectiveDeliveryFee = Math.max(0, deliveryQuote.amount - discountEval.deliveryDiscount);
+      const taxCalc = calculateConfiguredTax(
+        {
+          merchandiseAfterDiscount: Math.max(0, merchOnlySubtotal - discountEval.merchandiseDiscount),
+          personalizationTotal: printTotal,
+          deliveryFee: effectiveDeliveryFee,
+        },
+        sysSettings.taxes,
+      );
+
       const createdRes = await ordRepo.mutate(currentOrdersState.revision, catalogue, (orders, inv) => {
         const activeLocId = inv.locations.find(l => l.active)?.id ?? DEFAULT_LOCATION_ID;
         const created = createOrder(orders, inv, catalogue, {
@@ -203,6 +226,10 @@ export async function POST(request: Request) {
           appliedDiscounts: discountEval.applied,
           notes: 'Created via storefront checkout (simulated payment mode).',
           reserveImmediately: true,
+          referencePrefix: sysSettings.orders.referencePrefix,
+          taxSnapshot: taxCalc.applied
+            ? { ruleName: taxCalc.ruleName, ratePct: taxCalc.ratePct, inclusive: taxCalc.inclusive, amount: taxCalc.taxAmount }
+            : null,
         });
         return { orders: created.orders, inventory: created.inventory, meta: { orderId: created.order.id } };
       });

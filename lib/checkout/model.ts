@@ -99,9 +99,22 @@ export type PaymentMethod =
   | { kind: 'card'; networks: readonly ('visa' | 'mastercard')[] }
   | { kind: 'cod' };
 
+export type CheckoutPolicy = {
+  availabilityMode: 'open' | 'browsing-only' | 'checkout-disabled' | 'maintenance';
+  availabilityMessage?: string;
+  guestCheckoutEnabled: boolean;
+  requireEmail: boolean;
+  requireWard: boolean;
+  allowOrderNotes: boolean;
+  requireTermsAcceptance: boolean;
+  showMarketingConsent: boolean;
+  discountCodesEnabled: boolean;
+};
+
 export type CheckoutConfiguration = {
   delivery: readonly DeliveryMethod[];
   payments: readonly PaymentMethod[];
+  policy?: CheckoutPolicy;
 };
 
 const majorCityRate: DeliveryRate = { amount: 12000, estimate: '2–3 business days', freeAbove: 200000 };

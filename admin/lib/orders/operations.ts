@@ -244,6 +244,13 @@ export type CreateOrderInput = {
     notes?: string;
   };
   reserveImmediately?: boolean;
+  referencePrefix?: string;
+  taxSnapshot?: {
+    ruleName: string | null;
+    ratePct: number;
+    inclusive: boolean;
+    amount: number;
+  } | null;
 };
 
 function reserveItemInState(
@@ -401,12 +408,18 @@ export function createOrder(
 
   const now = new Date().toISOString();
   const resolvedItems = input.items.map(item => resolveSnapshot(catalogue, inventory, item, true));
-  const totals = computeOrderTotals(resolvedItems, input.discountTotal, input.address.deliveryFee);
+  const baseTotals = computeOrderTotals(resolvedItems, input.discountTotal, input.address.deliveryFee);
+  const exclusiveTaxAddition = input.taxSnapshot && !input.taxSnapshot.inclusive ? Math.max(0, Math.round(input.taxSnapshot.amount)) : 0;
+  const totals = {
+    ...baseTotals,
+    total: baseTotals.total + exclusiveTaxAddition,
+  };
+  const prefix = input.referencePrefix?.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'JTZ';
 
   const hasPersonalization = resolvedItems.some(i => !!i.snapshot.personalization);
   const order: AdminOrder = {
     id: randomUUID(),
-    reference: nextSeq(orders, 'JTZ'),
+    reference: nextSeq(orders, prefix),
     trackingToken: randomBytes(16).toString('hex'),
     source: input.source,
     status: 'open',
@@ -420,6 +433,7 @@ export function createOrder(
     amountPaid: 0,
     amountRefunded: 0,
     ...totals,
+    ...(input.taxSnapshot ? { taxTotal: Math.round(input.taxSnapshot.amount), taxSnapshot: structuredClone(input.taxSnapshot) } : {}),
     ...(input.appliedDiscounts?.length ? { appliedDiscounts: structuredClone(input.appliedDiscounts) } : {}),
     packingChecklist: { ...emptyPackingChecklist },
     fulfillments: [],

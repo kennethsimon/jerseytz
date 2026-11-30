@@ -19,6 +19,7 @@ import {
 import { localReportsRepository } from '../../../lib/analytics/repository';
 import { readAdminAnalyticsDataset } from '../../../lib/analytics/server';
 import { catalogueDirectory } from '../../../lib/catalogue/repository';
+import { resolveActiveStaffContext } from '../../../lib/settings/server';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -28,11 +29,21 @@ export async function GET(request: Request) {
   const exportMode = url.searchParams.get('export');
   const reportId = url.searchParams.get('reportId')?.trim() ?? '';
 
+  const staffCtx = await resolveActiveStaffContext();
+
   if (exportMode === 'csv') {
+    if (!staffCtx.permissionsSet.has('reports.export') && !staffCtx.permissionsSet.has('data.export')) {
+      return Response.json({ error: 'Insufficient permission: reports.export required.' }, { status: 403 });
+    }
     const preDef = PREDEFINED_REPORTS.find(r => r.id === reportId);
     if (preDef?.sensitive) {
-      if (preDef.category === 'customers') requireAdminPreview('customers:analytics');
-      else requireAdminPreview('finance:read');
+      if (preDef.category === 'customers') {
+        if (!staffCtx.permissionsSet.has('analytics.view_customer_data') && !staffCtx.permissionsSet.has('customers.export')) {
+          return Response.json({ error: 'Insufficient permission to export sensitive customer spending report.' }, { status: 403 });
+        }
+      } else if (!staffCtx.permissionsSet.has('analytics.view_financials') && !staffCtx.permissionsSet.has('analytics.view_profit')) {
+        return Response.json({ error: 'Insufficient permission to export restricted financial report.' }, { status: 403 });
+      }
     } else {
       requireAdminPreview('reports:read');
     }
@@ -76,10 +87,21 @@ export async function GET(request: Request) {
   }
 
   if (exportMode === 'analytics-csv') {
+    if (!staffCtx.permissionsSet.has('reports.export') && !staffCtx.permissionsSet.has('data.export')) {
+      return Response.json({ error: 'Insufficient permission: reports.export required.' }, { status: 403 });
+    }
     const scope = url.searchParams.get('scope') ?? 'sales';
-    if (scope === 'finance' || scope === 'payments' || scope === 'inventory') requireAdminPreview('finance:read');
-    else if (scope === 'customers') requireAdminPreview('customers:analytics');
-    else requireAdminPreview('analytics:read');
+    if (scope === 'finance' || scope === 'payments' || scope === 'inventory') {
+      if (!staffCtx.permissionsSet.has('analytics.view_financials') && !staffCtx.permissionsSet.has('inventory.view_cost')) {
+        return Response.json({ error: 'Insufficient permission to export financial/valuation analytics.' }, { status: 403 });
+      }
+    } else if (scope === 'customers') {
+      if (!staffCtx.permissionsSet.has('analytics.view_customer_data') && !staffCtx.permissionsSet.has('customers.export')) {
+        return Response.json({ error: 'Insufficient permission to export customer analytics.' }, { status: 403 });
+      }
+    } else {
+      requireAdminPreview('analytics:read');
+    }
 
     const dataset = await readAdminAnalyticsDataset('analytics:read');
     const report = buildFullAnalyticsReport(dataset, filters, {

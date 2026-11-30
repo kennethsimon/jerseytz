@@ -12,12 +12,17 @@ import {
   unsubscribeNewsletter,
 } from '../../../lib/marketing/operations';
 import { localMarketingRepository } from '../../../lib/marketing/repository';
+import { resolveActiveStaffContext } from '../../../lib/settings/server';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const dir = catalogueDirectory(process.cwd());
   if (url.searchParams.get('format') === 'subscribers-csv') {
     requireAdminPreview('subscribers:export');
+    const staffCtx = await resolveActiveStaffContext();
+    if (!staffCtx.permissionsSet.has('subscribers.export')) {
+      return Response.json({ error: 'Insufficient permission: subscribers.export required.' }, { status: 403 });
+    }
     const state = await localMarketingRepository(dir).read();
     return new Response(exportSubscribersCsv(state), {
       headers: {

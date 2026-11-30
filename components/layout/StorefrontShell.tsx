@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
@@ -125,12 +126,52 @@ function StorefrontContent({ images, products, catalogue, cms, children }: { cat
     else saveProduct(id);
   }
 
+  const maintenance = cms?.storeConfig?.maintenance;
+  const inMaintenanceMode = maintenance?.availabilityMode === 'maintenance'
+    && !pathname.startsWith('/track-order')
+    && !pathname.startsWith('/order-confirmation')
+    && !pathname.startsWith('/order/confirmation');
+
   return (
     <StorefrontContext.Provider value={{ catalogue, cms, products, images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
-      {auth ? <AuthHeader /> : minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} />
-        : <Header searchOpen={!!activeSearch} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onSearch={openSearch} onLanguage={openLanguage} cms={cms} />}
-      <main id="main">{children}</main>
-      {auth ? <AuthFooter /> : minimalChrome ? <CheckoutFooter showPrivacy={checkout} /> : <Footer cms={cms} />}
+      {inMaintenanceMode ? (
+        <main id="main" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: '32px 20px', background: '#fff', color: '#09090b' }}>
+          <section style={{ maxWidth: 520, textAlign: 'center', display: 'grid', gap: 14 }}>
+            <div style={{ fontSize: 22, fontWeight: 900, letterSpacing: '-0.05em' }}>
+              {cms?.storeConfig?.logoPrimary || 'JERSEYTZ'}
+              <span style={{ color: '#e60032' }}>{cms?.storeConfig?.logoAccent || '.'}</span>
+            </div>
+            <h1 style={{ fontSize: 'clamp(28px, 4vw, 38px)', fontWeight: 800, letterSpacing: '-0.03em', margin: 0 }}>
+              {maintenance.title}
+            </h1>
+            <p style={{ color: '#52525b', fontSize: 15, lineHeight: 1.6, margin: 0 }}>
+              {maintenance.message}
+            </p>
+            {maintenance.expectedReopenAt && (
+              <p style={{ fontSize: 13, color: '#52525b', margin: 0 }}>
+                Expected reopening: <strong>{maintenance.expectedReopenAt}</strong>
+              </p>
+            )}
+            {maintenance.supportContact && (
+              <p style={{ fontSize: 13, color: '#52525b', margin: 0 }}>
+                Support: <strong>{maintenance.supportContact}</strong>
+              </p>
+            )}
+            <div style={{ paddingTop: 8 }}>
+              <Link href="/track-order" className="shopping-primary" style={{ display: 'inline-flex', padding: '11px 20px' }}>
+                Track an existing order
+              </Link>
+            </div>
+          </section>
+        </main>
+      ) : (
+        <>
+          {auth ? <AuthHeader /> : minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} />
+            : <Header searchOpen={!!activeSearch} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onSearch={openSearch} onLanguage={openLanguage} cms={cms} />}
+          <main id="main">{children}</main>
+          {auth ? <AuthFooter /> : minimalChrome ? <CheckoutFooter showPrivacy={checkout} /> : <Footer cms={cms} />}
+        </>
+      )}
       {activeSearch && <SearchOverlay trigger={activeSearch.trigger} initialQuery={activeSearch.query} onClose={() => setSearch(null)} />}
       <BagPreview />
       <dialog className="info-dialog" ref={dialog} aria-labelledby="info-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>

@@ -308,6 +308,13 @@ export type AdminOrder = {
   personalizationTotal: number;
   discountTotal: number;
   deliveryFee: number;
+  taxTotal?: number;
+  taxSnapshot?: {
+    ruleName: string | null;
+    ratePct: number;
+    inclusive: boolean;
+    amount: number;
+  } | null;
   total: number;
   appliedDiscounts?: {
     discountId: string;

@@ -5,6 +5,8 @@ export const locationTypes = [
   ['warehouse', 'Warehouse'],
   ['retail', 'Retail store'],
   ['fulfillment', 'Fulfillment centre'],
+  ['pickup', 'Pickup point'],
+  ['personalization', 'Personalization facility'],
   ['storage', 'Storage location'],
 ] as const;
 export type LocationType = typeof locationTypes[number][0];

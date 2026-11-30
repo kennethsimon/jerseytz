@@ -19,6 +19,8 @@ import {
   type StorefrontSettings,
 } from '../admin/lib/storefront/model';
 import { effectiveFlashSaleStatus, type FlashSale } from '../admin/lib/marketing/model';
+import { toPublicStoreConfiguration, type PublicStoreConfiguration } from '../admin/lib/settings/model';
+import { localSettingsRepository } from '../admin/lib/settings/repository';
 
 export type PublicStorefrontCms = {
   sections: HomepageSection[];
@@ -33,6 +35,7 @@ export type PublicStorefrontCms = {
   activeFlashSales: FlashSale[];
   bestSellerProductIds: string[];
   uploadedMediaKeys: string[];
+  storeConfig?: PublicStoreConfiguration;
 };
 
 /**
@@ -43,15 +46,19 @@ export const readPublicStorefrontCms = cache(async (): Promise<PublicStorefrontC
   if (process.env.NODE_ENV !== 'development') return undefined;
   await connection();
   const dir = storefrontCatalogueDirectory();
-  const [cms, marketing, orders] = await Promise.all([
+  const [cms, marketing, orders, sysSettings] = await Promise.all([
     localStorefrontRepository(dir).read(),
     localMarketingRepository(dir).read(),
     localOrdersRepository(dir).read(),
+    localSettingsRepository(dir).read(),
   ]);
+  const publicStoreConfig = toPublicStoreConfiguration(sysSettings);
 
   const nowIso = new Date().toISOString();
   const visiblePublishedSections = cms.homepagePublished.sections.filter(sec => {
     if (!sec.visible) return false;
+    if (sec.type === 'newsletter' && !publicStoreConfig.features.newsletter) return false;
+    if (sec.type === 'flash-sale' && !publicStoreConfig.features.flashSales) return false;
     if (sec.type === 'hero' || sec.type === 'promo-banner') {
       return isScheduleActive(sec.startAt, sec.endAt, nowIso);
     }
@@ -85,8 +92,11 @@ export const readPublicStorefrontCms = cache(async (): Promise<PublicStorefrontC
     redirects: cms.redirects,
     faqs: cms.faqs.filter(c => c.visible).map(c => ({ ...c, entries: c.entries.filter(e => e.visible) })),
     sizeGuides: cms.sizeGuides.filter(g => g.visible),
-    activeFlashSales: marketing.flashSales.filter(f => effectiveFlashSaleStatus(f, nowIso) === 'active'),
+    activeFlashSales: publicStoreConfig.features.flashSales
+      ? marketing.flashSales.filter(f => effectiveFlashSaleStatus(f, nowIso) === 'active')
+      : [],
     bestSellerProductIds,
     uploadedMediaKeys: cms.media.filter(m => !m.isBundled).map(m => m.key),
+    storeConfig: publicStoreConfig,
   };
 });

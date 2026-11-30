@@ -6,7 +6,11 @@ export function mediaUrl(media: Media) {
   return media.key.startsWith('/') ? media.key : `/catalogue-media/${media.key}`;
 }
 
-export function publishedCatalogue(data: Catalogue, inventoryState?: InventoryState) {
+export function publishedCatalogue(
+  data: Catalogue,
+  inventoryState?: InventoryState,
+  personalizationPolicy?: { enabled: boolean; maxNameLength: number; minNumber: number; maxNumber: number },
+) {
   const behavior = inventoryState?.settings.outOfStockBehavior ?? 'show-disabled';
   const requireInit = inventoryState?.settings.unverifiedBehavior === 'require-initialization';
 
@@ -48,7 +52,18 @@ export function publishedCatalogue(data: Catalogue, inventoryState?: InventorySt
       gallery: record.media.map((media, index) => ({ src: mediaUrl(media), alt: media.alt, view: index === 0 ? 'Front' : index === 1 ? 'Back' : 'Side' })),
       availableSizes: variants.filter(variant => variant.inventory !== 0).map(variant => variant.size),
       variants, inventory: null, featured: record.featured ?? false, materialAndCare: [record.material, record.care].filter(Boolean).join(' · ') || undefined,
-      personalization: record.personalization.enabled ? record.personalization : undefined,
+      personalization: record.personalization.enabled && (personalizationPolicy ? personalizationPolicy.enabled : true)
+        ? {
+            ...record.personalization,
+            ...(personalizationPolicy
+              ? {
+                  maxNameLength: Math.min(record.personalization.maxNameLength, personalizationPolicy.maxNameLength),
+                  minNumber: Math.max(record.personalization.minNumber, personalizationPolicy.minNumber),
+                  maxNumber: Math.min(record.personalization.maxNumber, personalizationPolicy.maxNumber),
+                }
+              : {}),
+          }
+        : undefined,
     }];
   });
   const publishedIds = new Set(products.map(product => product.id));

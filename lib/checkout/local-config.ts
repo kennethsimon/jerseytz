@@ -2,6 +2,7 @@ import 'server-only';
 import { storefrontCatalogueDirectory } from '../local-catalogue';
 import { localDeliveryRepository } from '../../admin/lib/delivery/repository';
 import { localPaymentsRepository } from '../../admin/lib/payments/repository';
+import { localSettingsRepository } from '../../admin/lib/settings/repository';
 import {
   checkoutConfiguration,
   type CheckoutConfiguration,
@@ -133,12 +134,15 @@ function buildDeliveryMethodsFromAdmin(deliveryState: Awaited<ReturnType<ReturnT
 export async function readLocalCheckoutConfiguration(): Promise<CheckoutConfiguration> {
   if (process.env.NODE_ENV !== 'development') return checkoutConfiguration;
   const dir = storefrontCatalogueDirectory();
-  const [deliveryState, paymentState] = await Promise.all([
+  const [deliveryState, paymentState, sysSettings] = await Promise.all([
     localDeliveryRepository(dir).read(),
     localPaymentsRepository(dir).read(),
+    localSettingsRepository(dir).read(),
   ]);
 
-  const delivery = buildDeliveryMethodsFromAdmin(deliveryState);
+  const rawDelivery = buildDeliveryMethodsFromAdmin(deliveryState);
+  const pickupAllowed = sysSettings.features.customerPickup && sysSettings.checkout.customerPickupEnabled;
+  const delivery = pickupAllowed ? rawDelivery : rawDelivery.filter(d => d.kind !== 'pickup');
 
   const payments: PaymentMethod[] = [];
   const mmProviders = paymentState.settings.methods
@@ -148,12 +152,23 @@ export async function readLocalCheckoutConfiguration(): Promise<CheckoutConfigur
   if (paymentState.settings.methods.some(m => m.id === 'card' && m.enabled)) {
     payments.push({ kind: 'card', networks: ['visa', 'mastercard'] });
   }
-  if (paymentState.settings.cod.enabled) {
+  if (paymentState.settings.cod.enabled && sysSettings.features.cashOnDelivery) {
     payments.push({ kind: 'cod' });
   }
 
   return {
-    delivery,
+    delivery: delivery.length ? delivery : checkoutConfiguration.delivery,
     payments: payments.length ? payments : checkoutConfiguration.payments,
+    policy: {
+      availabilityMode: sysSettings.maintenance.availabilityMode,
+      availabilityMessage: sysSettings.maintenance.message,
+      guestCheckoutEnabled: sysSettings.features.guestCheckout && sysSettings.checkout.guestCheckoutEnabled,
+      requireEmail: sysSettings.checkout.requireEmail,
+      requireWard: sysSettings.checkout.requireWard,
+      allowOrderNotes: sysSettings.checkout.allowOrderNotes,
+      requireTermsAcceptance: sysSettings.checkout.requireTermsAcceptance,
+      showMarketingConsent: sysSettings.checkout.showMarketingConsent,
+      discountCodesEnabled: sysSettings.features.discountCodes && sysSettings.checkout.discountCodesEnabled,
+    },
   };
 }

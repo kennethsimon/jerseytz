@@ -30,7 +30,9 @@ export const navigation: readonly NavGroup[] = [
     { label: 'Reports', icon: FileChartColumn, href: '/admin/reports' },
   ] },
   { label: 'System', items: [
-    { label: 'Customer support', icon: CircleHelp, href: '/admin/support' }, { label: 'Staff & permissions', icon: ShieldCheck },
-    { label: 'Activity logs', icon: ListChecks }, { label: 'Settings', icon: Settings },
+    { label: 'Customer support', icon: CircleHelp, href: '/admin/support' },
+    { label: 'Staff & permissions', icon: ShieldCheck, href: '/admin/settings/staff' },
+    { label: 'Activity logs', icon: ListChecks, href: '/admin/settings/activity' },
+    { label: 'Settings', icon: Settings, href: '/admin/settings' },
   ] },
 ];

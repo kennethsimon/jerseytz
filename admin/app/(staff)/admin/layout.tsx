@@ -1,10 +1,22 @@
 import { AdminShell } from '../../../components/AdminShell';
-import { requireAdminPreview } from '../../../lib/access';
+import { readAdminShellContext } from '../../../lib/settings/server';
 
 export const dynamic = 'force-dynamic';
 
-export default function StaffLayout({ children }: { children: React.ReactNode }) {
-  const staff = requireAdminPreview('dashboard:read');
+export default async function StaffLayout({ children }: { children: React.ReactNode }) {
+  const { staffContext, notifications, storeDisplayName, adminBrandSubtitle } = await readAdminShellContext();
   const storefrontUrl = process.env.JERSEYTZ_STOREFRONT_URL || 'http://127.0.0.1:3000';
-  return <AdminShell staff={staff} storefrontUrl={storefrontUrl}>{children}</AdminShell>;
+  return (
+    <AdminShell
+      staff={staffContext.access}
+      previewStaffOptions={process.env.NODE_ENV === 'development' ? staffContext.allPreviewStaff : []}
+      notifications={notifications}
+      settingsRevision={staffContext.settings.revision}
+      storeDisplayName={storeDisplayName}
+      adminBrandSubtitle={adminBrandSubtitle}
+      storefrontUrl={storefrontUrl}
+    >
+      {children}
+    </AdminShell>
+  );
 }

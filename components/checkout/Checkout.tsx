@@ -72,9 +72,18 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
     return { name, value: draft[name], onChange: (value: string) => update(name, value), error: errors[name] };
   }
 
+  const policy = configuration.policy;
+  const checkoutPaused = policy && policy.availabilityMode !== 'open';
+  const promoEnabled = policy ? policy.discountCodesEnabled : true;
+  const [termsAccepted, setTermsAccepted] = useState(false);
+
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (bagNeedsReview || quantityIssue || continuing || !items.length) return;
+    if (checkoutPaused || bagNeedsReview || quantityIssue || continuing || !items.length) return;
+    if (policy?.requireTermsAcceptance && !termsAccepted) {
+      setSubmitted(true);
+      return;
+    }
     setSubmitted(true);
     const phone = normalizeTanzaniaPhone(draft.phone);
     if (phone && phone !== draft.phone) change({ ...draft, phone });
@@ -101,6 +110,15 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
         <p>{bagChanged ? 'Browse the catalogue to find another jersey.' : 'Add a jersey to your bag to start checkout.'}</p>
         <Link className="shopping-primary" href="/shop">Explore Jerseys <ArrowRight size={16} aria-hidden="true" /></Link>
       </section> : <>
+        {checkoutPaused && (
+          <div className="checkout-alert" role="alert">
+            <p>
+              <strong>Checkout is temporarily paused.</strong>{' '}
+              {policy?.availabilityMessage || 'You can continue browsing jerseys and tracking existing orders while we complete store updates.'}
+            </p>
+            <div><Link className="checkout-link" href="/track-order">Track an existing order</Link></div>
+          </div>
+        )}
         {bagNeedsReview && <div className="checkout-alert">
           <p><strong>Your bag has changed.</strong> Unavailable configurations were excluded from checkout.</p>
           <div><Link className="checkout-link" href="/bag">Review Bag</Link>
@@ -155,7 +173,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
                 <div className="checkout-field-wide"><DraftField {...field('instructions')} label="Delivery instructions" multiline /></div>
               </div>
             </section>}
-            <section className="checkout-section" aria-labelledby="checkout-promo">
+            {promoEnabled && <section className="checkout-section" aria-labelledby="checkout-promo">
               <h2 id="checkout-promo">Promotions &amp; discount code</h2>
               {discountEval?.applied.map(ap => (
                 <div key={ap.discountId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--surface, #f6f6f6)', marginBottom: 8, fontSize: 13 }}>
@@ -187,7 +205,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
                 >{discountPending ? 'Checking…' : 'Apply'}</button>
               </div>
               {promoMsg && <p className={promoMsg.error ? 'checkout-error' : 'checkout-help'}>{promoMsg.text}</p>}
-            </section>
+            </section>}
             <section className="checkout-section" aria-labelledby="checkout-payment">
               <h2 id="checkout-payment">Payment method</h2>
               <PaymentOptions methods={configuration.payments} value={payment} update={setPayment}
@@ -196,8 +214,17 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
             </section>
             <section className="checkout-section checkout-review" aria-labelledby="checkout-review">
               <h2 id="checkout-review">Order review</h2>
+              {policy?.requireTermsAcceptance && (
+                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, marginBottom: 10 }}>
+                  <input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} />
+                  <span>I agree to the JerseyTZ Terms &amp; Conditions and Return Policy.</span>
+                </label>
+              )}
+              {submitted && policy?.requireTermsAcceptance && !termsAccepted && (
+                <p className="checkout-error">Please accept the Terms &amp; Conditions to continue.</p>
+              )}
               <div className="checkout-action-total"><span>{delivery.status === 'quoted' ? 'Total' : 'Estimated total'}</span><strong>{formatPrice(totals.total)}</strong></div>
-              <button className="shopping-primary" type="submit" disabled={bagNeedsReview || quantityIssue || continuing}>Continue to Payment <ArrowRight size={17} aria-hidden="true" /></button>
+              <button className="shopping-primary" type="submit" disabled={!!checkoutPaused || bagNeedsReview || quantityIssue || continuing}>Continue to Payment <ArrowRight size={17} aria-hidden="true" /></button>
               <p className="checkout-help">Simulated payment mode — review and complete test payment on the next step.</p>
             </section>
           </form>
