@@ -17,7 +17,7 @@ export async function localAssets() {
   const { readdir } = await import('node:fs/promises');
   const { isLocalAsset } = await import('./validate');
   const root = storefrontPublic();
-  const folders = ['products','storefront','collections','brands','catalogue','catalogue/clubs'];
+  const folders = ['campaign','products','storefront','collections','brands','catalogue','catalogue/clubs'];
   const files = await Promise.all(folders.map(async folder => {
     const path = `/images/${folder}/`;
     try { return (await readdir(resolve(root,'.'+path),{withFileTypes:true})).flatMap(entry => entry.isFile() && isLocalAsset(path+entry.name) ? [path+entry.name] : []); }

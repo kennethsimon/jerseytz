@@ -9,7 +9,7 @@ const text = (value: unknown, limit = 10_000) => typeof value === 'string' && va
 const flag = (value: unknown) => typeof value === 'boolean';
 const validDate = (value: unknown) => value === null || typeof value === 'string' && Number.isFinite(Date.parse(value));
 export const uploadedMediaKey = /^[0-9a-f]{64}\.(?:jpg|png|webp|gif)$/;
-const assetKey = /^\/images\/(?:products|storefront|collections|brands|catalogue(?:\/clubs)?)\/[a-z0-9-]+\.(?:webp|svg|png|jpg)$/;
+const assetKey = /^\/images\/(?:campaign|products|storefront|collections|brands|catalogue(?:\/clubs)?)\/[a-z0-9-]+\.(?:webp|svg|png|jpg)$/;
 export const isLocalAsset = (key: string) => assetKey.test(key);
 
 function validMedia(media: Media | undefined) {
