@@ -86,7 +86,7 @@ export function OrderTracking({ order }: { order: Order }) {
       <div className="post-stack">
         <Timeline order={order} />
         <OrderFacts order={order} tracking />
-        <Link className="checkout-link" href="#checkout-support">Order support</Link>
+        <Link className="checkout-link" href="/contact">Order support</Link>
       </div>
       <OrderSummary order={order} title="Your jerseys" />
     </div>

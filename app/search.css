@@ -8,6 +8,7 @@ body:has(.jersey-search-dialog[open]) { padding-inline-end: var(--jersey-search-
   max-width: none;
   max-height: min(88dvh, 790px);
   overflow: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   color: var(--ink);
   background: white;
@@ -54,7 +55,7 @@ body:has(.jersey-search-dialog[open]) { padding-inline-end: var(--jersey-search-
   font-size: 13px; font-weight: 560;
 }
 .jersey-search-group li a:hover, .jersey-search-group li a:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
-.jersey-search-group li a img { object-fit: contain; }
+.jersey-search-group li a img { flex: 0 0 24px; width: 24px; height: 21px; object-fit: contain; }
 .jersey-search-group li a span { overflow-wrap: anywhere; }
 .jersey-search-group li a svg { margin-inline-start: auto; color: #656565; flex: none; }
 .jersey-search-text {
@@ -67,6 +68,7 @@ body:has(.jersey-search-dialog[open]) { padding-inline-end: var(--jersey-search-
 .jersey-search-products h2 { text-transform: uppercase; font-size: clamp(22px, 2.7vw, 36px); }
 .jersey-search-products header p { color: #5e5e5e; font-size: 13px; margin-top: 4px; }
 .jersey-search-products .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; }
+.jersey-search-products .product-info { min-width: 0; overflow-wrap: anywhere; }
 .jersey-search-products .product-image.no-photo { aspect-ratio: 1; }
 .jersey-search-products .product-image.no-photo .product-photo-link { place-items: center; padding: 8px; text-align: center; }
 .jersey-search-empty { padding: 19px; background: var(--surface); color: #555; overflow-wrap: anywhere; }
@@ -79,7 +81,7 @@ body:has(.jersey-search-dialog[open]) { padding-inline-end: var(--jersey-search-
 .dedicated-search-selected { margin-top: 25px; }
 .dedicated-search-selected h2 { margin-bottom: 13px; }
 
-@media (max-width: 1100px) and (min-width: 701px) {
+@media (max-width: 970px) and (min-width: 701px) {
   .jersey-search-products .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {

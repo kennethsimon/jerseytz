@@ -25,7 +25,7 @@ h2, .results h1 { font: 800 clamp(25px, 2.32vw, 34px)/1.04 var(--font-inter-tigh
 .utility-content, .utility-content > div { display: flex; align-items: center; }
 .utility-content { justify-content: space-between; min-height: 34px; }
 .utility-content > div { gap: 21px; }
-.utility-content button:hover, .desktop-nav a:hover, .nav-toggle:hover, .site-footer :is(a, button):hover { text-decoration: underline; text-underline-offset: 4px; }
+.utility-content :is(a, button):hover, .desktop-nav a:hover, .nav-toggle:hover, .site-footer :is(a, button):hover { text-decoration: underline; text-underline-offset: 4px; }
 .utility-language { display: flex; align-items: center; gap: 4px; }
 .site-header { border-bottom: 1px solid var(--line); }
 .navigation { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; min-height: 65px; }

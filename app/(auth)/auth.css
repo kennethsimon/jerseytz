@@ -160,8 +160,8 @@
 .auth-footer { border-top: 1px solid var(--line); }
 .auth-footer .auth-shell { min-height: 66px; }
 .auth-footer nav { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 16px; }
-.auth-footer nav button { min-height: 44px; font-size: 12px; }
-.auth-footer nav button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.auth-footer nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; }
+.auth-footer nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 820px) {
   .auth-shell { width: min(620px, calc(100% - 2 * var(--gutter))); }

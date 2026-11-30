@@ -2,21 +2,24 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { currency } from '../../lib/catalogue';
-
-export type Info = 'Our Story' | 'Help Center' | 'Contact' | 'Account Policies' | 'Language' | 'Payment Information' | 'Social Media';
+import { editorialRoutes } from '../../lib/storefront-config';
 
 const links = [
-  ['National Teams', '/shop/national-teams'], ['Club Jerseys', '/shop/club-jerseys'], ['Retro Jerseys', '/shop/retro-jerseys'],
-  ['New Arrivals', '/shop/new-arrivals'], ['Collections', '/shop/collections'],
+  ['National Teams', '/shop/national-teams'], ['Club Jerseys', '/shop/club-jerseys'], ['Retro Jerseys', editorialRoutes['retro-jerseys']],
+  ['New Arrivals', editorialRoutes['new-arrivals']], ['Collections', editorialRoutes.collections],
 ];
 
-export function Header({ searchOpen, pathname, count, bagCount, onSearch, onInfo }: {
+const utilityLinks = [['Our Story', '/our-story'], ['Help Center', '/help'], ['Contact', '/contact']] as const;
+const mobileLinks = [...utilityLinks, ['Delivery', '/delivery'], ['Returns and exchanges', '/returns'],
+  ['Size guide', '/size-guide'], ['Payment information', '/payment-information'], ['Customer Account', '/account']] as const;
+
+export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLanguage }: {
   searchOpen: boolean;
   pathname: string;
   count: number;
   bagCount: number;
   onSearch: (trigger: HTMLButtonElement) => void;
-  onInfo: (title: Info) => void;
+  onLanguage: () => void;
 }) {
   const [dropdown, setDropdown] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -54,10 +57,8 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onInfo
         <div className="shell utility-content">
           <span>Football jerseys in Tanzania</span>
           <div>
-            <button onClick={() => onInfo('Our Story')}>Our Story</button>
-            <button onClick={() => onInfo('Help Center')}>Help Center</button>
-            <button onClick={() => onInfo('Contact')}>Contact</button>
-            <button className="utility-language" aria-label="Language" onClick={() => onInfo('Language')}>EN / SW <ChevronDown size={12} /></button>
+            {utilityLinks.map(([label, href]) => <Link href={href} key={href} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>)}
+            <button className="utility-language" aria-label="Language" onClick={onLanguage}>EN / SW <ChevronDown size={12} /></button>
             <span>{currency}</span>
           </div>
         </div>
@@ -68,9 +69,9 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onInfo
         <nav className="desktop-nav" aria-label="Main navigation">
           <div className="dropdown" ref={dropdownArea}>
             <button className="nav-toggle" ref={toggle} aria-expanded={dropdown} aria-controls="jersey-links" onClick={() => setDropdown(!dropdown)}>Jerseys <ChevronDown size={13} /></button>
-            <div className="dropdown-menu" id="jersey-links" hidden={!dropdown}><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.slice(0, 3).map(([label, href]) => <Link key={label} href={href} onClick={shop}>{label}</Link>)}</div>
+            <div className="dropdown-menu" id="jersey-links" hidden={!dropdown}><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.slice(0, 3).map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}</div>
           </div>
-          {links.map(([label, href]) => <Link key={label} href={href} onClick={shop}>{label}</Link>)}
+          {links.map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}
         </nav>
         <div className="nav-actions">
           <button className="icon" aria-label="Search" aria-haspopup="dialog" aria-expanded={searchOpen} aria-controls={searchOpen ? 'jersey-search-dialog' : undefined} onClick={event => { shop(); onSearch(event.currentTarget); }}><Search /></button>
@@ -82,12 +83,10 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onInfo
       <dialog className="mobile-drawer" ref={drawer} aria-labelledby="menu-title" onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>
         <div className="drawer-content">
           <div className="drawer-heading"><h2 id="menu-title">Shop JerseyTZ</h2><button className="icon" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X /></button></div>
-          <nav aria-label="Mobile navigation"><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.map(([label, href]) => <Link key={label} href={href} onClick={shop}>{label}</Link>)}</nav>
+          <nav aria-label="Mobile navigation"><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}</nav>
           <div className="drawer-utility">
-            {(['Our Story', 'Help Center', 'Contact', 'Customer Account', 'Language'] as const).map(label => label === 'Customer Account'
-              ? <Link key={label} href="/account" onClick={shop}>{label}</Link>
-              : <button key={label} onClick={() => { drawer.current?.close(); onInfo(label); }}>{label}</button>
-            )}
+            {mobileLinks.map(([label, href]) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}
+            <button onClick={() => { shop(); onLanguage(); }}>Language</button>
             <span>{currency}</span>
           </div>
         </div>

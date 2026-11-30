@@ -10,7 +10,7 @@ import { SearchOverlay } from '../search/SearchOverlay';
 import { cleanSearch } from '../../lib/search';
 import { CheckoutFooter, CheckoutHeader } from '../checkout/CheckoutChrome';
 import { Footer } from './Footer';
-import { Header, type Info } from './Header';
+import { Header } from './Header';
 import { BagPreview } from '../bag/BagPreview';
 import { BagProvider, useBag } from '../bag/BagProvider';
 import { quantityTotal } from '../../lib/bag';
@@ -29,16 +29,6 @@ function readWishlist(raw: string | null): string[] {
     return [];
   }
 }
-
-const messages: Record<Info, string> = {
-  'Our Story': 'JerseyTZ brings club and national team football style together for supporters in Tanzania.',
-  'Help Center': 'Browse the catalogue, search by team or save jerseys to your wishlist. Orders and delivery are coming in a future release.',
-  Contact: 'JerseyTZ contact details will be published when customer service opens.',
-  'Account Policies': 'Account terms and the privacy policy will be published before customer accounts open.',
-  Language: `${locales[defaultLocale].label} is selected. ${locales.sw.label} is coming in a future release.`,
-  'Payment Information': 'Catalogue prices are shown in Tanzanian shillings (TZS). Payment options will be published when ordering opens.',
-  'Social Media': 'Official JerseyTZ social accounts will be listed here when available.',
-};
 
 export function StorefrontShell({ images, children }: { images: string[]; children: React.ReactNode }) {
   return <BagProvider><StorefrontContent images={images}>{children}</StorefrontContent></BagProvider>;
@@ -59,7 +49,6 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
   const [saved, setSaved] = useState<string[]>([]);
   const latestSaved = useRef<string[] | null>(null);
   const [wishlistLoaded, setWishlistLoaded] = useState(false);
-  const [info, setInfo] = useState<Info>('Our Story');
   const dialog = useRef<HTMLDialogElement>(null);
   const imageSet = useMemo(() => new Set(images), [images]);
 
@@ -104,8 +93,7 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
     setSearch({ trigger, path: pathname, query: cleanSearch(query ?? '') });
   }
 
-  function openInfo(title: Info) {
-    setInfo(title);
+  function openLanguage() {
     dialog.current?.showModal();
   }
 
@@ -118,14 +106,14 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
   return (
     <StorefrontContext.Provider value={{ images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
       {auth ? <AuthHeader /> : minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} />
-        : <Header searchOpen={!!activeSearch} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onSearch={openSearch} onInfo={openInfo} />}
+        : <Header searchOpen={!!activeSearch} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onSearch={openSearch} onLanguage={openLanguage} />}
       <main id="main">{children}</main>
-      {auth ? <AuthFooter onInfo={openInfo} /> : minimalChrome ? <CheckoutFooter onInfo={openInfo} showPrivacy={checkout} /> : <Footer onInfo={openInfo} />}
+      {auth ? <AuthFooter /> : minimalChrome ? <CheckoutFooter showPrivacy={checkout} /> : <Footer />}
       {activeSearch && <SearchOverlay trigger={activeSearch.trigger} initialQuery={activeSearch.query} onClose={() => setSearch(null)} />}
       <BagPreview />
       <dialog className="info-dialog" ref={dialog} aria-labelledby="info-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-        <div className="drawer-heading"><h2 id="info-title">{info}</h2><button className="icon" aria-label="Close details" onClick={() => dialog.current?.close()}><X /></button></div>
-        <p>{messages[info]}</p>
+        <div className="drawer-heading"><h2 id="info-title">Language</h2><button className="icon" aria-label="Close details" onClick={() => dialog.current?.close()}><X /></button></div>
+        <p>{locales[defaultLocale].label} is selected. {locales.sw.label} is coming in a future release.</p>
       </dialog>
     </StorefrontContext.Provider>
   );

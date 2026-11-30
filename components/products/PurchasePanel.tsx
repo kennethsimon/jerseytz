@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, ChevronDown, Minus, Plus, Shirt, Truck, X } from 'lucide-react';
 import { brands, formatPrice, sizes, type Product, type Size } from '../../lib/catalogue';
 import { productTitle } from '../../lib/product-details';
+import { measurements, measurementUnits, tapeFit, type Measurement } from '../../lib/sizing';
 import { configuredTotal, orderLimit } from '../../lib/bag';
 import { configuredItem, printSelection, productSelection, selectionPhotos } from '../../lib/product-configuration';
 import { useBag } from '../bag/BagProvider';
@@ -26,7 +27,7 @@ export function PurchasePanel({ product }: { product: Product }) {
   const [error, setError] = useState<'size' | 'printing' | 'stock'>();
   const [showSticky, setShowSticky] = useState(false);
   const [unit, setUnit] = useState<'cm' | 'in'>('cm');
-  const [measurement, setMeasurement] = useState<'chest' | 'waist'>('chest');
+  const [measurement, setMeasurement] = useState<Measurement>('chest');
 
   const mainButton = useRef<HTMLButtonElement>(null);
   const sizeOptions = useRef<HTMLFieldSetElement>(null);
@@ -196,11 +197,12 @@ export function PurchasePanel({ product }: { product: Product }) {
           <div className="pdp-dialog-heading"><h2 id={`${fieldId}-guide`}>Size guide</h2><button type="button" className="icon" aria-label="Close size guide" onClick={() => guide.current?.close()}><X /></button></div>
           <p>A verified manufacturer size chart is unavailable for this jersey. Use these steps to take your measurements.</p>
           <div className="pdp-guide-options">
-            <label>Measurement<select value={measurement} onChange={event => setMeasurement(event.target.value as typeof measurement)}><option value="chest">Chest</option><option value="waist">Waist</option></select></label>
+            <label>Measurement<select value={measurement} onChange={event => setMeasurement(event.target.value as typeof measurement)}>{Object.entries(measurements).map(([key, { label }]) => <option value={key} key={key}>{label}</option>)}</select></label>
             <label>Unit<select value={unit} onChange={event => setUnit(event.target.value as typeof unit)}><option value="cm">Centimetres</option><option value="in">Inches</option></select></label>
           </div>
-          <p>{measurement === 'chest' ? 'Wrap a soft tape around the fullest part of your chest, under your arms.' : 'Wrap a soft tape around your natural waist, above your hips.'} Keep it level and relaxed.</p>
-          <p className="pdp-muted">Record your measurement in {unit === 'cm' ? 'centimetres (1 inch = 2.54 cm)' : 'inches (1 cm ≈ 0.39 in)'}. Catalogue labels: {variants.map(option => option.size).join(', ')}.</p>
+          <p>{measurements[measurement].instruction}{measurement !== 'length' && ` ${tapeFit}`}</p>
+          <p className="pdp-muted">Record your measurement in {measurementUnits[unit]}. Catalogue labels: {variants.map(option => option.size).join(', ')}.</p>
+          <Link href="/size-guide" className="pdp-underlined" onClick={() => guide.current?.close()}>Open the full size guide</Link>
         </div>
       </dialog>
 

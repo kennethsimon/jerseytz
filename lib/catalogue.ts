@@ -62,6 +62,8 @@ export type Product = {
   inventory: number | null;
   featured: boolean;
   createdAt: string | null;
+  releasedAt?: string;
+  newArrival?: boolean;
 };
 
 type DemoProduct = Pick<Product, 'id' | 'name' | 'country' | 'league' | 'brand' | 'season' | 'variant' | 'price'>;

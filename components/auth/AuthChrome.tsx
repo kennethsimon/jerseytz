@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { Info } from '../layout/Header';
 
 export function AuthHeader() {
   return <header className="auth-header">
@@ -12,14 +11,15 @@ export function AuthHeader() {
   </header>;
 }
 
-export function AuthFooter({ onInfo }: { onInfo: (title: Info) => void }) {
+export function AuthFooter() {
   return <footer className="auth-footer">
     <div className="shell auth-shell">
       <small>© JerseyTZ</small>
       <nav aria-label="Account support">
-        <button type="button" onClick={() => onInfo('Help Center')}>Help Center</button>
-        <button type="button" onClick={() => onInfo('Contact')}>Contact</button>
-        <button type="button" onClick={() => onInfo('Account Policies')}>Privacy &amp; Terms</button>
+        <Link href="/help">Help Center</Link>
+        <Link href="/contact">Contact</Link>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
       </nav>
     </div>
   </footer>;

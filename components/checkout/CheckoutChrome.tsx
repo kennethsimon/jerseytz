@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import type { Info } from '../layout/Header';
 
 export function CheckoutHeader({ back = 'bag' }: { back?: 'bag' | 'checkout' | 'shop' }) {
   const links = { bag: ['/bag', 'Return to Bag'], checkout: ['/checkout', 'Return to Checkout'], shop: ['/shop', 'Continue Shopping'] };
@@ -14,13 +13,13 @@ export function CheckoutHeader({ back = 'bag' }: { back?: 'bag' | 'checkout' | '
   </header>;
 }
 
-export function CheckoutFooter({ onInfo, showPrivacy = true }: { onInfo: (title: Info) => void; showPrivacy?: boolean }) {
+export function CheckoutFooter({ showPrivacy = true }: { showPrivacy?: boolean }) {
   return <footer className="checkout-footer">
     <div className="shell checkout-shell">
       <small>© JerseyTZ</small>
       <nav id="checkout-support" aria-label="Checkout support">
-        <button type="button" onClick={() => onInfo('Help Center')}>Help Center</button>
-        <button type="button" onClick={() => onInfo('Contact')}>Contact</button>
+        <Link href="/help">Help Center</Link>
+        <Link href="/contact">Contact</Link>
         {showPrivacy ? <a href="#checkout-privacy" onClick={() => {
           const privacy = document.getElementById('checkout-privacy');
           if (privacy instanceof HTMLDetailsElement) privacy.open = true;

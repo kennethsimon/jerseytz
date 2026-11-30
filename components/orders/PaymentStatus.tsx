@@ -52,7 +52,7 @@ export function PaymentStatus({ attempt, links }: {
         : <Link className="shopping-primary" href={links.verify}>Check payment status <ArrowRight size={16} aria-hidden="true" /></Link>}
       {retry && <Link className="checkout-link" href={links.payment}>Change payment method</Link>}
       {!completed && <Link className="checkout-link" href="/checkout">Return to Checkout</Link>}
-      {!completed && !waiting && <Link className="checkout-link" href="#checkout-support">Contact support</Link>}
+      {!completed && !waiting && <Link className="checkout-link" href="/contact">Contact support</Link>}
     </div>
   </section>;
 }

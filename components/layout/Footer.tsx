@@ -1,22 +1,36 @@
 import Link from 'next/link';
-import type { Info } from './Header';
+import { editorialRoutes, photoCredits } from '../../lib/storefront-config';
 
-export function Footer({ onInfo }: { onInfo: (title: Info) => void }) {
-  return (
-    <footer className="site-footer">
-      <div className="shell">
-        <div className="footer-grid">
-          <div className="footer-brand">
-            <Link href="/" className="wordmark" aria-label="JerseyTZ home">JERSEY<strong>TZ</strong><span>.</span></Link>
-            <p>Football jerseys for Tanzania.</p>
-          </div>
-          <div><h2>Shop</h2><Link href="/shop/national-teams">National teams</Link><Link href="/shop/club-jerseys">Club jerseys</Link><Link href="/shop/collections">Collections</Link></div>
-          <div id="storefront-support"><h2>Customer Service</h2><button onClick={() => onInfo('Help Center')}>Help Center</button><button onClick={() => onInfo('Contact')}>Contact</button></div>
-          <div><h2>About JerseyTZ</h2><button onClick={() => onInfo('Our Story')}>Our story</button><button onClick={() => onInfo('Social Media')}>Social media</button></div>
-          <div><h2>Customer Account</h2><Link href="/wishlist">Wishlist</Link><Link href="/account">Account</Link><button onClick={() => onInfo('Payment Information')}>Payment information</button></div>
+const columns = [
+  { title: 'Shop', links: [
+    ['National teams', '/shop/national-teams'], ['Club jerseys', '/shop/club-jerseys'],
+    ['Retro jerseys', editorialRoutes['retro-jerseys']], ['New arrivals', editorialRoutes['new-arrivals']],
+    ['Collections', editorialRoutes.collections],
+  ] },
+  { title: 'Customer Service', links: [
+    ['Help Center', '/help'], ['Contact', '/contact'], ['Delivery information', '/delivery'],
+    ['Returns and exchanges', '/returns'], ['Size guide', '/size-guide'],
+  ] },
+  { title: 'About JerseyTZ', links: [['Our story', '/our-story'], ['Privacy', '/privacy'], ['Terms', '/terms']] },
+  { title: 'Customer Account', links: [
+    ['Wishlist', '/wishlist'], ['Account', '/account'], ['Track an order', '/track-order'],
+    ['Payment information', '/payment-information'],
+  ] },
+] as const;
+
+export function Footer() {
+  return <footer className="site-footer">
+    <div className="shell">
+      <div className="footer-grid">
+        <div className="footer-brand">
+          <Link href="/" className="wordmark" aria-label="JerseyTZ home">JERSEY<strong>TZ</strong><span>.</span></Link>
+          <p>Football jerseys for Tanzania.</p>
         </div>
-        <div className="footer-bottom"><small>© JerseyTZ</small><small><a href="https://github.com/kennethsimon/jerseytz/blob/main/public/images/README.md#bundled-storefront-photographs">Photo credits</a></small><small>Tanzania · TZS</small></div>
+        {columns.map(({ title, links }) => <div key={title}><h2>{title}</h2>
+          {links.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+        </div>)}
       </div>
-    </footer>
-  );
+      <div className="footer-bottom"><small>© JerseyTZ</small><small><a href={photoCredits}>Photo credits</a></small><small>Tanzania · TZS</small></div>
+    </div>
+  </footer>;
 }

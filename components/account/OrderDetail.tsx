@@ -48,7 +48,7 @@ export function AccountOrderDetail({ order, tracking, preview }: { order: Accoun
           {order.contact.maskedEmail && <p>{order.contact.maskedEmail}</p>}
           {order.paymentMethod && <p>Payment method · {order.paymentMethod}</p>}
         </section>}
-        <div className="account-detail-actions"><Link className="account-text" href="#storefront-support">Contact Support</Link>
+        <div className="account-detail-actions"><Link className="account-text" href="/contact">Contact Support</Link>
           {receipt && <a className="account-text" href={receipt}>Download Receipt</a>}
         </div>
       </aside>

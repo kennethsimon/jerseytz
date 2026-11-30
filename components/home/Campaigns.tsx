@@ -41,7 +41,7 @@ export function HeroCampaign({ images }: { images: ReadonlySet<string> }) {
       <div className="hero-content">
         <h1 id="hero-title">Own the Glory.</h1>
         <p>Your club. Your colours. Your story.</p>
-        <Link className="pill" href="/shop/collections">Shop Collections <ArrowRight size={16} /></Link>
+        <Link className="pill" href="/collections">Shop Collections <ArrowRight size={16} /></Link>
       </div>
     </section>
   );

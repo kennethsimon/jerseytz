@@ -1,5 +1,6 @@
 import { brands, categories, jerseyTypes, leagues, products, sizes, type Product } from './catalogue';
 import { cleanSearch } from './search';
+import { editorialRoutes, storefrontConfig } from './storefront-config';
 
 export const sortOptions = [
   ['featured', 'Featured'], ['newest', 'Newest'], ['price-asc', 'Price: low to high'],
@@ -38,9 +39,9 @@ const nationalScope: Scope = {
 const sections: Record<string, Scope> = {
   'club-jerseys': clubScope,
   'national-teams': nationalScope,
-  'retro-jerseys': { title: 'Retro & Classic Jerseys', description: 'Revisit the kits and colours that shaped the game.', path: '/shop/retro-jerseys', category: 'retro', discovery: 'main' },
-  'new-arrivals': { title: 'New Arrivals', description: 'Explore jerseys from the latest season in the JerseyTZ catalogue.', path: '/shop/new-arrivals', newest: true, discovery: 'main' },
-  collections: { title: 'Collections', description: 'Explore jerseys by club, country or era and find the colours you wear.', path: '/shop/collections', discovery: 'main' },
+  'retro-jerseys': { title: 'Retro & Classic Jerseys', description: 'Revisit the kits and colours that shaped the game.', path: editorialRoutes['retro-jerseys'], category: 'retro', discovery: 'main' },
+  'new-arrivals': { title: 'New Arrivals', description: 'Discover verified new additions to the JerseyTZ catalogue.', path: editorialRoutes['new-arrivals'], newest: true, discovery: 'main' },
+  collections: { title: 'Collections', description: 'Explore jerseys by club, country or era and find the colours you wear.', path: editorialRoutes.collections, discovery: 'main' },
 };
 
 export function resolveScope(segments: string[] = []): Scope | undefined {
@@ -70,14 +71,21 @@ function newestFirst(a: Product, b: Product) {
   return collator.compare(b.season, a.season);
 }
 
-export function scopedProducts(scope: Scope) {
-  const latest = [...products].sort(newestFirst)[0]?.season;
+function isNewArrival(product: Product, now: number) {
+  if (product.newArrival !== undefined) return product.newArrival;
+  const windowDays = storefrontConfig.newArrivalWindowDays;
+  if (!windowDays || windowDays < 1) return false;
+  const date = Date.parse(product.releasedAt ?? product.createdAt ?? '');
+  return date <= now && now - date < windowDays * 86_400_000;
+}
+
+export function scopedProducts(scope: Scope, now = Date.now()) {
   return products.filter(product =>
     (!scope.category || product.category === scope.category) &&
     (!scope.league || product.league === scope.league) &&
     (!scope.club || product.teamSlug === scope.club) &&
     (!scope.brand || product.brand === scope.brand) &&
-    (!scope.newest || product.season === latest),
+    (!scope.newest || isNewArrival(product, now)),
   );
 }
 
@@ -134,7 +142,7 @@ export function discoveryLinks(scope: Scope): Discovery[] {
   return [
     { label: 'All jerseys', href: root.path },
     ...Object.values(sections).map(section => ({ label: section.title, href: section.path })),
-    { label: 'Training apparel', href: '/shop/collections?category=training' },
+    { label: 'Training apparel', href: editorialRoutes.collections + '#training' },
   ];
 }
 
