@@ -308,6 +308,17 @@ export type AdminOrder = {
   discountTotal: number;
   deliveryFee: number;
   total: number;
+  appliedDiscounts?: {
+    discountId: string;
+    code: string;
+    title: string;
+    method: string;
+    type: string;
+    merchandiseDiscount: number;
+    deliveryDiscount: number;
+    eligibleLineIds: string[];
+    summary: string;
+  }[];
   packingChecklist: PackingChecklist;
   fulfillments: FulfillmentRecord[];
   notes: OrderNote[];

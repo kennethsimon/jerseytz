@@ -1,5 +1,11 @@
+import { catalogueDirectory } from '../../../lib/catalogue/repository';
 import { boundedBody } from '../../../lib/catalogue/request';
+import { evaluateBasketDiscounts } from '../../../lib/discounts/model';
+import { recordOrderDiscountRedemptions, voidOrderDiscountRedemptions } from '../../../lib/discounts/operations';
+import { localDiscountsRepository } from '../../../lib/discounts/repository';
 import { InventoryError } from '../../../lib/inventory/operations';
+import { activeFlashSaleIdSet } from '../../../lib/marketing/model';
+import { localMarketingRepository } from '../../../lib/marketing/repository';
 import {
   addOrderNote,
   archiveOrder,
@@ -47,7 +53,15 @@ export async function POST(request: Request) {
       throw new OrderError('Missing order revision or action.');
     }
 
-    const catalogue = await catRepo.read();
+    const dir = catalogueDirectory(process.cwd());
+    const discRepo = localDiscountsRepository(dir);
+    const mktRepo = localMarketingRepository(dir);
+    const [catalogue, discountsState, marketingState] = await Promise.all([
+      catRepo.read(),
+      discRepo.read(),
+      mktRepo.read(),
+    ]);
+
     const result = await ordRepo.mutate(body.revision, catalogue, (orders, inventory) => {
       switch (body.action) {
         case 'draft-save': {
@@ -61,8 +75,38 @@ export async function POST(request: Request) {
         case 'draft-delete':
           return { orders: deleteDraft(orders, body.payload.draftId), inventory };
         case 'order-create': {
-          const res = createOrder(orders, inventory, catalogue, body.payload);
-          return { orders: res.orders, inventory: res.inventory, meta: { orderId: res.order.id } };
+          const payload = { ...body.payload };
+          if (typeof payload.discountCode === 'string' && payload.discountCode.trim()) {
+            const evalLines = (payload.items as { id?: string; productId: string; variantId: string; quantity: number; personalization?: { name: string; number: string } }[]).map((it, idx) => {
+              const p = catalogue.products.find(pr => pr.id === it.productId);
+              const v = p?.variants.find(vr => vr.id === it.variantId);
+              const hasPrint = !!(it.personalization && (it.personalization.name?.trim() || it.personalization.number?.trim()));
+              return {
+                lineId: it.id || `line-${idx}`,
+                productId: it.productId,
+                variantId: it.variantId,
+                quantity: it.quantity,
+                unitPrice: v?.price ?? p?.price ?? 0,
+                personalizationFee: hasPrint && p?.personalization.enabled ? p.personalization.fee : 0,
+              };
+            });
+            const evalRes = evaluateBasketDiscounts({
+              catalogue,
+              discountsState,
+              lines: evalLines,
+              codes: [payload.discountCode],
+              deliveryFee: payload.address?.deliveryFee ?? 0,
+              activeFlashSaleIds: activeFlashSaleIdSet(marketingState),
+            });
+            if (evalRes.rejected.length > 0 && evalRes.applied.length === 0) {
+              throw new OrderError(evalRes.rejected[0].message);
+            }
+            payload.discountTotal = (payload.discountTotal ?? 0) + evalRes.merchandiseDiscount;
+            if (payload.address) payload.address = { ...payload.address, deliveryFee: evalRes.finalDeliveryFee };
+            payload.appliedDiscounts = evalRes.applied;
+          }
+          const res = createOrder(orders, inventory, catalogue, payload);
+          return { orders: res.orders, inventory: res.inventory, meta: { orderId: res.order.id, orderRef: res.order.reference, appliedDiscounts: res.order.appliedDiscounts } };
         }
         case 'payment-record':
           return recordManualPayment(orders, inventory, catalogue, body.payload);
@@ -111,6 +155,23 @@ export async function POST(request: Request) {
           throw new OrderError(`Unsupported order action: ${body.action}`);
       }
     });
+
+    if (body.action === 'order-create' && Array.isArray(result.meta?.appliedDiscounts) && result.meta.appliedDiscounts.length > 0) {
+      const curDisc = await discRepo.read();
+      await discRepo.mutate(curDisc.revision, state => ({
+        state: recordOrderDiscountRedemptions(state, {
+          orderId: String(result.meta?.orderId ?? ''),
+          orderReference: String(result.meta?.orderRef ?? ''),
+          customerContactKey: String(body.payload?.customer?.phone ?? ''),
+          applied: result.meta?.appliedDiscounts as Parameters<typeof recordOrderDiscountRedemptions>[1]['applied'],
+        }),
+      }));
+    } else if (body.action === 'order-cancel' && body.payload?.orderId) {
+      const curDisc = await discRepo.read();
+      await discRepo.mutate(curDisc.revision, state => ({
+        state: voidOrderDiscountRedemptions(state, String(body.payload.orderId), 'Order cancelled in Admin'),
+      }));
+    }
 
     return Response.json(result);
   } catch (error) {

@@ -234,6 +234,7 @@ export type CreateOrderInput = {
   address: OrderAddress;
   items: DraftOrderItem[];
   discountTotal: number;
+  appliedDiscounts?: AdminOrder['appliedDiscounts'];
   notes?: string;
   payment?: {
     recordNow: boolean;
@@ -418,6 +419,7 @@ export function createOrder(
     amountPaid: 0,
     amountRefunded: 0,
     ...totals,
+    ...(input.appliedDiscounts?.length ? { appliedDiscounts: structuredClone(input.appliedDiscounts) } : {}),
     packingChecklist: { ...emptyPackingChecklist },
     fulfillments: [],
     notes: input.notes?.trim() ? [{ id: randomUUID(), at: now, author: 'Local development', text: input.notes.trim().slice(0, 1000) }] : [],

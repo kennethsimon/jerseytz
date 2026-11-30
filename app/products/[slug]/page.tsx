@@ -6,7 +6,9 @@ import { ProductGrid } from '../../../components/products/ProductGrid';
 import { PurchasePanel } from '../../../components/products/PurchasePanel';
 import { brands, formatPrice, jerseyTypes, products, type Product } from '../../../lib/catalogue';
 import { readStoreCatalogue } from '../../../lib/local-catalogue';
+import { readPublicStorefrontCms } from '../../../lib/local-cms';
 import { productDescription, productTitle } from '../../../lib/product-details';
+import { siteOrigin } from '../../../lib/support/metadata';
 import '../../shop.css';
 import '../../product.css';
 
@@ -18,8 +20,24 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const item = ((await readStoreCatalogue())?.products ?? products).find(product => product.slug === slug);
-  return item ? { title: `${item.seoTitle || productTitle(item)} | JerseyTZ`, description: item.seoDescription || productDescription(item) } : {};
+  const [catalogue, cms] = await Promise.all([readStoreCatalogue(), readPublicStorefrontCms()]);
+  const item = (catalogue?.products ?? products).find(product => product.slug === slug);
+  if (!item) return {};
+  const override = cms?.seo.overrides.find(o => o.entityType === 'product' && o.entityId === item.id);
+  const title = override?.seoTitle || `${item.seoTitle || productTitle(item)} | JerseyTZ`;
+  const description = override?.seoDescription || item.seoDescription || productDescription(item);
+  const ogImg = override?.ogImage || item.images[0] || cms?.seo.defaultSocialImage;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      ...(ogImg ? { images: [ogImg] } : {}),
+    },
+    ...(override?.noIndex ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
 function relatedProducts(product: Product, inventory: Product[]) {
@@ -52,9 +70,37 @@ export default async function ProductPage({ params }: Props) {
         ? { label: 'Training Apparel', href: '/collections#training' }
         : { label: 'Club Jerseys', href: '/shop/club-jerseys' };
   const related = relatedProducts(product, inventory);
+  const origin = siteOrigin();
+
+  // Strictly factual Product & Breadcrumb structured data (never fabricates ratings, reviews or unverified stock)
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: productDescription(product),
+    ...(product.images[0] ? { image: origin ? `${origin}${product.images[0]}` : product.images[0] } : {}),
+    ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}),
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'TZS',
+      price: product.price,
+    },
+  };
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: origin ? `${origin}/` : '/' },
+      { '@type': 'ListItem', position: 2, name: 'Shop', item: origin ? `${origin}/shop` : '/shop' },
+      { '@type': 'ListItem', position: 3, name: category.label, item: origin ? `${origin}${category.href}` : category.href },
+      { '@type': 'ListItem', position: 4, name: product.name },
+    ],
+  };
 
   return (
     <div className="shell pdp-page">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link><ChevronRight size={12} aria-hidden="true" />
         <Link href="/shop">Shop</Link><ChevronRight size={12} aria-hidden="true" />

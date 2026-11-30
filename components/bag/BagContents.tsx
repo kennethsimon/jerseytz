@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Tag, X } from 'lucide-react';
 import { formatPrice, type Product } from '../../lib/catalogue';
 import { bagItemKey, bagProduct, lineTotal, orderTotals, variantCapacity, type BagItem } from '../../lib/bag';
 import { useStorefront } from '../layout/StorefrontContext';
@@ -14,12 +14,16 @@ import { useBag } from './BagProvider';
 type Notice = { message: string; undo?: BagItem };
 
 export function BagContents() {
-  const { items, ready, unavailable, add, remove, setQuantity } = useBag();
+  const { items, ready, unavailable, discountCode, discountEval, discountPending, applyDiscountCode, removeDiscountCode, add, remove, setQuantity } = useBag();
   const { saveProduct, products } = useStorefront();
   const [editing, setEditing] = useState<{ line: BagItem; product: Product; trigger: HTMLElement }>();
   const [notice, setNotice] = useState<Notice>();
   const [announcement, setAnnouncement] = useState('');
-  const totals = orderTotals(items);
+  const [codeInput, setCodeInput] = useState('');
+  const [promoFeedback, setPromoFeedback] = useState<{ text: string; error?: boolean } | null>(null);
+
+  const merchDiscount = discountEval?.merchandiseDiscount ?? 0;
+  const totals = orderTotals(items, { discount: merchDiscount });
   const inBag = new Set(items.map(item => item.productId));
   const recommendations = products.filter(product => product.featured && !inBag.has(product.id)).slice(0, 4);
   const overStock = items.some(item => item.inventory !== null && item.quantity > item.inventory);
@@ -40,6 +44,18 @@ export function BagContents() {
       ? `${item.name} saved to your wishlist.${item.personalization ? ' Your printing choices are excluded.' : ''}`
       : `${item.name} removed from your bag.`;
     setNotice({ message, undo: moving ? undefined : removed });
+  }
+
+  async function handleApplyPromo(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPromoFeedback(null);
+    const res = await applyDiscountCode(codeInput);
+    if (res.applied) {
+      setCodeInput('');
+      setPromoFeedback({ text: res.message });
+    } else {
+      setPromoFeedback({ text: res.message, error: true });
+    }
   }
 
   return <>
@@ -100,6 +116,47 @@ export function BagContents() {
             <div><dt>Delivery</dt><dd>{totals.delivery === undefined ? 'Calculated at checkout' : formatPrice(totals.delivery)}</dd></div>
             <div className="shopping-estimate"><dt>Estimated total</dt><dd>{formatPrice(totals.total)}</dd></div>
           </dl>
+
+          {/* Storefront Discount Code & Automatic Promotion Breakdown */}
+          <div style={{ borderTop: '1px solid var(--line, #e5e5e5)', paddingTop: 14, marginBottom: 14, display: 'grid', gap: 8 }}>
+            {discountEval?.applied.map(ap => (
+              <div key={ap.discountId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 10px', background: '#fff', border: '1px solid #d4d4d8', fontSize: 12 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Tag size={13} aria-hidden="true" />
+                  <strong>{ap.code || ap.title}</strong>
+                  <span style={{ color: '#52525b' }}>{ap.summary}</span>
+                </span>
+                {ap.method === 'code' && (
+                  <button type="button" className="shopping-text" aria-label={`Remove discount ${ap.code}`} onClick={() => {
+                    removeDiscountCode();
+                    setPromoFeedback(null);
+                  }}><X size={14} /></button>
+                )}
+              </div>
+            ))}
+            {discountCode && discountEval?.rejected.map((rej, idx) => (
+              <p key={idx} role="alert" style={{ margin: 0, fontSize: 12, color: '#b91c1c' }}>{rej.message}</p>
+            ))}
+            <form onSubmit={handleApplyPromo} style={{ display: 'flex', gap: 6 }}>
+              <input
+                type="text"
+                value={codeInput}
+                onChange={e => setCodeInput(e.target.value.toUpperCase())}
+                placeholder="Discount code"
+                aria-label="Discount code"
+                style={{ flex: 1, minWidth: 0, padding: '8px 10px', border: '1px solid #d4d4d8', background: '#fff', fontSize: 13 }}
+              />
+              <button type="submit" className="shopping-text" disabled={discountPending || !codeInput.trim()} style={{ border: '1px solid #111', padding: '0 12px', fontWeight: 700 }}>
+                {discountPending ? '…' : 'Apply'}
+              </button>
+            </form>
+            {promoFeedback && (
+              <p role={promoFeedback.error ? 'alert' : 'status'} style={{ margin: 0, fontSize: 12, color: promoFeedback.error ? '#b91c1c' : '#15803d' }}>
+                {promoFeedback.text}
+              </p>
+            )}
+          </div>
+
           {overStock
             ? <button type="button" className="shopping-primary" disabled>Adjust Quantities to Checkout</button>
             : <Link className="shopping-primary" href="/checkout">Proceed to Checkout<ArrowRight size={16} aria-hidden="true" /></Link>}

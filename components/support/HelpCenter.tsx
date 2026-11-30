@@ -3,14 +3,15 @@
 import { useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
 import { normalizeSearch } from '../../lib/search';
-import { faqCategories } from '../../lib/support/content';
+import { faqCategories, type FaqCategory } from '../../lib/support/content';
 import { Action, Breadcrumb, Intro, SectionLinks } from './SupportPage';
 
-export function HelpCenter() {
+export function HelpCenter({ managedCategories }: { managedCategories?: readonly FaqCategory[] }) {
+  const activeCategories = managedCategories?.length ? managedCategories : faqCategories;
   const [query, setQuery] = useState('');
   const terms = normalizeSearch(query).split(' ').filter(Boolean);
   const searching = terms.length > 0;
-  const results = faqCategories.map(category => ({
+  const results = activeCategories.map(category => ({
     ...category,
     entries: category.entries.filter(entry => {
       const text = normalizeSearch([category.title, entry.question, entry.answer, entry.keywords].join(' '));
@@ -19,7 +20,20 @@ export function HelpCenter() {
   })).filter(category => category.entries.length);
   const count = results.reduce((sum, category) => sum + category.entries.length, 0);
 
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: activeCategories.flatMap(cat =>
+      cat.entries.map(entry => ({
+        '@type': 'Question',
+        name: entry.question,
+        acceptedAnswer: { '@type': 'Answer', text: entry.answer },
+      })),
+    ),
+  };
+
   return <div className="shell support-page">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
     <Breadcrumb title="Help Center" />
     <Intro title="How can we help?" kicker="Help Center">
       <p>Find answers about jerseys, sizing, printing and the checkout preview.</p>

@@ -2,29 +2,43 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { currency } from '../../lib/catalogue';
+import type { PublicStorefrontCms } from '../../lib/local-cms';
 import { editorialRoutes } from '../../lib/storefront-config';
 
-const links = [
+const defaultLinks = [
   ['National Teams', '/shop/national-teams'], ['Club Jerseys', '/shop/club-jerseys'], ['Retro Jerseys', editorialRoutes['retro-jerseys']],
   ['New Arrivals', editorialRoutes['new-arrivals']], ['Collections', editorialRoutes.collections],
-];
+] as const;
 
-const utilityLinks = [['Our Story', '/our-story'], ['Help Center', '/help'], ['Contact', '/contact']] as const;
-const mobileLinks = [...utilityLinks, ['Delivery', '/delivery'], ['Returns and exchanges', '/returns'],
+const defaultUtilityLinks = [['Our Story', '/our-story'], ['Help Center', '/help'], ['Contact', '/contact']] as const;
+const defaultMobileLinks = [...defaultUtilityLinks, ['Delivery', '/delivery'], ['Returns and exchanges', '/returns'],
   ['Size guide', '/size-guide'], ['Payment information', '/payment-information'], ['Customer Account', '/account']] as const;
 
-export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLanguage }: {
+export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLanguage, cms }: {
   searchOpen: boolean;
   pathname: string;
   count: number;
   bagCount: number;
   onSearch: (trigger: HTMLButtonElement) => void;
   onLanguage: () => void;
+  cms?: PublicStorefrontCms;
 }) {
   const [dropdown, setDropdown] = useState(false);
+  const [annIndex, setAnnIndex] = useState(0);
+  const [annPaused, setAnnPaused] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const dropdownArea = useRef<HTMLDivElement>(null);
+
+  const announcements = cms?.announcements ?? [];
+  const rotateEnabled = cms?.settings.announcementMode === 'rotate' && announcements.length > 1;
+
+  useEffect(() => {
+    if (!rotateEnabled || annPaused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setInterval(() => setAnnIndex(i => (i + 1) % announcements.length), 6000);
+    return () => clearInterval(id);
+  }, [rotateEnabled, annPaused, announcements.length]);
 
   useEffect(() => {
     if (!dropdown) return;
@@ -50,14 +64,56 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLang
     drawer.current?.close();
   }
 
+  const mainLinks = cms?.navigation.headerMain.length
+    ? cms.navigation.headerMain.filter(i => i.visible).map(i => [i.label, i.href, i.openInNewTab] as const)
+    : defaultLinks.map(([l, h]) => [l, h, false] as const);
+  const utilityLinks = cms?.navigation.headerUtility.length
+    ? cms.navigation.headerUtility.filter(i => i.visible).map(i => [i.label, i.href] as const)
+    : defaultUtilityLinks;
+  const mobileLinks = cms?.navigation.mobileLinks.length
+    ? cms.navigation.mobileLinks.filter(i => i.visible).map(i => [i.label, i.href] as const)
+    : defaultMobileLinks;
+
+  const activeAnn = announcements[annIndex % Math.max(1, announcements.length)];
+  const logoPrimary = cms?.settings.logoPrimary || 'JERSEY';
+  const logoAccent = cms?.settings.logoAccent || 'TZ';
+  const utilityTagline = cms?.settings.utilityTagline || 'Football jerseys in Tanzania';
+
   return (
     <header className="site-header">
       <a className="skip-link" href="#main">Skip to content</a>
+      {activeAnn && (
+        <div
+          role="region"
+          aria-label="Store announcement"
+          onMouseEnter={() => setAnnPaused(true)}
+          onMouseLeave={() => setAnnPaused(false)}
+          onFocus={() => setAnnPaused(true)}
+          onBlur={() => setAnnPaused(false)}
+          style={{
+            background: activeAnn.treatment === 'accent' ? 'var(--red, #c81e1e)' : activeAnn.treatment === 'neutral' ? 'var(--surface, #f5f5f5)' : '#0e0e0e',
+            color: activeAnn.treatment === 'neutral' ? '#0e0e0e' : '#ffffff',
+            fontSize: 12,
+            fontWeight: 600,
+            padding: '7px 0',
+            textAlign: 'center',
+          }}
+        >
+          <div className="shell">
+            <span>{activeAnn.message}</span>
+            {activeAnn.linkLabel && activeAnn.linkHref && (
+              <Link href={activeAnn.linkHref} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3, marginInlineStart: 8 }}>
+                {activeAnn.linkLabel}
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
       <div className="utility">
         <div className="shell utility-content">
-          <span>Football jerseys in Tanzania</span>
+          <span>{utilityTagline}</span>
           <div>
-            {utilityLinks.map(([label, href]) => <Link href={href} key={href} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>)}
+            {utilityLinks.map(([label, href]) => <Link href={href} key={`${label}-${href}`} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>)}
             <button className="utility-language" aria-label="Language" onClick={onLanguage}>EN / SW <ChevronDown size={12} /></button>
             <span>{currency}</span>
           </div>
@@ -65,13 +121,20 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLang
       </div>
       <div className="shell navigation">
         <button className="icon mobile-trigger" aria-label="Open navigation" onClick={() => drawer.current?.showModal()}><Menu /></button>
-        <Link className="wordmark" href="/" onClick={shop} aria-label="JerseyTZ home">JERSEY<strong>TZ</strong><span>.</span></Link>
+        <Link className="wordmark" href="/" onClick={shop} aria-label={`${cms?.settings.storeName || 'JerseyTZ'} home`}>{logoPrimary}<strong>{logoAccent}</strong><span>.</span></Link>
         <nav className="desktop-nav" aria-label="Main navigation">
           <div className="dropdown" ref={dropdownArea}>
             <button className="nav-toggle" ref={toggle} aria-expanded={dropdown} aria-controls="jersey-links" onClick={() => setDropdown(!dropdown)}>Jerseys <ChevronDown size={13} /></button>
-            <div className="dropdown-menu" id="jersey-links" hidden={!dropdown}><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.slice(0, 3).map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}</div>
+            <div className="dropdown-menu" id="jersey-links" hidden={!dropdown}>
+              <Link href="/shop" onClick={shop}>All Jerseys</Link>
+              {mainLinks.slice(0, 3).map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}
+            </div>
           </div>
-          {links.map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}
+          {mainLinks.map(([label, href, newTab]) => (
+            newTab
+              ? <a key={label} href={href} target="_blank" rel="noopener noreferrer" onClick={shop}>{label}</a>
+              : <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>
+          ))}
         </nav>
         <div className="nav-actions">
           <button className="icon" aria-label="Search" aria-haspopup="dialog" aria-expanded={searchOpen} aria-controls={searchOpen ? 'jersey-search-dialog' : undefined} onClick={event => { shop(); onSearch(event.currentTarget); }}><Search /></button>
@@ -82,10 +145,10 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLang
       </div>
       <dialog className="mobile-drawer" ref={drawer} aria-labelledby="menu-title" onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>
         <div className="drawer-content">
-          <div className="drawer-heading"><h2 id="menu-title">Shop JerseyTZ</h2><button className="icon" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X /></button></div>
-          <nav aria-label="Mobile navigation"><Link href="/shop" onClick={shop}>All Jerseys</Link>{links.map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}</nav>
+          <div className="drawer-heading"><h2 id="menu-title">Shop {cms?.settings.storeName || 'JerseyTZ'}</h2><button className="icon" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X /></button></div>
+          <nav aria-label="Mobile navigation"><Link href="/shop" onClick={shop}>All Jerseys</Link>{mainLinks.map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}</nav>
           <div className="drawer-utility">
-            {mobileLinks.map(([label, href]) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}
+            {mobileLinks.map(([label, href]) => <Link key={`${label}-${href}`} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}
             <button onClick={() => { shop(); onLanguage(); }}>Language</button>
             <span>{currency}</span>
           </div>

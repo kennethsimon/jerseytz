@@ -26,7 +26,7 @@ import { OrderSummary } from './OrderSummary';
 type SimStage = 'idle' | 'initiating' | 'authorizing' | 'verifying';
 
 export function PaymentSelection({ configuration = checkoutConfiguration }: { configuration?: CheckoutConfiguration }) {
-  const { items, ready, clear } = useBag();
+  const { items, ready, discountCode, discountEval, clear } = useBag();
   const { draft, methodId: savedMethodId, setMethodId, payment, setPayment, draftReady } = useCheckoutDraft();
   const [submitted, setSubmitted] = useState(false);
   const [simOutcome, setSimOutcome] = useState<'success' | 'failed'>('success');
@@ -40,8 +40,15 @@ export function PaymentSelection({ configuration = checkoutConfiguration }: { co
   const deliveryMethod = configuration.delivery.find(m => m.id === activeMethodId) ?? configuration.delivery[0];
   const requiresAddress = deliveryMethod?.kind !== 'pickup';
   const baseSubtotal = orderTotals(items).subtotal;
-  const delivery = quoteDelivery(deliveryMethod, draft, baseSubtotal);
-  const totals = orderTotals(items, { delivery: delivery.status === 'quoted' ? delivery.amount : undefined });
+  const rawDelivery = quoteDelivery(deliveryMethod, draft, baseSubtotal);
+  const hasFreeDeliveryPromo = !!discountEval?.applied.some(a => a.type === 'free-delivery');
+  const delivery = rawDelivery.status === 'quoted' && hasFreeDeliveryPromo
+    ? { ...rawDelivery, amount: 0 }
+    : rawDelivery;
+  const totals = orderTotals(items, {
+    discount: discountEval?.merchandiseDiscount ?? 0,
+    delivery: delivery.status === 'quoted' ? delivery.amount : undefined,
+  });
 
   const district = districtsFor(draft.region).find(option => option.id === draft.district)?.label;
   const region = regions.find(option => option.id === draft.region)?.label;
@@ -84,6 +91,7 @@ export function PaymentSelection({ configuration = checkoutConfiguration }: { co
           existingOrderId,
           draft,
           deliveryMethodId: deliveryMethod?.id,
+          discountCode: discountCode || undefined,
           payment,
           outcome: simOutcome,
           items: items.map(item => ({

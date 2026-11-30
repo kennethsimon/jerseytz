@@ -20,10 +20,12 @@ import { PaymentOptions } from './PaymentOptions';
 import { useCheckoutDraft } from './useCheckoutDraft';
 
 export function Checkout({ configuration = checkoutConfiguration }: { configuration?: CheckoutConfiguration }) {
-  const { items, ready, unavailable } = useBag();
+  const { items, ready, unavailable, discountCode, discountEval, discountPending, applyDiscountCode, removeDiscountCode } = useBag();
   const { draft, change, methodId: savedMethodId, setMethodId, payment, setPayment, draftReady } = useCheckoutDraft();
   const [submitted, setSubmitted] = useState(false);
   const [acknowledgedBag, setAcknowledgedBag] = useState<string>();
+  const [promoInput, setPromoInput] = useState('');
+  const [promoMsg, setPromoMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [continuing, startContinuing] = useTransition();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -31,8 +33,15 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
   const method = configuration.delivery.find(option => option.id === methodId);
   const requiresAddress = method?.kind !== 'pickup';
   const baseSubtotal = orderTotals(items).subtotal;
-  const delivery = quoteDelivery(method, draft, baseSubtotal);
-  const totals = orderTotals(items, { delivery: delivery.status === 'quoted' ? delivery.amount : undefined });
+  const rawDelivery = quoteDelivery(method, draft, baseSubtotal);
+  const hasFreeDeliveryPromo = !!discountEval?.applied.some(a => a.type === 'free-delivery');
+  const delivery = rawDelivery.status === 'quoted' && hasFreeDeliveryPromo
+    ? { ...rawDelivery, amount: 0 }
+    : rawDelivery;
+  const totals = orderTotals(items, {
+    discount: discountEval?.merchandiseDiscount ?? 0,
+    delivery: delivery.status === 'quoted' ? delivery.amount : undefined,
+  });
   const districts = useMemo(() => districtsFor(draft.region), [draft.region]);
   const wards = useMemo(() => wardsFor(draft.region, draft.district), [draft.region, draft.district]);
   const validation = validateDraft(draft, requiresAddress);
@@ -146,6 +155,39 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
                 <div className="checkout-field-wide"><DraftField {...field('instructions')} label="Delivery instructions" multiline /></div>
               </div>
             </section>}
+            <section className="checkout-section" aria-labelledby="checkout-promo">
+              <h2 id="checkout-promo">Promotions &amp; discount code</h2>
+              {discountEval?.applied.map(ap => (
+                <div key={ap.discountId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--surface, #f6f6f6)', marginBottom: 8, fontSize: 13 }}>
+                  <span><strong>{ap.code || ap.title}</strong> · {ap.summary}</span>
+                  {ap.method === 'code' && <button type="button" className="checkout-link" onClick={() => { removeDiscountCode(); setPromoMsg(null); }}>Remove</button>}
+                </div>
+              ))}
+              {discountCode && discountEval?.rejected.map((rej, i) => (
+                <p key={i} className="checkout-error">{rej.message}</p>
+              ))}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="text"
+                  value={promoInput}
+                  onChange={e => setPromoInput(e.target.value.toUpperCase())}
+                  placeholder="Enter code (e.g. MATCHDAY10)"
+                  aria-label="Discount code"
+                  style={{ flex: 1, minHeight: 42, padding: '0 12px', border: '1px solid #d4d4d8' }}
+                />
+                <button
+                  type="button"
+                  className="shopping-primary"
+                  disabled={discountPending || !promoInput.trim()}
+                  onClick={async () => {
+                    const res = await applyDiscountCode(promoInput);
+                    if (res.applied) { setPromoInput(''); setPromoMsg({ text: res.message }); }
+                    else setPromoMsg({ text: res.message, error: true });
+                  }}
+                >{discountPending ? 'Checking…' : 'Apply'}</button>
+              </div>
+              {promoMsg && <p className={promoMsg.error ? 'checkout-error' : 'checkout-help'}>{promoMsg.text}</p>}
+            </section>
             <section className="checkout-section" aria-labelledby="checkout-payment">
               <h2 id="checkout-payment">Payment method</h2>
               <PaymentOptions methods={configuration.payments} value={payment} update={setPayment}

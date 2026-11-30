@@ -12,6 +12,12 @@ import { summarizePayments } from './payments/model';
 import { localPaymentsRepository } from './payments/repository';
 import { summarizeDelivery } from './delivery/model';
 import { localDeliveryRepository } from './delivery/repository';
+import { localDiscountsRepository } from './discounts/repository';
+import { summarizeDiscounts } from './discounts/model';
+import { localMarketingRepository } from './marketing/repository';
+import { summarizeMarketing } from './marketing/model';
+import { localStorefrontRepository } from './storefront/repository';
+import { diagnoseStorefrontIssues } from './storefront/model';
 import { previewPhotoPath } from './preview-photos';
 
 export interface DashboardService {
@@ -51,12 +57,15 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
   }));
 
   const dir = catalogueDirectory(process.cwd());
-  const [catalogue, ordersState, customersState, paymentsState, deliveryState] = await Promise.all([
+  const [catalogue, ordersState, customersState, paymentsState, deliveryState, discountsState, marketingState, storefrontState] = await Promise.all([
     localRepository(dir).read(),
     localOrdersRepository(dir).read(),
     localCustomersRepository(dir).read(),
     localPaymentsRepository(dir).read(),
     localDeliveryRepository(dir).read(),
+    localDiscountsRepository(dir).read(),
+    localMarketingRepository(dir).read(),
+    localStorefrontRepository(dir).read(),
   ]);
   const invState = await localInventoryRepository(dir).read(catalogue);
   const sharedInv = summarizeInventory(catalogue, invState);
@@ -120,6 +129,9 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
   const openTicketsCount = customersState.tickets.filter(t => ['open', 'in-progress', 'awaiting-customer'].includes(t.status)).length;
   const paySummary = summarizePayments(paymentsState);
   const delSummary = summarizeDelivery(deliveryState);
+  const discSummary = summarizeDiscounts(discountsState);
+  const mktSummary = summarizeMarketing(marketingState, ordersState.orders);
+  const cmsIssues = diagnoseStorefrontIssues(storefrontState, catalogue, marketingState);
   const attention = [
     ...overview.attention.map(item => {
       if (item.id === 'processing') return { ...item, count: awaitingProcessingCount, href: '/admin/orders?tab=processing' };
@@ -145,6 +157,22 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
       count: delSummary.exceptions,
       href: '/admin/delivery/shipments',
     }] : []),
+    ...(mktSummary.scheduledCampaigns + discSummary.scheduledCount > 0 ? [{
+      id: 'marketing-scheduled',
+      title: 'Scheduled promotions & campaigns',
+      description: `${discSummary.activeCount} active discount(s) · ${mktSummary.activeFlashSales} active flash sale(s) · ${mktSummary.newSubscribersInPeriod} new subscriber(s)`,
+      severity: 'notice' as const,
+      count: mktSummary.scheduledCampaigns + discSummary.scheduledCount,
+      href: '/admin/marketing',
+    }] : []),
+    ...cmsIssues.map(issue => ({
+      id: issue.id,
+      title: issue.title,
+      description: issue.description,
+      severity: issue.severity,
+      count: 1,
+      href: issue.href,
+    })),
   ];
 
   return { ...overview, metrics, payments, fulfillment, orders, products, inventory, attention };

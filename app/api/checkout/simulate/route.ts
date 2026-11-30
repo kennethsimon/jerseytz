@@ -4,6 +4,11 @@ import { localRepository } from '../../../../admin/lib/catalogue/repository';
 import { DEFAULT_LOCATION_ID } from '../../../../admin/lib/inventory/model';
 import { localOrdersRepository } from '../../../../admin/lib/orders/repository';
 import { createOrder, OrderError } from '../../../../admin/lib/orders/operations';
+import { localDiscountsRepository } from '../../../../admin/lib/discounts/repository';
+import { evaluateBasketDiscounts, type EvaluableBasketLine } from '../../../../admin/lib/discounts/model';
+import { recordOrderDiscountRedemptions } from '../../../../admin/lib/discounts/operations';
+import { localMarketingRepository } from '../../../../admin/lib/marketing/repository';
+import { activeFlashSaleIdSet } from '../../../../admin/lib/marketing/model';
 import { localPaymentsRepository } from '../../../../admin/lib/payments/repository';
 import {
   createPaymentTransaction,
@@ -50,6 +55,7 @@ export async function POST(request: Request) {
       existingOrderId?: string;
       draft?: Draft;
       deliveryMethodId?: string;
+      discountCode?: string;
       payment?: { kind?: string; provider?: string; phone?: string; reuseContact?: boolean };
       items?: IncomingItem[];
       outcome?: 'success' | 'failed';
@@ -78,11 +84,18 @@ export async function POST(request: Request) {
     const catRepo = localRepository(dir);
     const ordRepo = localOrdersRepository(dir);
     const payRepo = localPaymentsRepository(dir);
-    const catalogue = await catRepo.read();
+    const discRepo = localDiscountsRepository(dir);
+    const mktRepo = localMarketingRepository(dir);
+    const [catalogue, discountsState, marketingState] = await Promise.all([
+      catRepo.read(),
+      discRepo.read(),
+      mktRepo.read(),
+    ]);
 
-    // Calculate authoritative merchandise + personalization subtotal from catalogue
     let subtotal = 0;
-    for (const line of items) {
+    const evalLines: EvaluableBasketLine[] = [];
+    for (let idx = 0; idx < items.length; idx++) {
+      const line = items[idx];
       const product = catalogue.products.find(p => p.id === line.productId);
       const variant = product?.variants.find(v => v.id === line.variantId);
       if (!product || !variant || !variant.active) {
@@ -92,6 +105,14 @@ export async function POST(request: Request) {
       const hasPrint = !!(line.personalization && (line.personalization.name.trim() || line.personalization.number.trim()));
       const printFee = hasPrint && product.personalization.enabled ? product.personalization.fee : 0;
       subtotal += (unit + printFee) * line.quantity;
+      evalLines.push({
+        lineId: `chk-${idx + 1}`,
+        productId: product.id,
+        variantId: variant.id,
+        quantity: line.quantity,
+        unitPrice: unit,
+        personalizationFee: printFee,
+      });
     }
 
     const deliveryQuote = quoteDelivery(deliveryMethod, draft, subtotal);
@@ -99,7 +120,20 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Delivery is unavailable for the selected region or method.' }, { status: 400 });
     }
 
-    // Validate payment instrument
+    const enteredCodes = body.discountCode?.trim() ? [body.discountCode.trim()] : [];
+    const discountEval = evaluateBasketDiscounts({
+      catalogue,
+      discountsState,
+      lines: evalLines,
+      codes: enteredCodes,
+      deliveryFee: deliveryQuote.amount,
+      customer: { isAuthenticated: false },
+      activeFlashSaleIds: activeFlashSaleIdSet(marketingState),
+    });
+    if (enteredCodes.length > 0 && discountEval.rejected.length > 0 && discountEval.applied.length === 0) {
+      return Response.json({ error: discountEval.rejected[0].message }, { status: 400 });
+    }
+
     const pay = body.payment;
     let methodId: PaymentMethodId;
     if (pay?.kind === 'mobile-money') {
@@ -125,7 +159,6 @@ export async function POST(request: Request) {
     const wardLabel = wardsFor(draft.region, draft.district).find(w => w.id === draft.ward)?.label ?? draft.ward;
     const normalizedPhone = normalizeTanzaniaPhone(draft.phone) ?? draft.phone.trim();
 
-    // 1. Reuse existing unpaid order on retry, or create a new online order
     let targetOrderId = body.existingOrderId;
     const currentOrdersState = await ordRepo.read();
     let existingOrder = targetOrderId ? currentOrdersState.orders.find(o => o.id === targetOrderId) : undefined;
@@ -152,7 +185,7 @@ export async function POST(request: Request) {
             building: requiresAddress ? draft.building.trim() : '',
             landmark: requiresAddress ? draft.landmark.trim() : '',
             instructions: draft.instructions.trim(),
-            deliveryFee: deliveryQuote.amount,
+            deliveryFee: discountEval.finalDeliveryFee,
           },
           items: items.map((line, index) => ({
             id: `chk-${index + 1}`,
@@ -166,7 +199,8 @@ export async function POST(request: Request) {
               ? { personalization: { name: line.personalization.name.trim(), number: line.personalization.number.trim() } }
               : {}),
           })),
-          discountTotal: 0,
+          discountTotal: discountEval.merchandiseDiscount,
+          appliedDiscounts: discountEval.applied,
           notes: 'Created via storefront checkout (simulated payment mode).',
           reserveImmediately: true,
         });
@@ -180,7 +214,6 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Unable to create order record.' }, { status: 500 });
     }
 
-    // 2. Record the simulated payment attempt against the order
     const shortSimRef = `SIM-${methodId.toUpperCase()}-${randomUUID().slice(0, 8).toUpperCase()}`;
     const shouldFail = body.outcome === 'failed';
     const currentPayState = await payRepo.read();
@@ -259,6 +292,19 @@ export async function POST(request: Request) {
         paymentReference: payRes.meta?.txRef,
         error: 'Simulated payment was declined. Your order was saved — retry below or switch payment method.',
       }, { status: 402 });
+    }
+
+    // Record discount redemptions only when payment succeeds (or COD order is confirmed)
+    if (discountEval.applied.length > 0 && existingOrder) {
+      const latestDisc = await discRepo.read();
+      await discRepo.mutate(latestDisc.revision, state => ({
+        state: recordOrderDiscountRedemptions(state, {
+          orderId: existingOrder!.id,
+          orderReference: existingOrder!.reference,
+          customerContactKey: normalizedPhone,
+          applied: discountEval.applied,
+        }),
+      }));
     }
 
     return Response.json({

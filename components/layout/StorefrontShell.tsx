@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import type { PublishedCatalogue } from '../../admin/lib/catalogue/public';
 import { defaultLocale, locales, products as seedProducts, type Product } from '../../lib/catalogue';
+import type { PublicStorefrontCms } from '../../lib/local-cms';
 import { authRoutes } from '../../lib/auth/routes';
 import { AuthFooter, AuthHeader } from '../auth/AuthChrome';
 import { SearchOverlay } from '../search/SearchOverlay';
@@ -30,14 +31,14 @@ function readWishlist(raw: string | null, products: Product[]): string[] {
   }
 }
 
-export function StorefrontShell({ images, catalogue, children }: { catalogue?: PublishedCatalogue; images: string[]; children: React.ReactNode }) {
+export function StorefrontShell({ images, catalogue, cms, children }: { catalogue?: PublishedCatalogue; cms?: PublicStorefrontCms; images: string[]; children: React.ReactNode }) {
   const products = catalogue?.products ?? seedProducts;
   return <BagProvider key={catalogue?.revision ?? 0} products={products}>
-    <StorefrontContent images={images} catalogue={catalogue} products={products}>{children}</StorefrontContent>
+    <StorefrontContent images={images} catalogue={catalogue} cms={cms} products={products}>{children}</StorefrontContent>
   </BagProvider>;
 }
 
-function StorefrontContent({ images, products, catalogue, children }: { catalogue?: PublishedCatalogue; products: Product[]; images: string[]; children: React.ReactNode }) {
+function StorefrontContent({ images, products, catalogue, cms, children }: { catalogue?: PublishedCatalogue; cms?: PublicStorefrontCms; products: Product[]; images: string[]; children: React.ReactNode }) {
   const { items } = useBag();
   const pathname = usePathname();
   const auth = Object.values(authRoutes).some(route => route === pathname) ||
@@ -108,11 +109,11 @@ function StorefrontContent({ images, products, catalogue, children }: { catalogu
   }
 
   return (
-    <StorefrontContext.Provider value={{ catalogue, products, images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
+    <StorefrontContext.Provider value={{ catalogue, cms, products, images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
       {auth ? <AuthHeader /> : minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} />
-        : <Header searchOpen={!!activeSearch} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onSearch={openSearch} onLanguage={openLanguage} />}
+        : <Header searchOpen={!!activeSearch} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onSearch={openSearch} onLanguage={openLanguage} cms={cms} />}
       <main id="main">{children}</main>
-      {auth ? <AuthFooter /> : minimalChrome ? <CheckoutFooter showPrivacy={checkout} /> : <Footer />}
+      {auth ? <AuthFooter /> : minimalChrome ? <CheckoutFooter showPrivacy={checkout} /> : <Footer cms={cms} />}
       {activeSearch && <SearchOverlay trigger={activeSearch.trigger} initialQuery={activeSearch.query} onClose={() => setSearch(null)} />}
       <BagPreview />
       <dialog className="info-dialog" ref={dialog} aria-labelledby="info-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>

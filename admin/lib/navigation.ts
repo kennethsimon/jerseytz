@@ -1,5 +1,5 @@
 import {
-  BarChart3, Boxes, CircleHelp, CreditCard, FileChartColumn, Image, Layers3, LayoutDashboard, ListChecks, Paintbrush,
+  BarChart3, Boxes, CircleHelp, CreditCard, FileChartColumn, Image, Layers3, LayoutDashboard, ListChecks, Megaphone, Paintbrush,
   Percent, Settings, ShieldCheck, Shirt, ShoppingBag, Tag, Trophy, Truck, Users, Volleyball, type LucideIcon,
 } from 'lucide-react';
 
@@ -20,7 +20,10 @@ export const navigation: readonly NavGroup[] = [
     { label: 'Personalization', icon: Paintbrush, href: '/admin/personalization' }, { label: 'Delivery', icon: Truck, href: '/admin/delivery' }, { label: 'Payments', icon: CreditCard, href: '/admin/payments' },
   ] },
   { label: 'Marketing', items: [
-    { label: 'Discounts', icon: Percent }, { label: 'Storefront content', icon: Layers3 }, { label: 'Media library', icon: Image },
+    { label: 'Discounts', icon: Percent, href: '/admin/discounts' },
+    { label: 'Campaigns', icon: Megaphone, href: '/admin/marketing' },
+    { label: 'Storefront content', icon: Layers3, href: '/admin/storefront' },
+    { label: 'Media library', icon: Image, href: '/admin/storefront/media' },
   ] },
   { label: 'Insights', items: [
     { label: 'Analytics', icon: BarChart3 }, { label: 'Reports', icon: FileChartColumn },

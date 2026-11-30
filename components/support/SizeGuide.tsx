@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { measurements, measurementUnits, sizingBrands, tapeFit, verifiedSizeCharts, type SizeAudience } from '../../lib/sizing';
+import { measurements, measurementUnits, sizingBrands, tapeFit, verifiedSizeCharts, type SizeAudience, type VerifiedSizeChart } from '../../lib/sizing';
 import { Breadcrumb, Intro, SectionLinks } from './SupportPage';
 
 const sections = [
@@ -10,10 +10,11 @@ const sections = [
   { id: 'brand', title: 'Brand measurements' },
 ];
 
-export function SizeGuide() {
+export function SizeGuide({ managedCharts }: { managedCharts?: readonly VerifiedSizeChart[] }) {
   const [brand, setBrand] = useState('');
   const [audience, setAudience] = useState<SizeAudience>('adult');
-  const charts = verifiedSizeCharts.filter(chart => chart.brand === brand && chart.audience === audience);
+  const sourceCharts = managedCharts?.length ? managedCharts : verifiedSizeCharts;
+  const charts = sourceCharts.filter(chart => chart.brand === brand && chart.audience === audience);
 
   return <div className="shell support-page">
     <Breadcrumb title="Size guide" />
