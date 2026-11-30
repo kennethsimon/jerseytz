@@ -9,7 +9,7 @@ type NavGroup = { label: string; items: readonly NavItem[] };
 export const navigation: readonly NavGroup[] = [
   { label: 'Workspace', items: [
     { label: 'Overview', icon: LayoutDashboard, href: '/admin' },
-    { label: 'Orders', icon: ShoppingBag }, { label: 'Products', icon: Shirt, href: '/admin/products' },
+    { label: 'Orders', icon: ShoppingBag, href: '/admin/orders' }, { label: 'Products', icon: Shirt, href: '/admin/products' },
     { label: 'Inventory', icon: Boxes, href: '/admin/inventory' }, { label: 'Customers', icon: Users },
   ] },
   { label: 'Catalogue', items: [
@@ -17,7 +17,7 @@ export const navigation: readonly NavGroup[] = [
     { label: 'Leagues', icon: Trophy, href: '/admin/leagues' }, { label: 'Brands', icon: Tag, href: '/admin/brands' },
   ] },
   { label: 'Operations', items: [
-    { label: 'Personalization', icon: Paintbrush }, { label: 'Delivery', icon: Truck }, { label: 'Payments', icon: CreditCard },
+    { label: 'Personalization', icon: Paintbrush, href: '/admin/personalization' }, { label: 'Delivery', icon: Truck, href: '/admin/fulfillment' }, { label: 'Payments', icon: CreditCard },
   ] },
   { label: 'Marketing', items: [
     { label: 'Discounts', icon: Percent }, { label: 'Storefront content', icon: Layers3 }, { label: 'Media library', icon: Image },

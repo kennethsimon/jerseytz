@@ -15,9 +15,9 @@ const metricDefinitions = [
   { id: 'customers', label: 'Total customers', icon: Users, format: formatNumber },
 ] as const;
 
-function Panel({ title, subtitle, children, className = '' }: { title: string; subtitle?: string; children: ReactNode; className?: string }) {
+function Panel({ title, subtitle, action, children, className = '' }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return <section className={`admin-panel ${className}`} aria-label={title}>
-    <header className="admin-panel-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div></header>
+    <header className="admin-panel-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{action}</header>
     {children}
   </section>;
 }
@@ -93,7 +93,7 @@ export function Overview({ range, data }: { range: Range; data: Dashboard | null
     </div>
 
     <div className="admin-split admin-overview-secondary">
-      <Panel title="Recent orders" subtitle="Latest orders within the selected period" className="admin-recent-panel">
+      <Panel title="Recent orders" subtitle="Latest orders within the selected period" action={<Link href="/admin/orders" className="catalog-link" style={{ fontSize: 12 }}>View all orders →</Link>} className="admin-recent-panel">
         {data?.orders.length ? <OrdersTable orders={data.orders} /> : <Empty heading="No recent orders">Orders will appear here when records are available.</Empty>}
       </Panel>
       <Panel title="Needs attention" subtitle="Orders in range and current stock">

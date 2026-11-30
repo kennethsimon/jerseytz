@@ -2,13 +2,32 @@ import 'server-only';
 import { access } from 'node:fs/promises';
 import { requireAdminPreview, type StaffSession } from './access';
 import { catalogueDirectory, localRepository } from './catalogue/repository';
-import type { Dashboard, Range } from './dashboard';
+import type { Dashboard, Fulfillment, OrderSummary, Payment, Range } from './dashboard';
 import { summarizeInventory } from './inventory/model';
 import { localInventoryRepository } from './inventory/repository';
+import { customerFullName, type AdminOrder } from './orders/model';
+import { localOrdersRepository } from './orders/repository';
 import { previewPhotoPath } from './preview-photos';
 
 export interface DashboardService {
   readOverview(staff: StaffSession, range: Range): Promise<Dashboard | null>;
+}
+
+function mapDashPayment(order: AdminOrder): Payment {
+  if (order.status === 'cancelled') return 'cancelled';
+  if (order.paymentStatus === 'paid') return 'paid';
+  if (order.paymentStatus === 'under-review' || order.paymentStatus === 'failed') return 'review';
+  return 'pending';
+}
+
+function mapDashFulfillment(order: AdminOrder): Fulfillment {
+  if (order.status === 'cancelled') return 'cancelled';
+  if (order.fulfillmentStatus === 'delivered') return 'delivered';
+  if (order.fulfillmentStatus === 'dispatched') return 'shipped';
+  if (order.fulfillmentStatus === 'ready-to-dispatch') return 'ready';
+  if (['in-progress', 'quality-check', 'rework-required'].includes(order.personalizationStatus)) return 'personalizing';
+  if (order.fulfillmentStatus === 'processing' || order.fulfillmentStatus === 'partially-fulfilled') return 'processing';
+  return 'unfulfilled';
 }
 
 export async function readPreviewOverview(range: Range): Promise<Dashboard | null> {
@@ -27,29 +46,77 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
   }));
 
   const dir = catalogueDirectory(process.cwd());
-  const catalogue = await localRepository(dir).read();
+  const [catalogue, ordersState] = await Promise.all([
+    localRepository(dir).read(),
+    localOrdersRepository(dir).read(),
+  ]);
   const invState = await localInventoryRepository(dir).read(catalogue);
-  const shared = summarizeInventory(catalogue, invState);
+  const sharedInv = summarizeInventory(catalogue, invState);
 
-  const inventory = shared.hasVerifiedStock
+  const inventory = sharedInv.hasVerifiedStock
     ? {
-        activeProducts: shared.activeProducts,
-        availableUnits: shared.availableUnits,
-        lowStock: shared.lowStockCount,
-        outOfStock: shared.outOfStockCount,
+        activeProducts: sharedInv.activeProducts,
+        availableUnits: sharedInv.availableUnits,
+        lowStock: sharedInv.lowStockCount,
+        outOfStock: sharedInv.outOfStockCount,
         asOf: new Date().toISOString().slice(0, 10),
       }
     : overview.inventory;
 
+  const hasLiveOrders = ordersState.orders.length > 0;
+  let orders: readonly OrderSummary[] = overview.orders;
+  let metrics = overview.metrics;
+  let payments = overview.payments;
+  let fulfillment = overview.fulfillment;
+
+  if (hasLiveOrders) {
+    const activeOrders = ordersState.orders.filter(o => o.status !== 'archived');
+    const paidOrders = activeOrders.filter(o => o.paymentStatus === 'paid' && o.status !== 'cancelled');
+    const netRevenue = paidOrders.reduce((s, o) => s + Math.max(0, o.amountPaid - o.amountRefunded), 0);
+    const customers = new Set(activeOrders.map(o => o.customer.phone)).size;
+
+    metrics = {
+      revenue: { value: netRevenue, previous: 0, change: null },
+      orders: { value: activeOrders.length, previous: 0, change: null },
+      average: { value: paidOrders.length ? netRevenue / paidOrders.length : 0, previous: 0, change: null },
+      customers: { value: customers, previous: 0, change: null },
+    };
+
+    const paymentStatuses: readonly Payment[] = ['paid', 'pending', 'review', 'cancelled'];
+    payments = paymentStatuses.map(status => ({ status, count: activeOrders.filter(o => mapDashPayment(o) === status).length }));
+    const fulStatuses: readonly Fulfillment[] = ['unfulfilled', 'processing', 'personalizing', 'ready', 'shipped', 'delivered', 'cancelled'];
+    fulfillment = fulStatuses.map(status => ({ status, count: paidOrders.filter(o => mapDashFulfillment(o) === status).length }));
+
+    orders = activeOrders.slice(0, 6).map(o => ({
+      reference: o.reference,
+      customer: customerFullName(o.customer),
+      date: o.createdAt.slice(0, 10),
+      items: o.items.reduce((s, i) => s + i.quantity, 0),
+      total: o.total,
+      payment: mapDashPayment(o),
+      fulfillment: mapDashFulfillment(o),
+      detailHref: `/admin/orders/${o.id}`,
+    }));
+  }
+
+  const awaitingProcessingCount = hasLiveOrders
+    ? ordersState.orders.filter(o => o.status === 'open' && o.fulfillmentStatus === 'unfulfilled').length
+    : overview.attention.find(a => a.id === 'processing')?.count ?? 0;
+  const paymentReviewCount = hasLiveOrders
+    ? ordersState.orders.filter(o => o.status === 'open' && (o.paymentStatus === 'under-review' || o.paymentStatus === 'failed')).length
+    : overview.attention.find(a => a.id === 'payment')?.count ?? 0;
+  const printJobsCount = hasLiveOrders
+    ? ordersState.jobs.filter(j => ['pending', 'in-progress', 'quality-check', 'rework-required'].includes(j.status)).length
+    : overview.attention.find(a => a.id === 'personalization')?.count ?? 0;
+
   const attention = overview.attention.map(item => {
-    if (item.id === 'low-stock') {
-      return { ...item, count: inventory.lowStock, href: '/admin/inventory/low-stock' };
-    }
-    if (item.id === 'out-of-stock') {
-      return { ...item, count: inventory.outOfStock, href: '/admin/inventory?tab=out-of-stock' };
-    }
+    if (item.id === 'processing') return { ...item, count: awaitingProcessingCount, href: '/admin/orders?tab=processing' };
+    if (item.id === 'payment') return { ...item, count: paymentReviewCount, href: '/admin/orders?tab=awaiting-payment' };
+    if (item.id === 'personalization') return { ...item, count: printJobsCount, href: '/admin/personalization' };
+    if (item.id === 'low-stock') return { ...item, count: inventory.lowStock, href: '/admin/inventory/low-stock' };
+    if (item.id === 'out-of-stock') return { ...item, count: inventory.outOfStock, href: '/admin/inventory?tab=out-of-stock' };
     return item;
   });
 
-  return { ...overview, products, inventory, attention };
+  return { ...overview, metrics, payments, fulfillment, orders, products, inventory, attention };
 }
