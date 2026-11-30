@@ -17,7 +17,7 @@ export const navigation: readonly NavGroup[] = [
     { label: 'Leagues', icon: Trophy, href: '/admin/leagues' }, { label: 'Brands', icon: Tag, href: '/admin/brands' },
   ] },
   { label: 'Operations', items: [
-    { label: 'Personalization', icon: Paintbrush, href: '/admin/personalization' }, { label: 'Delivery', icon: Truck, href: '/admin/fulfillment' }, { label: 'Payments', icon: CreditCard },
+    { label: 'Personalization', icon: Paintbrush, href: '/admin/personalization' }, { label: 'Delivery', icon: Truck, href: '/admin/delivery' }, { label: 'Payments', icon: CreditCard, href: '/admin/payments' },
   ] },
   { label: 'Marketing', items: [
     { label: 'Discounts', icon: Percent }, { label: 'Storefront content', icon: Layers3 }, { label: 'Media library', icon: Image },

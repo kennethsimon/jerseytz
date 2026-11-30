@@ -8,6 +8,10 @@ import { localInventoryRepository } from './inventory/repository';
 import { customerFullName, type AdminOrder } from './orders/model';
 import { localOrdersRepository } from './orders/repository';
 import { localCustomersRepository } from './customers/repository';
+import { summarizePayments } from './payments/model';
+import { localPaymentsRepository } from './payments/repository';
+import { summarizeDelivery } from './delivery/model';
+import { localDeliveryRepository } from './delivery/repository';
 import { previewPhotoPath } from './preview-photos';
 
 export interface DashboardService {
@@ -47,10 +51,12 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
   }));
 
   const dir = catalogueDirectory(process.cwd());
-  const [catalogue, ordersState, customersState] = await Promise.all([
+  const [catalogue, ordersState, customersState, paymentsState, deliveryState] = await Promise.all([
     localRepository(dir).read(),
     localOrdersRepository(dir).read(),
     localCustomersRepository(dir).read(),
+    localPaymentsRepository(dir).read(),
+    localDeliveryRepository(dir).read(),
   ]);
   const invState = await localInventoryRepository(dir).read(catalogue);
   const sharedInv = summarizeInventory(catalogue, invState);
@@ -112,10 +118,12 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
     : overview.attention.find(a => a.id === 'personalization')?.count ?? 0;
 
   const openTicketsCount = customersState.tickets.filter(t => ['open', 'in-progress', 'awaiting-customer'].includes(t.status)).length;
+  const paySummary = summarizePayments(paymentsState);
+  const delSummary = summarizeDelivery(deliveryState);
   const attention = [
     ...overview.attention.map(item => {
       if (item.id === 'processing') return { ...item, count: awaitingProcessingCount, href: '/admin/orders?tab=processing' };
-      if (item.id === 'payment') return { ...item, count: paymentReviewCount, href: '/admin/orders?tab=awaiting-payment' };
+      if (item.id === 'payment') return { ...item, count: Math.max(paymentReviewCount, paySummary.reviewCount), href: '/admin/payments/reconciliation' };
       if (item.id === 'personalization') return { ...item, count: printJobsCount, href: '/admin/personalization' };
       if (item.id === 'low-stock') return { ...item, count: inventory.lowStock, href: '/admin/inventory/low-stock' };
       if (item.id === 'out-of-stock') return { ...item, count: inventory.outOfStock, href: '/admin/inventory?tab=out-of-stock' };
@@ -128,6 +136,14 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
       severity: 'notice' as const,
       count: openTicketsCount,
       href: '/admin/support',
+    }] : []),
+    ...(delSummary.exceptions > 0 ? [{
+      id: 'delivery-exceptions',
+      title: 'Delivery exceptions',
+      description: 'Shipments with failed or attempted delivery requiring action',
+      severity: 'review' as const,
+      count: delSummary.exceptions,
+      href: '/admin/delivery/shipments',
     }] : []),
   ];
 
