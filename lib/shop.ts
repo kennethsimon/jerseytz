@@ -1,3 +1,4 @@
+import type { PublishedCatalogue } from '../admin/lib/catalogue/public';
 import { brands, categories, jerseyTypes, leagues, products, sizes, type Product } from './catalogue';
 import { cleanSearch } from './search';
 import { editorialRoutes, storefrontConfig } from './storefront-config';
@@ -19,6 +20,9 @@ export type Scope = {
   brand?: Product['brand'];
   club?: string;
   newest?: boolean;
+  collectionIds?: readonly string[];
+  metaTitle?: string;
+  metaDescription?: string;
   discovery: 'main' | 'clubs' | 'national';
 };
 
@@ -44,22 +48,27 @@ const sections: Record<string, Scope> = {
   collections: { title: 'Collections', description: 'Explore jerseys by club, country or era and find the colours you wear.', path: editorialRoutes.collections, discovery: 'main' },
 };
 
-export function resolveScope(segments: string[] = []): Scope | undefined {
+export function resolveScope(segments: string[] = [], live?: PublishedCatalogue): Scope | undefined {
   if (segments.length === 0) return root;
   const [type, slug] = segments;
   if (segments.length === 1) return Object.hasOwn(sections, type) ? sections[type] : undefined;
   if (segments.length !== 2) return undefined;
 
+  if (type === 'collection') {
+    const collection = live?.collections.find(row => row.slug === slug && row.href);
+    if (collection) return { ...root, title: collection.name, description: collection.description, path: `/shop/collection/${slug}`,
+      collectionIds: collection.productIds, metaTitle: collection.title, metaDescription: collection.meta };
+  }
   if (type === 'league') {
-    const league = leagues.find(([id]) => id === slug);
+    const league = (live?.leagues ?? leagues).find(([id]) => id === slug);
     if (league) return { ...clubScope, title: `${league[1]} Jerseys`, description: `Explore club jerseys from the ${league[1]}.`, path: `/shop/league/${slug}`, section: 'Club Jerseys', league: league[0] };
   }
   if (type === 'club') {
-    const product = products.find(item => item.teamSlug === slug && item.club);
+    const product = (live?.products ?? products).find(item => item.teamSlug === slug && item.club);
     if (product?.club) return { ...clubScope, title: `${product.club} Jerseys`, description: `Discover ${product.club} jerseys in the JerseyTZ catalogue.`, path: `/shop/club/${slug}`, section: 'Club Jerseys', club: product.teamSlug };
   }
   if (type === 'brand') {
-    const brand = brands.find(([id]) => id === slug);
+    const brand = (live?.brands.map(row => [row.slug,row.name] as const) ?? brands).find(([id]) => id === slug);
     if (brand) return { ...root, title: `${brand[1]} Jerseys`, description: `Explore football jerseys by ${brand[1]} in the JerseyTZ catalogue.`, path: `/shop/brand/${slug}`, brand: brand[0] };
   }
 }
@@ -79,8 +88,13 @@ function isNewArrival(product: Product, now: number) {
   return date <= now && now - date < windowDays * 86_400_000;
 }
 
-export function scopedProducts(scope: Scope, now = Date.now()) {
-  return products.filter(product =>
+export function scopedProducts(scope: Scope, now = Date.now(), live?: PublishedCatalogue) {
+  const inventory = live?.products ?? products;
+  if (scope.collectionIds) {
+    const byId = new Map(inventory.map(product => [product.id, product]));
+    return scope.collectionIds.flatMap(id => byId.has(id) ? [byId.get(id)!] : []);
+  }
+  return inventory.filter(product =>
     (!scope.category || product.category === scope.category) &&
     (!scope.league || product.league === scope.league) &&
     (!scope.club || product.teamSlug === scope.club) &&
@@ -103,17 +117,18 @@ export function teamOptions(items: Product[]) {
   return [...new Map(items.map(product => [product.teamSlug, product.club ?? product.country]))];
 }
 
-export function filterOptions(scope: Scope): FilterOptions {
+export function filterOptions(scope: Scope, live?: PublishedCatalogue): FilterOptions {
+  const inventory = live?.products ?? products;
   const options: FilterOptions = {
-    category: categories, league: leagues,
-    team: teamOptions(scopedProducts(scope)),
-    size: sizes.filter(size => products.some(product => product.availableSizes.includes(size))).map(size => [size, size]),
-    brand: brands,
-    season: [...new Set(products.map(product => product.season))].sort((a, b) => collator.compare(b, a)).map(season => [season, season]),
-    type: jerseyTypes,
+    category: categories, league: live?.leagues ?? leagues,
+    team: teamOptions(scopedProducts(scope, undefined, live)),
+    size: sizes.filter(size => inventory.some(product => product.availableSizes.includes(size))).map(size => [size, size]),
+    brand: live?.brands.map(brand => [brand.slug, brand.name] as const) ?? brands,
+    season: [...new Set(inventory.map(product => product.season))].sort((a, b) => collator.compare(b, a)).map(season => [season, season]),
+    type: live ? jerseyTypes : jerseyTypes.slice(0,4),
   };
   if (scope.path !== '/search') return options;
-  const items = scopedProducts(scope);
+  const items = scopedProducts(scope, undefined, live);
   for (const key of filterKeys) {
     options[key] = options[key].filter(([value]) => items.some(product => facetValues[key](product).includes(value)));
   }
@@ -127,12 +142,12 @@ export function searchSortOptions(items: readonly Product[]): SortOptions {
   return [['relevance', 'Relevance'], ...sortOptions.filter(([value]) => value !== 'newest' || dated)];
 }
 
-export function discoveryLinks(scope: Scope): Discovery[] {
+export function discoveryLinks(scope: Scope, live?: PublishedCatalogue): Discovery[] {
   if (scope.discovery === 'clubs') {
-    const clubs = scopedProducts(clubScope);
+    const clubs = scopedProducts(clubScope, undefined, live);
     return [
       { label: 'All Clubs', href: clubScope.path, count: clubs.length },
-      ...leagues.map(([id, label]) => ({
+      ...(live?.leagues ?? leagues).map(([id, label]) => ({
         label, href: `/shop/league/${id}`, count: clubs.filter(product => product.league === id).length,
       })),
     ];
@@ -210,14 +225,14 @@ export function visibleFilters(scope: Scope, filters: Filters) {
   });
 }
 
-export function catalogueMatches(ranked: Product[], selected: Selections) {
+export function catalogueMatches(ranked: Product[], selected: Selections, preserveOrder = false) {
   const { filters, sort, min, max } = selected;
   const matching = ranked.filter(product =>
     (min === undefined || product.price >= min) && (max === undefined || product.price <= max),
   );
   const results = matching.filter(product => matchesFilters(product, filters));
   const counts = countFacets(matching, filters);
-  return { results: sortMatches(results, sort), counts };
+  return { results: preserveOrder && sort === 'featured' ? results : sortMatches(results, sort), counts };
 }
 
 function sortMatches(matching: Product[], sort: Selections['sort']) {

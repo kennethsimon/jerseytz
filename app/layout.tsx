@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { defaultLocale } from '../lib/catalogue';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import { availableImages } from '../lib/storefront-images';
+import { readStoreCatalogue } from '../lib/local-catalogue';
 import { siteOrigin } from '../lib/support/metadata';
 import './globals.css';
 import './support.css';
@@ -20,11 +21,12 @@ export const metadata: Metadata = {
   description: 'Explore national team, club and retro football jerseys at JerseyTZ.',
 };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const catalogue = await readStoreCatalogue();
   return (
     <html lang={defaultLocale}>
       <body className={`${inter.variable} ${interTight.variable}`}>
-        <StorefrontShell images={availableImages()}>{children}</StorefrontShell>
+        <StorefrontShell catalogue={catalogue} images={availableImages(catalogue)}>{children}</StorefrontShell>
       </body>
     </html>
   );

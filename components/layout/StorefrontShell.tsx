@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { defaultLocale, locales, products } from '../../lib/catalogue';
+import type { PublishedCatalogue } from '../../admin/lib/catalogue/public';
+import { defaultLocale, locales, products as seedProducts, type Product } from '../../lib/catalogue';
 import { authRoutes } from '../../lib/auth/routes';
 import { AuthFooter, AuthHeader } from '../auth/AuthChrome';
 import { SearchOverlay } from '../search/SearchOverlay';
@@ -17,9 +18,8 @@ import { quantityTotal } from '../../lib/bag';
 import { StorefrontContext } from './StorefrontContext';
 
 const wishlistKey = 'jerseytz-wishlist';
-const productIds = new Set(products.map(product => product.id));
 
-function readWishlist(raw: string | null): string[] {
+function readWishlist(raw: string | null, products: Product[]): string[] {
   try {
     const stored: unknown = JSON.parse(raw ?? '[]');
     if (!Array.isArray(stored)) return [];
@@ -30,11 +30,14 @@ function readWishlist(raw: string | null): string[] {
   }
 }
 
-export function StorefrontShell({ images, children }: { images: string[]; children: React.ReactNode }) {
-  return <BagProvider><StorefrontContent images={images}>{children}</StorefrontContent></BagProvider>;
+export function StorefrontShell({ images, catalogue, children }: { catalogue?: PublishedCatalogue; images: string[]; children: React.ReactNode }) {
+  const products = catalogue?.products ?? seedProducts;
+  return <BagProvider key={catalogue?.revision ?? 0} products={products}>
+    <StorefrontContent images={images} catalogue={catalogue} products={products}>{children}</StorefrontContent>
+  </BagProvider>;
 }
 
-function StorefrontContent({ images, children }: { images: string[]; children: React.ReactNode }) {
+function StorefrontContent({ images, products, catalogue, children }: { catalogue?: PublishedCatalogue; products: Product[]; images: string[]; children: React.ReactNode }) {
   const { items } = useBag();
   const pathname = usePathname();
   const auth = Object.values(authRoutes).some(route => route === pathname) ||
@@ -50,11 +53,12 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
   const latestSaved = useRef<string[] | null>(null);
   const [wishlistLoaded, setWishlistLoaded] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const productIds = useMemo(() => new Set(products.map(product => product.id)), [products]);
   const imageSet = useMemo(() => new Set(images), [images]);
 
   function currentSaved() {
     if (latestSaved.current) return latestSaved.current;
-    try { latestSaved.current = readWishlist(localStorage.getItem(wishlistKey)); }
+    try { latestSaved.current = readWishlist(localStorage.getItem(wishlistKey), products); }
     catch { latestSaved.current = []; }
     return latestSaved.current;
   }
@@ -64,7 +68,7 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
     setWishlistLoaded(true);
     function sync(event: StorageEvent) {
       if (event.storageArea !== localStorage || (event.key !== wishlistKey && event.key !== null)) return;
-      latestSaved.current = readWishlist(event.newValue);
+      latestSaved.current = readWishlist(event.newValue, products);
       setSaved(latestSaved.current);
     }
     window.addEventListener('storage', sync);
@@ -104,7 +108,7 @@ function StorefrontContent({ images, children }: { images: string[]; children: R
   }
 
   return (
-    <StorefrontContext.Provider value={{ images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
+    <StorefrontContext.Provider value={{ catalogue, products, images: imageSet, saved, wishlistReady: wishlistLoaded, saveProduct, toggleSaved }}>
       {auth ? <AuthHeader /> : minimalChrome ? <CheckoutHeader back={checkout ? 'bag' : payment || preview ? 'checkout' : 'shop'} />
         : <Header searchOpen={!!activeSearch} pathname={pathname} count={saved.length} bagCount={quantityTotal(items)} onSearch={openSearch} onLanguage={openLanguage} />}
       <main id="main">{children}</main>

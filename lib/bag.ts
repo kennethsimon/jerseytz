@@ -1,5 +1,5 @@
 import { configuredItem, printSelection, productSelection } from './product-configuration';
-import { currency, products, sizes, type Size } from './catalogue';
+import { currency, products, sizes, type Size, type Product } from './catalogue';
 
 export type Printing = { mode: 'custom' | 'player'; name: string; number: string; fee: number };
 export type BagItem = {
@@ -77,7 +77,7 @@ function isBagItem(value: unknown): value is BagItem {
   const print = item.personalization;
   return [item.productId, item.variantId, item.slug, item.name, item.edition, item.editionId].every(field => typeof field === 'string') &&
     !!item.size && sizes.includes(item.size) && item.currency === currency &&
-    (item.image === undefined || (typeof item.image === 'string' && item.image.startsWith('/images/'))) &&
+    (item.image === undefined || (typeof item.image === 'string' && (item.image.startsWith('/images/') || item.image.startsWith('/catalogue-media/')))) &&
     natural(item.quantity) && item.quantity > 0 && natural(item.unitPrice) &&
     (item.inventory === null || natural(item.inventory)) &&
     (print === undefined || (!!print && ['custom', 'player'].includes(print.mode) &&
@@ -86,25 +86,28 @@ function isBagItem(value: unknown): value is BagItem {
 
 const productsById = new Map(products.map(product => [product.id, product]));
 
-export function bagProduct(item: BagItem) {
-  return productsById.get(item.productId);
+export function bagProduct(item: BagItem, catalogue?: readonly Product[]) {
+  return catalogue ? catalogue.find(product => product.id === item.productId) : productsById.get(item.productId);
 }
 
-export function readBagSnapshot(raw: string | null) {
+export function readBagSnapshot(raw: string | null, catalogue?: readonly Product[]) {
   try {
     const data: unknown = JSON.parse(raw ?? '[]');
     if (!Array.isArray(data)) return { items: [], unavailable: 0 };
     const items: BagItem[] = [];
     let restored = 0;
     for (const stored of data.filter(isBagItem)) {
-      const product = bagProduct(stored);
+      const product = bagProduct(stored, catalogue);
       if (!product) continue;
       const selection = productSelection(product, stored.editionId, stored.size);
       const print = stored.personalization;
       const playerIndex = product.personalization?.players?.findIndex(entry => entry.name === print?.name && entry.number === print.number) ?? -1;
       const { printing } = printSelection(product.personalization, print?.mode ?? 'none', print?.name ?? '', print?.number ?? '', playerIndex >= 0 ? String(playerIndex) : '');
       if (print && !printing) continue;
-      const item = configuredItem(product, stored.editionId, selection, stored.quantity, stored.image, printing);
+      if (selection.variant?.id !== stored.variantId) continue;
+      const image = catalogue && stored.image && !product.images.includes(stored.image)
+        ? product.images[0] : stored.image;
+      const item = configuredItem(product, stored.editionId, selection, stored.quantity, image, printing);
       if (!item) continue;
       restored += 1;
       // Keep existing selections removable or editable if availability changes.

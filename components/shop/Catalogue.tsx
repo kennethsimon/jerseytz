@@ -7,8 +7,9 @@ import { ArrowRight, ChevronDown, ChevronRight, Search, SlidersHorizontal, X } f
 import { formatPrice } from '../../lib/catalogue';
 import { catalogueMatches, filterLabels, filterOptions, readSelections, scopedProducts, searchSortOptions, sortOptions, visibleFilters, type Filter, type Scope } from '../../lib/shop';
 import { cleanSearch, searchLimit, searchProducts } from '../../lib/search';
-import { curatedSearches, selectedProducts } from '../../lib/search-discovery';
+import { curatedSearchesFor, selectedProductsFor } from '../../lib/search-discovery';
 import { rememberSearch } from '../search/recent';
+import { useStorefront } from '../layout/StorefrontContext';
 import { ProductGrid } from '../products/ProductGrid';
 import { Discovery } from './Discovery';
 import { FilterGroups } from './Filters';
@@ -18,14 +19,15 @@ const catalogueSizes = 'auto, (max-width: 610px) 46vw, (max-width: 950px) 31vw, 
 
 export function Catalogue({ scope }: { scope: Scope }) {
   const searchParams = useSearchParams();
+  const { catalogue, products } = useStorefront();
   const searchMode = scope.path === '/search';
-  const options = useMemo(() => filterOptions(scope), [scope]);
-  const items = useMemo(() => scopedProducts(scope), [scope]);
+  const options = useMemo(() => filterOptions(scope, catalogue), [scope, catalogue]);
+  const items = useMemo(() => scopedProducts(scope, undefined, catalogue), [scope, catalogue]);
   const sorts = useMemo(() => searchMode ? searchSortOptions(items) : sortOptions, [items, searchMode]);
   const selected = readSelections(searchParams, options, sorts);
   const { filters, query, sort, min, max, page } = selected;
   const ranked = useMemo(() => searchProducts(items, query), [items, query]);
-  const { results, counts } = catalogueMatches(ranked, selected);
+  const { results, counts } = catalogueMatches(ranked, selected, !!scope.collectionIds);
   const shown = Math.min(page * pageSize, results.length);
   const drawer = useRef<HTMLDialogElement>(null);
   const sidebarId = useId();
@@ -67,7 +69,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = cleanSearch(String(new FormData(event.currentTarget).get('q') ?? ''));
-    if (searchMode) rememberSearch(value);
+    if (searchMode) rememberSearch(value, products);
     change(next => {
       if (value) next.set('q', value);
       else next.delete('q');
@@ -162,7 +164,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
           ) : searchMode ? (
             <SearchEmpty query={query} chips={chips.length} clear={clear}
               edit={() => { searchInput.current?.scrollIntoView({ block: 'center' }); searchInput.current?.focus(); }}
-              suggest={value => { rememberSearch(value); change(next => next.set('q', value)); }} />
+              suggest={value => { rememberSearch(value, products); change(next => next.set('q', value)); }} />
           ) : (
             <div className="shop-empty">
               <h2>{comingSoon ? 'Coming Soon' : 'No Jerseys Found'}</h2>
@@ -195,6 +197,9 @@ export function Catalogue({ scope }: { scope: Scope }) {
 function SearchEmpty({ query, chips, clear, edit, suggest }: {
   query: string; chips: number; clear: () => void; edit: () => void; suggest: (value: string) => void;
 }) {
+  const { products } = useStorefront();
+  const curatedSearches = curatedSearchesFor(products);
+  const selectedProducts = selectedProductsFor(products);
   return <>
     <div className="shop-empty dedicated-search-empty">
       <h2>{chips ? 'No matches with these filters.' : 'No matches found.'}</h2>

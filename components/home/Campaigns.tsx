@@ -6,6 +6,7 @@ import nationalPhoto from '../../public/images/storefront/national.webp';
 import retroPhoto from '../../public/images/storefront/retro.webp';
 import lifestylePhoto from '../../public/images/storefront/lifestyle.webp';
 import campaignPhoto from '../../public/images/storefront/promo.webp';
+import type { PublishedCatalogue } from '../../admin/lib/catalogue/public';
 import { brands, collections, type Collection } from '../../lib/catalogue';
 import {
   brandImage, collectionImage, editorialHeroImage, heroImage, mobileEditorialHeroImage, mobileHeroImage, promoImage,
@@ -47,17 +48,19 @@ export function HeroCampaign({ images }: { images: ReadonlySet<string> }) {
   );
 }
 
-export function CollectionGrid({ images }: { images: ReadonlySet<string> }) {
+export function CollectionGrid({ images, managed }: { images: ReadonlySet<string>; managed?: PublishedCatalogue['collections'] }) {
+  const items = managed?.map(row => ({ ...row, title: row.name })) ?? collections.map(row => ({ ...row, cover: undefined }));
   return (
     <section className="shell section" id="collections" aria-labelledby="collection-heading">
       <div className="section-heading"><h2 id="collection-heading">Popular Collections</h2></div>
       <div className="collection-grid">
-        {collections.map(collection => {
+        {items.map(collection => {
           const preview = collectionImage(collection.id);
-          const src = images.has(preview) ? preview : collectionPhotos[collection.id];
+          const src = collection.cover && !collection.cover.startsWith('/images/storefront/') && images.has(collection.cover) ? collection.cover :
+            images.has(preview) ? preview : collection.cover && images.has(collection.cover) ? collection.cover : collectionPhotos[collection.id as Collection['id']];
           return (
             <article id={collection.id === 'retro' ? 'retro' : undefined} key={collection.id} className="collection has-photo">
-              <Photo src={src} alt="" fill sizes="(max-width: 600px) 92vw, (max-width: 1500px) 47vw, 700px" />
+              {src && <Photo src={src} alt="" fill sizes="(max-width: 600px) 92vw, (max-width: 1500px) 47vw, 700px" />}
               <div className="collection-copy">
                 <h3>{collection.title}</h3>
                 <p>{collection.description}</p>
@@ -73,16 +76,17 @@ export function CollectionGrid({ images }: { images: ReadonlySet<string> }) {
   );
 }
 
-export function BrandShowcase({ images }: { images: ReadonlySet<string> }) {
+export function BrandShowcase({ images, managed }: { images: ReadonlySet<string>; managed?: PublishedCatalogue['brands'] }) {
+  const items = managed?.filter(brand => brand.visible).map(brand => ({ id: brand.slug, label: brand.name, image: brand.image }))
+    ?? brands.map(([id, label]) => ({ id, label, image: brandImage(id) }));
   return (
     <section className="shell section brands" aria-labelledby="brands-heading">
       <h2 id="brands-heading">Shop by Apparel Brand</h2>
       <div className="brand-grid">
-        {brands.map(([id, label]) => {
-          const src = brandImage(id);
+        {items.map(({ id, label, image: src }) => {
           return (
             <Link key={id} href={`/shop/brand/${id}`} aria-label={`Browse ${label}`}>
-              {images.has(src) ? <Image unoptimized src={src} width={88} height={40} alt={label} /> : label}
+              {src && images.has(src) ? <Image unoptimized src={src} width={88} height={40} alt={label} /> : label}
             </Link>
           );
         })}

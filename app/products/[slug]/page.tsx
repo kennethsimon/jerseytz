@@ -1,17 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ProductGrid } from '../../../components/products/ProductGrid';
 import { PurchasePanel } from '../../../components/products/PurchasePanel';
 import { brands, formatPrice, jerseyTypes, products, type Product } from '../../../lib/catalogue';
+import { readStoreCatalogue } from '../../../lib/local-catalogue';
 import { productDescription, productTitle } from '../../../lib/product-details';
 import '../../shop.css';
 import '../../product.css';
 
 type Props = { params: Promise<{ slug: string }> };
-
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return products.map(({ slug }) => ({ slug }));
@@ -19,11 +18,11 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const item = products.find(product => product.slug === slug);
-  return item ? { title: `${productTitle(item)} | JerseyTZ`, description: productDescription(item) } : {};
+  const item = ((await readStoreCatalogue())?.products ?? products).find(product => product.slug === slug);
+  return item ? { title: `${item.seoTitle || productTitle(item)} | JerseyTZ`, description: item.seoDescription || productDescription(item) } : {};
 }
 
-function relatedProducts(product: Product) {
+function relatedProducts(product: Product, inventory: Product[]) {
   function score(item: Product) {
     return (product.relatedIds?.includes(item.id) ? 32 : 0) +
       (product.club && item.club === product.club ? 16 : 0) +
@@ -31,20 +30,28 @@ function relatedProducts(product: Product) {
       (item.brand === product.brand ? 2 : 0);
   }
 
-  return products.filter(item => item.id !== product.id && item.category === product.category)
+  return inventory.filter(item => item.id !== product.id && item.category === product.category)
     .sort((a, b) => score(b) - score(a) || Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
     .slice(0, 4);
 }
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const product = products.find(item => item.slug === slug);
+  const catalogue = await readStoreCatalogue();
+  const inventory = catalogue?.products ?? products;
+  const alias = catalogue?.aliases[slug];
+  if (alias && !inventory.some(item => item.slug === slug)) permanentRedirect('/products/' + alias);
+  const product = inventory.find(item => item.slug === slug);
   if (!product) notFound();
-  const brand = brands.find(([id]) => id === product.brand)?.[1];
+  const brand = product.brandLabel ?? brands.find(([id]) => id === product.brand)?.[1];
   const category = product.category === 'national'
     ? { label: 'National Team Jerseys', href: '/shop/national-teams' }
-    : { label: 'Club Jerseys', href: '/shop/club-jerseys' };
-  const related = relatedProducts(product);
+    : product.category === 'retro'
+      ? { label: 'Retro Jerseys', href: '/retro-jerseys' }
+      : product.category === 'training'
+        ? { label: 'Training Apparel', href: '/collections#training' }
+        : { label: 'Club Jerseys', href: '/shop/club-jerseys' };
+  const related = relatedProducts(product, inventory);
 
   return (
     <div className="shell pdp-page">
@@ -59,6 +66,7 @@ export default async function ProductPage({ params }: Props) {
       <section className="pdp-information" aria-labelledby="pdp-information">
         <div className="pdp-editorial">
           <h2 id="pdp-information">Product information</h2>
+          {product.shortDescription && <p>{product.shortDescription}</p>}
           <p>{productDescription(product)}</p>
         </div>
         <div>
@@ -71,6 +79,8 @@ export default async function ProductPage({ params }: Props) {
               <div><dt>Jersey type</dt><dd>{jerseyTypes.find(([key]) => key === product.jerseyType)?.[1]}</dd></div>
               {product.editions?.length ? <div><dt>Editions</dt><dd>{product.editions.map(edition => edition.label).join(', ')}</dd></div>
                 : /^stadium\b/i.test(product.variant) && <div><dt>Edition</dt><dd>Stadium</dd></div>}
+              {product.editionLabel && <div><dt>Jersey edition</dt><dd>{product.editionLabel}</dd></div>}
+              {product.fit && <div><dt>Fit</dt><dd>{product.fit}</dd></div>}
               {product.code && <div><dt>Product code</dt><dd>{product.code}</dd></div>}
             </dl>
           </details>

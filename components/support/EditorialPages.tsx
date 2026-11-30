@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import type { PublishedCatalogue } from '../../admin/lib/catalogue/public';
 import { products } from '../../lib/catalogue';
 import { collections, editorialPhotos, story } from '../../lib/support/editorial';
 import { storefrontConfig } from '../../lib/storefront-config';
@@ -41,21 +42,29 @@ export function StoryPage() {
   </div>;
 }
 
-export function CollectionsPage({ newArrivals }: { newArrivals: boolean }) {
+export function CollectionsPage({ newArrivals, catalogue }: { newArrivals: boolean; catalogue?: PublishedCatalogue }) {
   return <div className="shell support-page support-editorial">
     <Breadcrumb title="Collections" />
     <Intro kicker="Explore JerseyTZ" title="Jersey collections"><p>Find the shirt that carries your colours. Start with your club, your country or the era you keep coming back to.</p></Intro>
     <div className="support-collections">
       {collections.map(({ id, title, description, photo, href, category, status }) => {
-        const available = category ? products.some(product => product.category === category) : newArrivals;
+        const managed = catalogue?.collections.find(row => row.id === (id === 'training' ? 'lifestyle' : id));
+        if (catalogue && category && !managed) return null;
+        const available = managed ? !!managed.href : category ? products.some(product => product.category === category) : newArrivals;
+        const name = managed?.name ?? title;
         return <section className={`support-collection support-collection-${id}`} id={id} key={id}>
           {photo && <EditorialPhoto photo={photo} preload={id === 'clubs'} />}
           <div className="support-collection-copy">
-            <h2>{title}</h2><p>{description}</p>
-            {available ? <Action href={href} label={`Explore ${title.toLowerCase()}`} /> : <p className="support-collection-status">{status}</p>}
+            <h2>{name}</h2><p>{managed?.description ?? description}</p>
+            {available ? <Action href={managed?.href ?? href} label={`Explore ${name.toLowerCase()}`} /> : <p className="support-collection-status">{status}</p>}
           </div>
         </section>;
       })}
+      {catalogue?.collections.filter(row => !['clubs','national','retro','lifestyle'].includes(row.id)).map(row =>
+        <section className="support-collection" key={row.id}>
+          <div className="support-collection-copy"><h2>{row.name}</h2><p>{row.description}</p>
+            {row.href && <Action href={row.href} label={`Explore ${row.name}`} />}</div>
+        </section>)}
     </div>
   </div>;
 }

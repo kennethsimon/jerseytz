@@ -5,9 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowDownLeft, ArrowRight, Search, X } from 'lucide-react';
-import { products } from '../../lib/catalogue';
 import { cleanSearch, searchHref, searchLimit, searchProducts } from '../../lib/search';
-import { searchDiscovery, selectedProducts, type SearchLink } from '../../lib/search-discovery';
+import { searchDiscovery, selectedProductsFor, type SearchLink } from '../../lib/search-discovery';
 import { teamArtwork } from '../../lib/team-artwork';
 import { useStorefront } from '../layout/StorefrontContext';
 import { ProductGrid } from '../products/ProductGrid';
@@ -16,16 +15,17 @@ import { clearRecentSearches, readRecentSearches, rememberSearch } from './recen
 function LinkGroup({ title, entries, close, record = false, clear }: {
   title: string; entries: readonly SearchLink[]; close: () => void; record?: boolean; clear?: () => void;
 }) {
-  const { images } = useStorefront();
+  const { images, catalogue, products } = useStorefront();
   if (!entries.length) return null;
 
   return <section className="jersey-search-group">
     <header><h2>{title}</h2>{clear && <button className="jersey-search-text" type="button" onClick={clear}>Clear recent searches</button>}</header>
     <ul>{entries.map(entry => {
       const art = entry.club || entry.flag;
-      const image = art ? teamArtwork(art, !!entry.club, images) : undefined;
+      const image = art ? catalogue?.teams.find(team => team.slug === art && team.image && images.has(team.image))?.image
+        ?? teamArtwork(art, !!entry.club, images) : undefined;
       return <li key={entry.id}><Link href={entry.href} data-search-suggestion="" onNavigate={() => {
-        if (record) rememberSearch(entry.label);
+        if (record) rememberSearch(entry.label, products);
         close();
       }}>
         {image && <Image src={image} alt="" width={23} height={19} unoptimized />}
@@ -38,20 +38,22 @@ function LinkGroup({ title, entries, close, record = false, clear }: {
 export function SearchOverlay({ trigger, initialQuery, onClose }: {
   trigger: HTMLButtonElement; initialQuery: string; onClose: () => void;
 }) {
+  const { catalogue, products } = useStorefront();
+  const selectedProducts = selectedProductsFor(products);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [draft, setDraft] = useState(initialQuery);
   const [recent, setRecent] = useState<string[]>([]);
   const query = cleanSearch(draft);
-  const results = useMemo(() => query ? searchProducts(products, query) : [], [query]);
-  const discovery = useMemo(() => searchDiscovery(results, query), [results, query]);
+  const results = useMemo(() => query ? searchProducts(products, query) : [], [query, products]);
+  const discovery = useMemo(() => searchDiscovery(results, query, catalogue), [results, query, catalogue]);
   const displayed = query ? results.slice(0, 4) : selectedProducts;
 
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
-    setRecent(readRecentSearches());
+    setRecent(readRecentSearches(products));
     const root = document.documentElement;
     const scrollbarWidth = window.innerWidth - root.clientWidth;
     root.style.setProperty('--jersey-search-gutter', `${scrollbarWidth}px`);
@@ -97,7 +99,7 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
           <form role="search" action="/search" onSubmit={event => {
             event.preventDefault();
             if (!query) return;
-            rememberSearch(query);
+            rememberSearch(query, products);
             close();
             router.push(searchHref(query));
           }}>
@@ -129,15 +131,15 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
             <div><h2>{query ? (results.length ? 'Matching jerseys' : 'No matches found.') : 'Discover jerseys'}</h2>
               {query && results.length > 0 && <p>{results.length} {results.length === 1 ? 'result' : 'results'}</p>}
             </div>
-            {!!results.length && <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query); close(); }}>
+            {!!results.length && <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query, products); close(); }}>
               View all results <ArrowRight size={15} aria-hidden="true" />
             </Link>}
           </header>
           {displayed.length > 0
-            ? <ProductGrid products={displayed} sizes="(max-width: 700px) 46vw, (max-width: 1100px) 32vw, 234px" onProductLink={() => { if (query) rememberSearch(query); close(); }} />
+            ? <ProductGrid products={displayed} sizes="(max-width: 700px) 46vw, (max-width: 1100px) 32vw, 234px" onProductLink={() => { if (query) rememberSearch(query, products); close(); }} />
             : <div className="jersey-search-empty">
               <p>No jerseys match “{query}”. Try another team, brand or jersey name.</p>
-              <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query); close(); }}>
+              <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query, products); close(); }}>
                 See search results <ArrowDownLeft size={15} aria-hidden="true" />
               </Link>
             </div>}

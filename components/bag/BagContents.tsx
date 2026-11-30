@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { formatPrice, products, type Product } from '../../lib/catalogue';
+import { formatPrice, type Product } from '../../lib/catalogue';
 import { bagItemKey, bagProduct, lineTotal, orderTotals, variantCapacity, type BagItem } from '../../lib/bag';
 import { useStorefront } from '../layout/StorefrontContext';
 import { ProductGrid } from '../products/ProductGrid';
@@ -15,7 +15,7 @@ type Notice = { message: string; undo?: BagItem };
 
 export function BagContents() {
   const { items, ready, add, remove, setQuantity } = useBag();
-  const { saveProduct } = useStorefront();
+  const { saveProduct, products } = useStorefront();
   const [editing, setEditing] = useState<{ line: BagItem; product: Product; trigger: HTMLElement }>();
   const [notice, setNotice] = useState<Notice>();
   const [announcement, setAnnouncement] = useState('');
@@ -60,7 +60,7 @@ export function BagContents() {
         <ul className="shopping-items">
           {items.map(item => {
             const key = bagItemKey(item);
-            const product = bagProduct(item);
+            const product = bagProduct(item, products);
             const description = `${item.name}, size ${item.size}${item.personalization ? `, ${item.personalization.name} ${item.personalization.number}` : ''}`;
             return <li className="shopping-item" key={key}>
               <BagPhoto item={item} />

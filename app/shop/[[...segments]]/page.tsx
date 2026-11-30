@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Catalogue } from '../../../components/shop/Catalogue';
+import { readStoreCatalogue } from '../../../lib/local-catalogue';
 import { resolveScope } from '../../../lib/shop';
 import { editorialRoutes } from '../../../lib/storefront-config';
 import '../../shop.css';
@@ -9,12 +10,12 @@ import '../../shop.css';
 type Props = { params: Promise<{ segments?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const scope = resolveScope((await params).segments);
-  return scope ? { title: `${scope.title} | JerseyTZ`, description: scope.description, alternates: { canonical: scope.path } } : {};
+  const scope = resolveScope((await params).segments, await readStoreCatalogue());
+  return scope ? { title: `${scope.metaTitle || scope.title} | JerseyTZ`, description: scope.metaDescription || scope.description, alternates: { canonical: scope.path } } : {};
 }
 
 export default async function ShopPage({ params, searchParams }: Props) {
-  const scope = resolveScope((await params).segments);
+  const scope = resolveScope((await params).segments, await readStoreCatalogue());
   if (!scope) notFound();
   if (Object.values(editorialRoutes).some(path => path === scope.path)) {
     const query = new URLSearchParams();

@@ -1,8 +1,12 @@
 'use client';
 
+import type { PublishedCatalogue } from '../../admin/lib/catalogue/public';
+import type { Product } from '../../lib/catalogue';
 import { createContext, useContext } from 'react';
 
 export const StorefrontContext = createContext<{
+  catalogue?: PublishedCatalogue;
+  products: Product[];
   images: ReadonlySet<string>;
   saved: readonly string[];
   wishlistReady: boolean;

@@ -1,17 +1,15 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { LayoutGrid } from 'lucide-react';
-import { products } from '../../lib/catalogue';
 import { teamArtwork } from '../../lib/team-artwork';
 import { discoveryLinks, teamOptions, type Filters, type Scope } from '../../lib/shop';
 import { useStorefront } from '../layout/StorefrontContext';
 
-const clubs = products.filter(product => product.category === 'club');
-const nations = products.filter(product => product.category === 'national');
-
 export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }) {
-  const { images } = useStorefront();
-  const categories = discoveryLinks(scope);
+  const { images, products, catalogue } = useStorefront();
+  const clubs = products.filter(product => product.category === 'club');
+  const nations = products.filter(product => product.category === 'national');
+  const categories = discoveryLinks(scope, catalogue);
   const nationsPage = scope.discovery === 'national';
   const clubsPage = scope.discovery === 'clubs';
   const selectedLeagues = scope.league ? [scope.league] : filters.league;
@@ -22,7 +20,7 @@ export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }
 
   const teams = clubsPage || nationsPage ? teamOptions(nationsPage ? nations : clubs).map(([slug, label]) => ({
     label,
-    art: teamArtwork(slug, !nationsPage, images),
+    art: catalogue?.teams.find(team => team.slug === slug && team.image && images.has(team.image))?.image ?? teamArtwork(slug, !nationsPage, images),
     href: nationsPage ? `/shop/national-teams?team=${slug}` : `/shop/club/${slug}`,
     selected: selectedTeams.includes(slug),
   })) : [];

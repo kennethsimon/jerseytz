@@ -119,10 +119,11 @@ export function ConfigurationDrawer({ product, line, trigger, onClose }: {
                 {config.players?.map((entry, index) => <option key={`${entry.name}-${entry.number}`} value={index}>{entry.name} · {entry.number}</option>)}
               </select>
             </label> : <div className="shopping-config-inputs">
-              <label>Name<input value={name} maxLength={config.maxNameLength} autoComplete="off" onChange={event => setName(event.target.value)} /></label>
-              <label>Number<input value={number} inputMode="numeric" maxLength={String(config.maxNumber).length} autoComplete="off" onChange={event => setNumber(event.target.value)} /></label>
+              {config.allowName !== false && <label>Name<input value={name} maxLength={config.maxNameLength} autoComplete="off" onChange={event => setName(event.target.value)} /></label>}
+              {config.allowNumber !== false && <label>Number<input value={number} inputMode="numeric" maxLength={String(config.maxNumber).length} autoComplete="off" onChange={event => setNumber(event.target.value)} /></label>}
             </div>}
-            <p>{mode === 'custom' && `Up to ${config.maxNameLength} characters. Number ${config.minNumber}–${config.maxNumber}. `}+{formatPrice(config.fee)} per jersey.</p>
+            <p>{mode === 'custom' && [config.allowName !== false ? `Up to ${config.maxNameLength} characters.` : '', config.allowNumber !== false ? `Number ${config.minNumber}–${config.maxNumber}.` : ''].filter(Boolean).join(' ') + ' '}+{formatPrice(config.fee)} per jersey.</p>
+            {config.instructions && <p>{config.instructions}</p>}
           </div>}
         </>}
         <div className="shopping-config-quantity">

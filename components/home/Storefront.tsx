@@ -1,15 +1,13 @@
 'use client';
 
-import { products } from '../../lib/catalogue';
 import { useStorefront } from '../layout/StorefrontContext';
 import { ProductSection } from '../products/ProductGrid';
 import { BrandShowcase, CollectionGrid, HeroCampaign, PromotionalBanner } from './Campaigns';
 
-const nationalProducts = products.filter(product => product.category === 'national');
-const clubProducts = products.filter(product => product.category === 'club');
-
 export function Storefront() {
-  const { images } = useStorefront();
+  const { images, products, catalogue } = useStorefront();
+  const nationalProducts = products.filter(product => product.category === 'national').slice(0,4);
+  const clubProducts = products.filter(product => product.category === 'club').slice(0,4);
 
   return (
     <>
@@ -17,8 +15,8 @@ export function Storefront() {
       <p className="shell catalogue-note">Storefront preview · Sample prices in TZS</p>
       <ProductSection id="national" title="National Team Collection" href="/shop/national-teams" linkText="National team jerseys" products={nationalProducts} />
       <ProductSection id="clubs" title="Most Popular Jerseys" href="/shop/club-jerseys" linkText="Club jerseys" products={clubProducts} />
-      <CollectionGrid images={images} />
-      <BrandShowcase images={images} />
+      <CollectionGrid images={images} managed={catalogue?.collections} />
+      <BrandShowcase images={images} managed={catalogue?.brands} />
       <PromotionalBanner images={images} />
     </>
   );

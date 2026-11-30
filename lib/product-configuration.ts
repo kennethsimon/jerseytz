@@ -21,12 +21,14 @@ export function selectionPhotos(product: Product, edition: ReturnType<typeof pro
 }
 
 export function printSelection(config: PersonalizationConfig | undefined, mode: PrintMode, name: string, number: string, player: string) {
+  const allowName = config?.allowName !== false;
+  const allowNumber = config?.allowNumber !== false;
   const preset = player ? config?.players?.[Number(player)] : undefined;
-  const printName = (mode === 'player' ? preset?.name : name.trim().replace(/\s+/g, ' ')) ?? '';
-  const printNumber = (mode === 'player' ? preset?.number : number.trim()) ?? '';
-  const printing = mode !== 'none' && config && /^[\p{L}\p{M}][\p{L}\p{M} .’'-]*$/u.test(printName) &&
-    printName.length <= config.maxNameLength && /^\d+$/.test(printNumber) &&
-    Number(printNumber) >= config.minNumber && Number(printNumber) <= config.maxNumber
+  const printName = mode === 'player' ? (preset?.name ?? '') : allowName ? name.trim().replace(/\s+/g, ' ') : '';
+  const printNumber = mode === 'player' ? (preset?.number ?? '') : allowNumber ? number.trim() : '';
+  const nameOk = !allowName || (!!config && /^[\p{L}\p{M}][\p{L}\p{M} .’'-]*$/u.test(printName) && printName.length <= config.maxNameLength);
+  const numberOk = !allowNumber || (!!config && /^\d+$/.test(printNumber) && Number(printNumber) >= config.minNumber && Number(printNumber) <= config.maxNumber);
+  const printing = mode !== 'none' && config && (mode === 'player' ? !!preset : (allowName || allowNumber) && nameOk && numberOk)
     ? { mode, name: printName, number: printNumber, fee: config.fee } : undefined;
   return { printing, printName, printNumber };
 }

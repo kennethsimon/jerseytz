@@ -39,7 +39,9 @@ export function PurchasePanel({ product }: { product: Product }) {
   const title = productTitle(product);
   const config = product.personalization;
   const total = configuredTotal(price, mode === 'none' ? 0 : config?.fee ?? 0, quantity);
-  const brand = brands.find(([key]) => key === product.brand);
+  const brandLabel = product.brandLabel ?? brands.find(([key]) => key === product.brand)?.[1];
+  const allowName = config?.allowName !== false;
+  const allowNumber = config?.allowNumber !== false;
   const photos = selectionPhotos(product, edition, images);
   const back = photos.find(photo => photo.view === 'Back');
   const { printing, printName, printNumber } = printSelection(config, mode, name, number, player);
@@ -96,7 +98,7 @@ export function PurchasePanel({ product }: { product: Product }) {
         <ProductGallery key={editionId} name={product.name} photos={photos} />
         <div className="pdp-buy">
           <div className="pdp-heading">
-            {brand && <p className="pdp-kicker"><Link href={`/shop/brand/${brand[0]}`}>{brand[1]}</Link></p>}
+            {brandLabel && product.brand && <p className="pdp-kicker"><Link href={`/shop/brand/${product.brand}`}>{brandLabel}</Link></p>}
             <h1>{title}</h1>
             {edition ? <p className="pdp-variant">{edition.label}</p>
               : /^stadium\b/i.test(product.variant) && <p className="pdp-variant">Stadium edition</p>}
@@ -151,17 +153,20 @@ export function PurchasePanel({ product }: { product: Product }) {
                 {config.players?.map((entry, index) => <option key={`${entry.name}-${entry.number}`} value={index}>{entry.name} · {entry.number}</option>)}
               </select></label>}
               {mode === 'custom' && <div className="pdp-print-inputs">
-                <label>Name<input type="text" value={name} maxLength={config.maxNameLength} autoComplete="off" placeholder="e.g. SIMON"
-                  aria-describedby={`${fieldId}-print-help`} onChange={event => setName(event.target.value)} /></label>
-                <label>Number<input type="text" value={number} inputMode="numeric" maxLength={String(config.maxNumber).length} autoComplete="off" placeholder="10"
-                  aria-describedby={`${fieldId}-print-help`} onChange={event => setNumber(event.target.value)} /></label>
+                {allowName && <label>Name<input type="text" value={name} maxLength={config.maxNameLength} autoComplete="off" placeholder="e.g. SIMON"
+                  aria-describedby={`${fieldId}-print-help`} onChange={event => setName(event.target.value)} /></label>}
+                {allowNumber && <label>Number<input type="text" value={number} inputMode="numeric" maxLength={String(config.maxNumber).length} autoComplete="off" placeholder="10"
+                  aria-describedby={`${fieldId}-print-help`} onChange={event => setNumber(event.target.value)} /></label>}
               </div>}
-              {mode === 'custom' && <p className="pdp-muted" id={`${fieldId}-print-help`}>Up to {config.maxNameLength} characters. Number {config.minNumber}–{config.maxNumber}.</p>}
+              {mode === 'custom' && <p className="pdp-muted" id={`${fieldId}-print-help`}>
+                {[allowName ? `Up to ${config.maxNameLength} characters.` : '', allowNumber ? `Number ${config.minNumber}–${config.maxNumber}.` : ''].filter(Boolean).join(' ')}
+              </p>}
+              {config.instructions && <p className="pdp-muted">{config.instructions}</p>}
               {mode !== 'none' && printValid && (back ? <div className="pdp-print-preview">
-                <div><ProductGallery name={product.name} photos={[back]} /><span aria-hidden="true">{printName}<br />{printNumber}</span></div>
+                <div><ProductGallery name={product.name} photos={[back]} /><span aria-hidden="true">{printName}{printName && printNumber ? <br /> : null}{printNumber}</span></div>
                 <p className="pdp-muted">Illustrative placement</p>
-              </div> : <p className="pdp-print-summary">Print summary <strong>{printName} · No. {printNumber}</strong></p>)}
-              {error === 'printing' && !printValid && <p className="pdp-error" role="alert">{mode === 'player' ? 'Select a player for printing.' : 'Enter a valid name and jersey number.'}</p>}
+              </div> : <p className="pdp-print-summary">Print summary <strong>{[printName, printNumber ? `No. ${printNumber}` : ''].filter(Boolean).join(' · ')}</strong></p>)}
+              {error === 'printing' && !printValid && <p className="pdp-error" role="alert">{mode === 'player' ? 'Select a player for printing.' : `Enter a valid ${[allowName ? 'name' : '', allowNumber ? 'jersey number' : ''].filter(Boolean).join(' and ')}.`}</p>}
               <p className="pdp-muted">Sample printing fee per jersey. Printing is part of the bag preview.</p>
             </div>
           </details>}

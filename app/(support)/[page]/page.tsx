@@ -9,6 +9,7 @@ import { Information } from '../../../components/support/SupportPage';
 import { storefrontConfig, supportHref } from '../../../lib/storefront-config';
 import { informationPages } from '../../../lib/support/content';
 import { isSupportPage, supportMetadata, supportPages } from '../../../lib/support/metadata';
+import { readStoreCatalogue } from '../../../lib/local-catalogue';
 import { resolveScope, scopedProducts } from '../../../lib/shop';
 import '../../shop.css';
 
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props) {
   const { page } = await params;
   if (!isSupportPage(page)) notFound();
   const scope = page === 'new-arrivals' || page === 'retro-jerseys' ? resolveScope([page]) : undefined;
-  return supportMetadata(page, scope ? !scopedProducts(scope).length : undefined);
+  return supportMetadata(page, scope ? !scopedProducts(scope, undefined, await readStoreCatalogue()).length : undefined);
 }
 
 export default async function SupportPage({ params }: Props) {
@@ -39,12 +40,13 @@ export default async function SupportPage({ params }: Props) {
     case 'size-guide': return <SizeGuide />;
     case 'collections': {
       const scope = resolveScope(['new-arrivals']);
-      return <CollectionsPage newArrivals={!!scope && scopedProducts(scope).length > 0} />;
+      const live = await readStoreCatalogue();
+      return <CollectionsPage catalogue={live} newArrivals={!!scope && scopedProducts(scope, undefined, live).length > 0} />;
     }
     case 'new-arrivals':
     case 'retro-jerseys': {
       const scope = resolveScope([page]);
-      if (scope && scopedProducts(scope).length) {
+      if (scope && scopedProducts(scope, undefined, await readStoreCatalogue()).length) {
         return <Suspense fallback={<div className="shell support-loading" role="status">Loading jerseys…</div>}><Catalogue scope={scope} /></Suspense>;
       }
       return page === 'new-arrivals' ? <NewArrivalsPage /> : <RetroPage />;

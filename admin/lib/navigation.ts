@@ -9,12 +9,12 @@ type NavGroup = { label: string; items: readonly NavItem[] };
 export const navigation: readonly NavGroup[] = [
   { label: 'Workspace', items: [
     { label: 'Overview', icon: LayoutDashboard, href: '/admin' },
-    { label: 'Orders', icon: ShoppingBag }, { label: 'Products', icon: Shirt },
+    { label: 'Orders', icon: ShoppingBag }, { label: 'Products', icon: Shirt, href: '/admin/products' },
     { label: 'Inventory', icon: Boxes }, { label: 'Customers', icon: Users },
   ] },
   { label: 'Catalogue', items: [
-    { label: 'Collections', icon: Layers3 }, { label: 'Clubs & teams', icon: Volleyball },
-    { label: 'Leagues', icon: Trophy }, { label: 'Brands', icon: Tag },
+    { label: 'Collections', icon: Layers3, href: '/admin/collections' }, { label: 'Clubs & teams', icon: Volleyball, href: '/admin/teams' },
+    { label: 'Leagues', icon: Trophy, href: '/admin/leagues' }, { label: 'Brands', icon: Tag, href: '/admin/brands' },
   ] },
   { label: 'Operations', items: [
     { label: 'Personalization', icon: Paintbrush }, { label: 'Delivery', icon: Truck }, { label: 'Payments', icon: CreditCard },

@@ -36,8 +36,8 @@ export function QuantityControl({ label, value, maximum, onChange }: {
 }
 
 export function BagPhoto({ item, onNavigate }: { item: BagItem; onNavigate?: () => void }) {
-  const { images } = useStorefront();
-  const src = item.image && images.has(item.image) ? item.image : bagProduct(item)?.images.find(path => images.has(path));
+  const { images, products } = useStorefront();
+  const src = item.image && images.has(item.image) ? item.image : bagProduct(item, products)?.images.find(path => images.has(path));
   return <Link href={`/products/${item.slug}`} className="shopping-photo" aria-label={`View ${item.name}`} onNavigate={onNavigate}>
     <Photo src={src} alt="" fill sizes="(max-width: 600px) 96px, 160px" fallback="Photo unavailable" />
   </Link>;

@@ -13,7 +13,7 @@ export function ProductGallery({ name, photos }: { name: string; photos: readonl
   const viewer = useRef<HTMLDialogElement>(null);
   const photo = photos[active];
   const multiple = photos.length > 1;
-  const description = (image: ProductPhoto) => `${name} jersey · ${image.view.toLowerCase()} view`;
+  const description = (image: ProductPhoto) => image.alt || `${name} jersey · ${image.view.toLowerCase()} view`;
 
   function select(index: number) {
     const next = Math.max(0, Math.min(photos.length - 1, index));

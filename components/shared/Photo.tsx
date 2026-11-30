@@ -15,5 +15,5 @@ export function Photo({ src, fallback, alt, ...props }: PhotoProps) {
     return fallback ? <span className="photo-status">{fallback}</span> : null;
   }
 
-  return <Image {...props} src={src} alt={alt} onError={() => setFailed(true)} />;
+  return <Image {...props} unoptimized={props.unoptimized || typeof src === 'string' && src.startsWith('/catalogue-media/')} src={src} alt={alt} onError={() => setFailed(true)} />;
 }

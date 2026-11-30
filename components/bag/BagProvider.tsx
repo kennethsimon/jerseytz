@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import type { Product } from '../../lib/catalogue';
 import { bagItemKey, readBagSnapshot, updateBag, type BagItem } from '../../lib/bag';
 
 const key = 'jerseytz-bag-v1';
@@ -23,34 +24,37 @@ export function useBag() {
   return bag;
 }
 
-export function BagProvider({ children }: { children: React.ReactNode }) {
+export function BagProvider({ children, products }: { children: React.ReactNode; products?: readonly Product[] }) {
   const [items, setItems] = useState<BagItem[]>([]);
   const [unavailable, setUnavailable] = useState(0);
   const [ready, setReady] = useState(false);
   const [confirmation, setConfirmation] = useState<{ trigger: HTMLElement; item: BagItem } | null>(null);
   const latest = useRef<ReturnType<typeof readBagSnapshot> | null>(null);
 
+  function load() {
+    try { latest.current = readBagSnapshot(localStorage.getItem(key), products); }
+    catch { latest.current = { items: [], unavailable: 0 }; }
+    return latest.current;
+  }
+
   function current() {
-    if (!latest.current) {
-      try { latest.current = readBagSnapshot(localStorage.getItem(key)); }
-      catch { latest.current = { items: [], unavailable: 0 }; }
-    }
-    return latest.current.items;
+    return (latest.current ?? load()).items;
   }
 
   useEffect(() => {
-    setItems(current());
-    setUnavailable(latest.current?.unavailable ?? 0);
+    const snapshot = load();
+    setItems(snapshot.items);
+    setUnavailable(snapshot.unavailable);
     setReady(true);
     function sync(event: StorageEvent) {
       if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
-      latest.current = readBagSnapshot(event.newValue);
+      latest.current = readBagSnapshot(event.newValue, products);
       setItems(latest.current.items);
       setUnavailable(latest.current.unavailable);
     }
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
-  }, []);
+  }, [products]);
 
   function commit(next: BagItem[]) {
     latest.current = { items: next, unavailable: 0 };

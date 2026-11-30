@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { products, type Product } from '../../lib/catalogue';
+import { type Product } from '../../lib/catalogue';
 import { useStorefront } from '../layout/StorefrontContext';
 import { ProductGrid } from '../products/ProductGrid';
 import { ConfigurationDrawer } from './ConfigurationDrawer';
 import { ShoppingEmpty } from './ShoppingUI';
 
 export function WishlistContents() {
-  const { saved, wishlistReady, toggleSaved } = useStorefront();
+  const { products, saved, wishlistReady, toggleSaved } = useStorefront();
   const [configuring, setConfiguring] = useState<{ product: Product; trigger: HTMLElement }>();
   const jerseys = products.filter(product => saved.includes(product.id));
 

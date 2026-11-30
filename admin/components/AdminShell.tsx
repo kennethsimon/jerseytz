@@ -31,7 +31,7 @@ function Navigation({ path, collapsed = false, close }: { path: string; collapse
           setClosedGroups(previous => visible ? [...previous, label] : previous.filter(group => group !== label));
         }}>{label}<ChevronDown size={13} aria-hidden="true" /></button>}
         {visible && <ul>{items.map(({ href, label, icon: Icon }) => <li key={label}>
-          {href ? <Link href={href} className="admin-nav-link" aria-current={path === href ? 'page' : undefined} aria-label={label} title={collapsed ? label : undefined} onNavigate={close}>
+          {href ? <Link href={href} className="admin-nav-link" aria-current={(href === '/admin' ? path === href : path === href || path.startsWith(href + '/')) ? 'page' : undefined} aria-label={label} title={collapsed ? label : undefined} onNavigate={close}>
             <Icon aria-hidden="true" /><span>{label}</span>
           </Link> : <span className="admin-nav-link" aria-disabled="true" title={`${label} · Planned module`}>
             <Icon aria-hidden="true" /><span>{label}<span className="admin-sr-only">, planned module</span></span>
@@ -51,6 +51,10 @@ function Wordmark() {
 
 export function AdminShell({ staff, storefrontUrl, children }: { staff: PreviewAccess; storefrontUrl: string; children: ReactNode }) {
   const path = usePathname();
+  const activeGroup = navigation.find(group => group.items.some(item => item.href &&
+    (item.href === '/admin' ? path === item.href : path === item.href || path.startsWith(item.href + '/'))));
+  const activePage = activeGroup?.items.find(item => item.href &&
+    (item.href === '/admin' ? path === item.href : path === item.href || path.startsWith(item.href + '/')));
   const stored = useSyncExternalStore(subscribe, readPreference, () => false);
   const [override, setOverride] = useState<boolean>();
   const collapsed = override ?? stored;
@@ -95,7 +99,7 @@ export function AdminShell({ staff, storefrontUrl, children }: { staff: PreviewA
       <header className="admin-top">
         <div className="admin-top-start">
           <button type="button" className="admin-icon admin-mobile-toggle" aria-label="Open navigation" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Menu size={20} /></button>
-          <nav aria-label="Breadcrumb" className="admin-breadcrumb"><span>Workspace</span><ChevronRight size={13} aria-hidden="true" /><strong aria-current="page">Overview</strong></nav>
+          <nav aria-label="Breadcrumb" className="admin-breadcrumb"><span>{activeGroup?.label ?? 'Workspace'}</span><ChevronRight size={13} aria-hidden="true" /><strong aria-current="page">{activePage?.label ?? 'Overview'}</strong></nav>
         </div>
         <div className="admin-top-actions">
           <button type="button" className="admin-top-search" aria-label="Search admin" aria-haspopup="dialog" onClick={() => search.current?.showModal()}><Search size={16} /><span>Search admin</span><kbd>⌘ K</kbd></button>

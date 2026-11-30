@@ -65,7 +65,7 @@ function indexFor(product: Product): SearchIndex {
   const aliasPhrases = [...new Set(identity.flatMap(key => Object.hasOwn(teamAliases, key) ? teamAliases[key] : []))].map(normalizeSearch);
   const attributes = [
     product.country, product.season, product.variant, product.jerseyType,
-    labels.league.get(product.league ?? ''), labels.brand.get(product.brand),
+    product.leagueLabel ?? labels.league.get(product.league ?? ''), product.brandLabel ?? labels.brand.get(product.brand),
     labels.category.get(product.category), labels.type.get(product.jerseyType),
     ...product.editions?.map(edition => edition.label) ?? [],
     product.category === 'national' ? 'national team' : undefined,
