@@ -21,8 +21,25 @@ function readPreference() {
   try { return localStorage.getItem(preferenceKey) === 'true'; } catch { return false; }
 }
 
+function findActiveNavHref(path: string): string | undefined {
+  let best: string | undefined;
+  for (const group of navigation) {
+    for (const item of group.items) {
+      if (!item.href) continue;
+      const matches = item.href === '/admin'
+        ? path === '/admin'
+        : path === item.href || path.startsWith(item.href + '/');
+      if (matches && (!best || item.href.length > best.length)) {
+        best = item.href;
+      }
+    }
+  }
+  return best;
+}
+
 function Navigation({ path, collapsed = false, close }: { path: string; collapsed?: boolean; close?: () => void }) {
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const activeHref = findActiveNavHref(path);
   return <nav className="admin-navigation" aria-label="Administration">
     {navigation.map(({ label, items }) => {
       const visible = collapsed || !closedGroups.includes(label);
@@ -31,7 +48,7 @@ function Navigation({ path, collapsed = false, close }: { path: string; collapse
           setClosedGroups(previous => visible ? [...previous, label] : previous.filter(group => group !== label));
         }}>{label}<ChevronDown size={13} aria-hidden="true" /></button>}
         {visible && <ul>{items.map(({ href, label, icon: Icon }) => <li key={label}>
-          {href ? <Link href={href} className="admin-nav-link" aria-current={(href === '/admin' ? path === href : path === href || path.startsWith(href + '/')) ? 'page' : undefined} aria-label={label} title={collapsed ? label : undefined} onNavigate={close}>
+          {href ? <Link href={href} className="admin-nav-link" aria-current={href === activeHref ? 'page' : undefined} aria-label={label} title={collapsed ? label : undefined} onNavigate={close}>
             <Icon aria-hidden="true" /><span>{label}</span>
           </Link> : <span className="admin-nav-link" aria-disabled="true" title={`${label} · Planned module`}>
             <Icon aria-hidden="true" /><span>{label}<span className="admin-sr-only">, planned module</span></span>
@@ -51,10 +68,9 @@ function Wordmark() {
 
 export function AdminShell({ staff, storefrontUrl, children }: { staff: PreviewAccess; storefrontUrl: string; children: ReactNode }) {
   const path = usePathname();
-  const activeGroup = navigation.find(group => group.items.some(item => item.href &&
-    (item.href === '/admin' ? path === item.href : path === item.href || path.startsWith(item.href + '/'))));
-  const activePage = activeGroup?.items.find(item => item.href &&
-    (item.href === '/admin' ? path === item.href : path === item.href || path.startsWith(item.href + '/')));
+  const activeHref = findActiveNavHref(path);
+  const activeGroup = navigation.find(group => group.items.some(item => item.href === activeHref));
+  const activePage = activeGroup?.items.find(item => item.href === activeHref);
   const stored = useSyncExternalStore(subscribe, readPreference, () => false);
   const [override, setOverride] = useState<boolean>();
   const collapsed = override ?? stored;
