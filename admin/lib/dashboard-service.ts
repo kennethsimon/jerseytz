@@ -7,6 +7,7 @@ import { summarizeInventory } from './inventory/model';
 import { localInventoryRepository } from './inventory/repository';
 import { customerFullName, type AdminOrder } from './orders/model';
 import { localOrdersRepository } from './orders/repository';
+import { localCustomersRepository } from './customers/repository';
 import { previewPhotoPath } from './preview-photos';
 
 export interface DashboardService {
@@ -46,9 +47,10 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
   }));
 
   const dir = catalogueDirectory(process.cwd());
-  const [catalogue, ordersState] = await Promise.all([
+  const [catalogue, ordersState, customersState] = await Promise.all([
     localRepository(dir).read(),
     localOrdersRepository(dir).read(),
+    localCustomersRepository(dir).read(),
   ]);
   const invState = await localInventoryRepository(dir).read(catalogue);
   const sharedInv = summarizeInventory(catalogue, invState);
@@ -109,14 +111,25 @@ export async function readPreviewOverview(range: Range): Promise<Dashboard | nul
     ? ordersState.jobs.filter(j => ['pending', 'in-progress', 'quality-check', 'rework-required'].includes(j.status)).length
     : overview.attention.find(a => a.id === 'personalization')?.count ?? 0;
 
-  const attention = overview.attention.map(item => {
-    if (item.id === 'processing') return { ...item, count: awaitingProcessingCount, href: '/admin/orders?tab=processing' };
-    if (item.id === 'payment') return { ...item, count: paymentReviewCount, href: '/admin/orders?tab=awaiting-payment' };
-    if (item.id === 'personalization') return { ...item, count: printJobsCount, href: '/admin/personalization' };
-    if (item.id === 'low-stock') return { ...item, count: inventory.lowStock, href: '/admin/inventory/low-stock' };
-    if (item.id === 'out-of-stock') return { ...item, count: inventory.outOfStock, href: '/admin/inventory?tab=out-of-stock' };
-    return item;
-  });
+  const openTicketsCount = customersState.tickets.filter(t => ['open', 'in-progress', 'awaiting-customer'].includes(t.status)).length;
+  const attention = [
+    ...overview.attention.map(item => {
+      if (item.id === 'processing') return { ...item, count: awaitingProcessingCount, href: '/admin/orders?tab=processing' };
+      if (item.id === 'payment') return { ...item, count: paymentReviewCount, href: '/admin/orders?tab=awaiting-payment' };
+      if (item.id === 'personalization') return { ...item, count: printJobsCount, href: '/admin/personalization' };
+      if (item.id === 'low-stock') return { ...item, count: inventory.lowStock, href: '/admin/inventory/low-stock' };
+      if (item.id === 'out-of-stock') return { ...item, count: inventory.outOfStock, href: '/admin/inventory?tab=out-of-stock' };
+      return item;
+    }),
+    ...(openTicketsCount > 0 ? [{
+      id: 'support-tickets',
+      title: 'Open customer support tickets',
+      description: 'Customer inquiries awaiting response or resolution',
+      severity: 'notice' as const,
+      count: openTicketsCount,
+      href: '/admin/support',
+    }] : []),
+  ];
 
   return { ...overview, metrics, payments, fulfillment, orders, products, inventory, attention };
 }

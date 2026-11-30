@@ -6,6 +6,7 @@ import { AccountNav } from './AccountNav';
 import { AccountAddresses } from './Addresses';
 import { AccountOrders, OrderRows } from './Orders';
 import { AccountOrderDetail } from './OrderDetail';
+import { AccountReturnsSection, AccountSupportSection } from './AccountReturnsAndSupport';
 import { AccountPreferences, AccountProfile, AccountSecurity } from './Settings';
 
 const shortcuts = [
@@ -73,6 +74,8 @@ export function AccountScreen({ page, data, order, preview = false, state = 'rea
           : <AccountProfile profile={data.profile} preview={preview} editing={profileEditing} fail={state === 'error'} />)}
         {page.section === 'security' && <AccountSecurity busy={state === 'loading'} />}
         {page.section === 'preferences' && <AccountPreferences preferences={data.preferences} preview={preview} />}
+        {page.section === 'returns' && <AccountReturnsSection orders={data.orders} preview={preview} create={'create' in page && page.create} />}
+        {page.section === 'support' && <AccountSupportSection orders={data.orders} preview={preview} ticketId={'ticketId' in page ? page.ticketId : undefined} />}
       </div>
     </div>
   </div>;

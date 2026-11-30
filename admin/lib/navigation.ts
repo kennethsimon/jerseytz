@@ -10,7 +10,7 @@ export const navigation: readonly NavGroup[] = [
   { label: 'Workspace', items: [
     { label: 'Overview', icon: LayoutDashboard, href: '/admin' },
     { label: 'Orders', icon: ShoppingBag, href: '/admin/orders' }, { label: 'Products', icon: Shirt, href: '/admin/products' },
-    { label: 'Inventory', icon: Boxes, href: '/admin/inventory' }, { label: 'Customers', icon: Users },
+    { label: 'Inventory', icon: Boxes, href: '/admin/inventory' }, { label: 'Customers', icon: Users, href: '/admin/customers' },
   ] },
   { label: 'Catalogue', items: [
     { label: 'Collections', icon: Layers3, href: '/admin/collections' }, { label: 'Clubs & teams', icon: Volleyball, href: '/admin/teams' },
@@ -26,7 +26,7 @@ export const navigation: readonly NavGroup[] = [
     { label: 'Analytics', icon: BarChart3 }, { label: 'Reports', icon: FileChartColumn },
   ] },
   { label: 'System', items: [
-    { label: 'Customer support', icon: CircleHelp }, { label: 'Staff & permissions', icon: ShieldCheck },
+    { label: 'Customer support', icon: CircleHelp, href: '/admin/support' }, { label: 'Staff & permissions', icon: ShieldCheck },
     { label: 'Activity logs', icon: ListChecks }, { label: 'Settings', icon: Settings },
   ] },
 ];
