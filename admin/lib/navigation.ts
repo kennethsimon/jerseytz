@@ -10,7 +10,7 @@ export const navigation: readonly NavGroup[] = [
   { label: 'Workspace', items: [
     { label: 'Overview', icon: LayoutDashboard, href: '/admin' },
     { label: 'Orders', icon: ShoppingBag }, { label: 'Products', icon: Shirt, href: '/admin/products' },
-    { label: 'Inventory', icon: Boxes }, { label: 'Customers', icon: Users },
+    { label: 'Inventory', icon: Boxes, href: '/admin/inventory' }, { label: 'Customers', icon: Users },
   ] },
   { label: 'Catalogue', items: [
     { label: 'Collections', icon: Layers3, href: '/admin/collections' }, { label: 'Clubs & teams', icon: Volleyball, href: '/admin/teams' },

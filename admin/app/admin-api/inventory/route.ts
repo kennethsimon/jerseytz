@@ -1,0 +1,107 @@
+import { boundedBody } from '../../../lib/catalogue/request';
+import { CatalogueError } from '../../../lib/catalogue/repository';
+import {
+  applyAdjustment,
+  applyBulkConfig,
+  applyTransfer,
+  completeStockCount,
+  createStockCount,
+  deleteLocation,
+  InventoryError,
+  saveLocation,
+  updateInventorySettings,
+  updateStockCount,
+} from '../../../lib/inventory/operations';
+import { adminInventoryRepository } from '../../../lib/inventory/server';
+
+export async function GET() {
+  const { catalogue: catRepo, inventory: invRepo } = adminInventoryRepository('inventory:read');
+  const catalogue = await catRepo.read();
+  const inventory = await invRepo.read(catalogue);
+  return Response.json({ inventory, catalogue });
+}
+
+export async function POST(request: Request) {
+  const { catalogue: catRepo, inventory: invRepo } = adminInventoryRepository('inventory:write');
+  if (request.headers.get('origin') !== new URL(request.url).origin) {
+    return Response.json({ error: 'This write must originate from the admin app.' }, { status: 403 });
+  }
+  if (!request.headers.get('content-type')?.startsWith('application/json')) {
+    return Response.json({ error: 'Expected JSON payload.' }, { status: 415 });
+  }
+
+  try {
+    const raw = await boundedBody(request, 8 * 1024 * 1024);
+    let body;
+    try { body = JSON.parse(new TextDecoder().decode(raw)); }
+    catch { throw new InventoryError('Invalid JSON payload.'); }
+    if (!body || typeof body.revision !== 'number' || typeof body.action !== 'string') {
+      throw new InventoryError('Missing inventory revision or action.');
+    }
+
+    const catalogue = await catRepo.read();
+    let createdCountId: string | undefined;
+
+    const result = await invRepo.mutate(body.revision, catalogue, current => {
+      switch (body.action) {
+        case 'adjust':
+          return applyAdjustment(current, catalogue, body.payload);
+        case 'transfer':
+          return applyTransfer(current, catalogue, body.payload);
+        case 'bulk-config':
+          return applyBulkConfig(current, catalogue, body.payload);
+        case 'csv-import': {
+          let state = current;
+          const entries = body.payload?.groups as { locationId: string; lines: { variantId: string; quantity: number }[] }[] | undefined;
+          if (!Array.isArray(entries) || !entries.length) throw new InventoryError('No valid CSV rows to import.');
+          for (const group of entries) {
+            state = applyAdjustment(state, catalogue, {
+              locationId: group.locationId,
+              type: 'set',
+              reason: 'correction',
+              externalRef: body.payload?.reference || 'CSV-IMPORT',
+              notes: body.payload?.notes || 'Imported via CSV',
+              lines: group.lines,
+            });
+          }
+          return state;
+        }
+        case 'count-create': {
+          const { state, count } = createStockCount(current, catalogue, body.payload);
+          createdCountId = count.id;
+          return state;
+        }
+        case 'count-update':
+          return updateStockCount(current, body.payload.countId, body.payload.patch);
+        case 'count-complete':
+          return completeStockCount(current, catalogue, body.payload.countId, {
+            acknowledgeConflicts: !!body.payload.acknowledgeConflicts,
+            idempotencyKey: body.payload.idempotencyKey,
+          });
+        case 'count-cancel':
+          return updateStockCount(current, body.payload.countId, { status: 'cancelled' });
+        case 'location-save':
+          return saveLocation(current, body.payload);
+        case 'location-delete':
+          return deleteLocation(current, body.payload.locationId);
+        case 'settings-save':
+          return updateInventorySettings(current, body.payload);
+        default:
+          throw new InventoryError(`Unsupported inventory action: ${body.action}`);
+      }
+    }, {
+      syncCatalogue: !['location-save', 'location-delete', 'count-create', 'count-update', 'count-cancel', 'settings-save'].includes(body.action),
+    });
+
+    return Response.json({ ...result, ...(createdCountId ? { createdCountId } : {}) });
+  } catch (error) {
+    if (error instanceof InventoryError) {
+      return Response.json({ error: error.message, ...(error.conflicts ? { conflicts: error.conflicts } : {}) }, { status: error.status });
+    }
+    if (error instanceof CatalogueError) {
+      return Response.json({ error: error.message }, { status: error.status });
+    }
+    console.error(error);
+    return Response.json({ error: 'The local inventory repository could not save your changes.' }, { status: 500 });
+  }
+}

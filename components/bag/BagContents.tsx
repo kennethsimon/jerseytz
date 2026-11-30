@@ -14,7 +14,7 @@ import { useBag } from './BagProvider';
 type Notice = { message: string; undo?: BagItem };
 
 export function BagContents() {
-  const { items, ready, add, remove, setQuantity } = useBag();
+  const { items, ready, unavailable, add, remove, setQuantity } = useBag();
   const { saveProduct, products } = useStorefront();
   const [editing, setEditing] = useState<{ line: BagItem; product: Product; trigger: HTMLElement }>();
   const [notice, setNotice] = useState<Notice>();
@@ -22,6 +22,7 @@ export function BagContents() {
   const totals = orderTotals(items);
   const inBag = new Set(items.map(item => item.productId));
   const recommendations = products.filter(product => product.featured && !inBag.has(product.id)).slice(0, 4);
+  const overStock = items.some(item => item.inventory !== null && item.quantity > item.inventory);
 
   function focusTitle() {
     document.getElementById('shopping-title')?.focus({ preventScroll: true });
@@ -44,6 +45,8 @@ export function BagContents() {
   return <>
     <p className="shopping-count" role="status">{ready ? `${totals.quantity} ${totals.quantity === 1 ? 'item' : 'items'}` : 'Loading your bag…'}</p>
     <p className="shopping-sr-only" role="status">{announcement}</p>
+    {unavailable > 0 && <div className="shopping-notice" role="alert"><p>{unavailable} {unavailable === 1 ? 'item in your bag is' : 'items in your bag are'} no longer available and {unavailable === 1 ? 'was' : 'were'} removed.</p></div>}
+    {overStock && <div className="shopping-notice" role="alert"><p>One or more items exceed currently available stock. Adjust quantities before checkout.</p></div>}
     {notice && <div className="shopping-notice">
       <p role="status">{notice.message}</p>
       {notice.undo && <button className="shopping-text" type="button" onClick={() => {
@@ -97,7 +100,9 @@ export function BagContents() {
             <div><dt>Delivery</dt><dd>{totals.delivery === undefined ? 'Calculated at checkout' : formatPrice(totals.delivery)}</dd></div>
             <div className="shopping-estimate"><dt>Estimated total</dt><dd>{formatPrice(totals.total)}</dd></div>
           </dl>
-          <Link className="shopping-primary" href="/checkout">Proceed to Checkout<ArrowRight size={16} aria-hidden="true" /></Link>
+          {overStock
+            ? <button type="button" className="shopping-primary" disabled>Adjust Quantities to Checkout</button>
+            : <Link className="shopping-primary" href="/checkout">Proceed to Checkout<ArrowRight size={16} aria-hidden="true" /></Link>}
           <Link className="shopping-text" href="/shop">Continue Shopping</Link>
         </aside>
       </div>

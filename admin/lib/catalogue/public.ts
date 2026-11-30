@@ -1,20 +1,43 @@
 import type { Product } from '../commerce.ts';
 import { collectionProducts, isPublished, type Catalogue, type Media } from './model.ts';
+import { variantInventoryRow, type InventoryState } from '../inventory/model.ts';
 
 export function mediaUrl(media: Media) {
   return media.key.startsWith('/') ? media.key : `/catalogue-media/${media.key}`;
 }
 
-export function publishedCatalogue(data: Catalogue) {
-  const products: Product[] = data.products.filter(isPublished).map(record => {
+export function publishedCatalogue(data: Catalogue, inventoryState?: InventoryState) {
+  const behavior = inventoryState?.settings.outOfStockBehavior ?? 'show-disabled';
+  const requireInit = inventoryState?.settings.unverifiedBehavior === 'require-initialization';
+
+  const products: Product[] = data.products.filter(isPublished).flatMap(record => {
     const team = data.teams.find(item => item.id === record.teamId);
     const brand = data.brands.find(item => item.id === record.brandId);
     const league = data.leagues.find(item => item.id === team?.leagueId);
-    const variants = record.variants.filter(variant => variant.active).map(variant => ({
-      id: variant.id, size: variant.size, inventory: variant.tracked ? variant.quantity : null,
-      ...(variant.price !== null ? { price: variant.price } : {}),
-    }));
-    return {
+    const rawVariants = record.variants.filter(variant => variant.active).map(variant => {
+      let stock: number | null = variant.tracked ? variant.quantity : null;
+      if (inventoryState) {
+        const row = variantInventoryRow(data, inventoryState, record, variant);
+        if (row.tracked && row.verified) {
+          stock = row.config.policy === 'allow-backorder' ? null : row.available;
+        } else if (requireInit) {
+          stock = 0;
+        } else {
+          stock = null;
+        }
+      }
+      return {
+        id: variant.id, size: variant.size, inventory: stock,
+        ...(variant.price !== null ? { price: variant.price } : {}),
+      };
+    });
+
+    if (behavior === 'hide-products' && rawVariants.length > 0 && rawVariants.every(v => v.inventory === 0)) {
+      return [];
+    }
+    const variants = behavior === 'hide-variants' ? rawVariants.filter(v => v.inventory !== 0) : rawVariants;
+
+    return [{
       id: record.id, slug: record.slug, name: record.name, description: record.description, shortDescription: record.shortDescription,
       seoTitle: record.seoTitle, seoDescription: record.seoDescription,
       brandLabel: brand?.name, leagueLabel: league?.name, editionLabel: record.edition, fit: record.fit,
@@ -26,7 +49,7 @@ export function publishedCatalogue(data: Catalogue) {
       availableSizes: variants.filter(variant => variant.inventory !== 0).map(variant => variant.size),
       variants, inventory: null, featured: record.featured ?? false, materialAndCare: [record.material, record.care].filter(Boolean).join(' · ') || undefined,
       personalization: record.personalization.enabled ? record.personalization : undefined,
-    };
+    }];
   });
   const publishedIds = new Set(products.map(product => product.id));
   const collections = data.collections.filter(collection => collection.visible && (collection.status === 'active' || collection.comingSoon && collection.status === 'draft'))
