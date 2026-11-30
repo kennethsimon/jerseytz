@@ -3,13 +3,24 @@
 import { useEffect, useState } from 'react';
 import { emptyDraft, type Draft } from '../../lib/checkout/model';
 import { regions, districtsFor, wardsFor } from '../../lib/checkout/tanzania';
+import { emptyPayment, type PaymentSelection } from './PaymentOptions';
 
 const key = 'jerseytz-checkout-location-v1';
-// Navigation keeps typed contact and street details in this tab's memory only.
+// Navigation keeps typed contact, street and payment selection in this tab's memory only.
 let inMemoryDraft: Draft | undefined;
+let inMemoryMethodId = '';
+let inMemoryPayment: PaymentSelection = emptyPayment;
+
+export function resetCheckoutSession() {
+  inMemoryDraft = undefined;
+  inMemoryMethodId = '';
+  inMemoryPayment = emptyPayment;
+}
 
 export function useCheckoutDraft() {
   const [draft, setDraft] = useState(emptyDraft);
+  const [methodId, setMethodIdState] = useState('');
+  const [payment, setPaymentState] = useState<PaymentSelection>(emptyPayment);
   const [draftReady, setDraftReady] = useState(false);
 
   useEffect(() => {
@@ -28,6 +39,8 @@ export function useCheckoutDraft() {
       } catch { /* A blocked or corrupt storage entry should not prevent checkout. */ }
     }
     if (saved) setDraft(saved);
+    if (inMemoryMethodId) setMethodIdState(inMemoryMethodId);
+    if (inMemoryPayment.kind) setPaymentState(inMemoryPayment);
     setDraftReady(true);
   }, []);
 
@@ -40,5 +53,15 @@ export function useCheckoutDraft() {
     } catch { /* Keep the in-memory draft. */ }
   }
 
-  return { draft, change, draftReady };
+  function setMethodId(next: string) {
+    inMemoryMethodId = next;
+    setMethodIdState(next);
+  }
+
+  function setPayment(next: PaymentSelection) {
+    inMemoryPayment = next;
+    setPaymentState(next);
+  }
+
+  return { draft, change, methodId, setMethodId, payment, setPayment, draftReady };
 }

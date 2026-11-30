@@ -219,7 +219,7 @@ export function initialPaymentsState(): PaymentsState {
         { id: 'airtel', displayName: 'Airtel Money', enabled: true, minAmount: 1000, maxAmount: 5_000_000, instructions: 'Confirm the Airtel Money payment request on your handset.', timeoutMinutes: 10 },
         { id: 'mixx', displayName: 'Mixx by Yas', enabled: true, minAmount: 1000, maxAmount: 5_000_000, instructions: 'Approve the Mixx by Yas push notification on your phone.', timeoutMinutes: 10 },
         { id: 'halo', displayName: 'HaloPesa', enabled: true, minAmount: 1000, maxAmount: 5_000_000, instructions: 'Confirm the HaloPesa payment prompt on your mobile.', timeoutMinutes: 10 },
-        { id: 'card', displayName: 'Bank card (Visa / Mastercard)', enabled: false, minAmount: 1000, maxAmount: null, instructions: 'Processed via a provider-hosted checkout page once connected.', timeoutMinutes: 15 },
+        { id: 'card', displayName: 'Bank card (Visa / Mastercard)', enabled: true, minAmount: 1000, maxAmount: null, instructions: 'Simulated card checkout active in sandbox mode; connect provider-hosted checkout in production.', timeoutMinutes: 15 },
         { id: 'bank-transfer', displayName: 'Bank transfer', enabled: false, minAmount: null, maxAmount: null, instructions: '', timeoutMinutes: 1440 },
         { id: 'cod', displayName: 'Cash on delivery', enabled: false, minAmount: null, maxAmount: null, instructions: 'Pay on delivery where eligible.', timeoutMinutes: 0 },
         { id: 'cash-manual', displayName: 'Cash (manual order)', enabled: true, minAmount: null, maxAmount: null, instructions: 'Recorded by staff for walk-in orders.', timeoutMinutes: 0 },

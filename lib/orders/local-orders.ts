@@ -122,7 +122,7 @@ function projectToPublicOrder(order: AdminOrder): Order {
 }
 
 export async function readDevOrderByToken(reference: string, token?: string): Promise<Order | null> {
-  if (process.env.NODE_ENV !== 'development' || !token) return null;
+  if ((process.env.NODE_ENV !== 'development' && process.env.JERSEYTZ_SIMULATE_PAYMENTS !== 'true') || !token) return null;
   const state = await localOrdersRepository(storefrontCatalogueDirectory()).read();
   const order = state.orders.find(o => o.reference.toLowerCase() === reference.trim().toLowerCase());
   if (!order) return null;

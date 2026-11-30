@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, PackageSearch } from 'lucide-react';
 import { authHref } from '../../lib/auth/routes';
 import { validTrackingContact } from '../../lib/orders/tracking';
@@ -11,21 +12,41 @@ export function TrackingForm({ exampleHref }: { exampleHref?: string }) {
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
   const [contact, setContact] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [message, setMessage] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const validReference = /^[a-z0-9][a-z0-9-]{4,39}$/i.test(reference.trim());
   const validContact = validTrackingContact(method, contact);
   const referenceError = submitted && !validReference;
   const contactError = submitted && !validContact;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
+    setLookupError(null);
     if (!validReference || !validContact) {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
-    setMessage(true);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/checkout/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference: reference.trim(), method, contact: contact.trim() }),
+      });
+      const data = await res.json().catch(() => ({})) as { ok?: boolean; reference?: string; trackingToken?: string; error?: string };
+      if (res.ok && data.ok && data.reference && data.trackingToken) {
+        router.push(`/track-order/${encodeURIComponent(data.reference)}?token=${encodeURIComponent(data.trackingToken)}`);
+        return;
+      }
+      setLookupError(data.error ?? 'Order lookup is unavailable or no matching order was found.');
+    } catch {
+      setLookupError('Unable to check order status right now.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return <div className="post-tracking">
@@ -40,15 +61,15 @@ export function TrackingForm({ exampleHref }: { exampleHref?: string }) {
         <input id="tracking-reference" autoComplete="off" autoCapitalize="characters" spellCheck={false}
           value={reference} maxLength={40} required aria-invalid={referenceError}
           aria-describedby={referenceError ? 'tracking-reference-error' : 'tracking-reference-help'}
-          onChange={event => { setReference(event.target.value); setMessage(false); }} />
+          onChange={event => { setReference(event.target.value); setLookupError(null); }} />
         {referenceError ? <p className="checkout-error" id="tracking-reference-error">Enter a valid order reference.</p>
-          : <p id="tracking-reference-help" className="checkout-help">Use the reference on your order confirmation.</p>}
+          : <p id="tracking-reference-help" className="checkout-help">Use the reference on your order confirmation (e.g. JTZ-1001).</p>}
       </div>
       <fieldset className="post-track-method">
         <legend>Verification method</legend>
         {(['phone', 'email'] as const).map(option => <label className="checkout-checkbox" key={option}>
           <input type="radio" name="tracking-method" checked={option === method} onChange={() => {
-            setMethod(option); setContact(''); setSubmitted(false); setMessage(false);
+            setMethod(option); setContact(''); setSubmitted(false); setLookupError(null);
           }} /> {option === 'phone' ? 'Phone number' : 'Email address'}
         </label>)}
       </fieldset>
@@ -57,17 +78,18 @@ export function TrackingForm({ exampleHref }: { exampleHref?: string }) {
         <input id="tracking-contact" type={method === 'phone' ? 'tel' : 'email'} required
           autoComplete={method === 'phone' ? 'tel' : 'email'} maxLength={150}
           value={contact} aria-invalid={contactError} aria-describedby={contactError ? 'tracking-contact-error' : undefined}
-          onChange={event => { setContact(event.target.value); setMessage(false); }} />
+          onChange={event => { setContact(event.target.value); setLookupError(null); }} />
         {contactError && <p id="tracking-contact-error" className="checkout-error">
           {method === 'phone' ? 'Enter a valid Tanzanian phone number.' : 'Enter a valid email address.'}
         </p>}
       </div>
-      <button className="shopping-primary" type="submit" disabled={message}>Continue to Verification <ArrowRight size={17} aria-hidden="true" /></button>
-      <p className="post-muted" role="status">{message
-        ? 'Verification is unavailable. Your details stayed on this page.'
-        : 'Tracking preview. Live order verification is unavailable.'}</p>
+      {lookupError && <p className="checkout-error" role="alert">{lookupError}</p>}
+      <button className="shopping-primary" type="submit" disabled={loading}>
+        {loading ? 'Checking Order…' : 'Track Order'} <ArrowRight size={17} aria-hidden="true" />
+      </button>
+      <p className="post-muted" role="status">Enter the reference and phone/email used during checkout.</p>
       <Link className="checkout-link" href={authHref('login', '/track-order')}>Sign in to your account</Link>
-      {message && exampleHref && <Link className="checkout-link" href={exampleHref}>View a sample tracking timeline</Link>}
+      {lookupError && exampleHref && <Link className="checkout-link" href={exampleHref}>View a sample tracking timeline</Link>}
     </form>
   </div>;
 }

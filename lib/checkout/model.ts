@@ -52,7 +52,7 @@ export function validateDeliveryAddress(address: DeliveryAddress): Partial<Recor
   return errors;
 }
 
-type DeliveryRate = { amount: number; estimate?: string };
+export type DeliveryRate = { amount: number; estimate?: string; freeAbove?: number };
 
 export type DeliveryMethod =
   | { id: string; label: string; kind: 'home'; regionRates?: Readonly<Record<string, DeliveryRate>>;
@@ -63,14 +63,19 @@ export type DeliveryQuote =
   | { status: 'pending' | 'unsupported' }
   | { status: 'quoted'; amount: number; estimate?: string };
 
-export function quoteDelivery(method: DeliveryMethod | undefined, address: Pick<DeliveryAddress, 'region' | 'district'>): DeliveryQuote {
+export function quoteDelivery(
+  method: DeliveryMethod | undefined,
+  address: Pick<DeliveryAddress, 'region' | 'district'>,
+  subtotal = 0,
+): DeliveryQuote {
   if (!method) return { status: 'pending' };
   if (method.kind === 'home' && (!address.region || !address.district)) return { status: 'pending' };
   if (method.kind === 'home' && method.supportedRegions && !method.supportedRegions.includes(address.region)) return { status: 'unsupported' };
   const rate = method.kind === 'pickup' ? method.rate
     : method.districtRates?.[address.district] ?? method.regionRates?.[address.region] ?? method.defaultRate;
   if (!rate || !Number.isSafeInteger(rate.amount) || rate.amount < 0) return { status: 'pending' };
-  return { status: 'quoted', ...rate };
+  const amount = rate.freeAbove !== undefined && subtotal >= rate.freeAbove ? 0 : rate.amount;
+  return { status: 'quoted', amount, estimate: rate.estimate };
 }
 
 // A future server response resolves promotion rules to discount and delivery amounts.
@@ -99,7 +104,60 @@ export type CheckoutConfiguration = {
   payments: readonly PaymentMethod[];
 };
 
-export const checkoutConfiguration: CheckoutConfiguration = { delivery: [], payments: [] };
+const majorCityRate: DeliveryRate = { amount: 12000, estimate: '2–3 business days', freeAbove: 200000 };
+const zanzibarRate: DeliveryRate = { amount: 15000, estimate: '2–4 business days' };
+
+export const checkoutConfiguration: CheckoutConfiguration = {
+  delivery: [
+    {
+      id: 'standard-delivery',
+      label: 'Standard delivery',
+      kind: 'home',
+      districtRates: {
+        '07-01': { amount: 5000, estimate: 'Same day – 1 business day', freeAbove: 150000 }, // Kinondoni
+        '07-02': { amount: 5000, estimate: 'Same day – 1 business day', freeAbove: 150000 }, // Ilala
+        '07-05': { amount: 5000, estimate: 'Same day – 1 business day', freeAbove: 150000 }, // Ubungo
+        '07-03': { amount: 7000, estimate: 'Same day – 1 business day', freeAbove: 150000 }, // Temeke
+        '07-04': { amount: 7000, estimate: 'Same day – 1 business day', freeAbove: 150000 }, // Kigamboni
+      },
+      regionRates: {
+        '07': { amount: 6000, estimate: 'Same day – 1 business day', freeAbove: 150000 }, // Dar es Salaam fallback
+        '06': { amount: 8000, estimate: '1–2 business days' }, // Pwani
+        '02': majorCityRate, // Arusha
+        '01': majorCityRate, // Dodoma
+        '03': majorCityRate, // Kilimanjaro
+        '12': majorCityRate, // Mbeya
+        '05': majorCityRate, // Morogoro
+        '19': majorCityRate, // Mwanza
+        '04': majorCityRate, // Tanga
+        '53': zanzibarRate,  // Mjini Magharibi
+        '51': zanzibarRate,  // Kaskazini Unguja
+        '52': zanzibarRate,  // Kusini Unguja
+        '54': zanzibarRate,  // Kaskazini Pemba
+        '55': zanzibarRate,  // Kusini Pemba
+      },
+      defaultRate: { amount: 15000, estimate: '3–5 business days' },
+    },
+    {
+      id: 'express-delivery',
+      label: 'Express delivery (Dar es Salaam)',
+      kind: 'home',
+      supportedRegions: ['07'],
+      districtRates: {
+        '07-01': { amount: 10000, estimate: '2–4 hours within Dar es Salaam' },
+        '07-02': { amount: 10000, estimate: '2–4 hours within Dar es Salaam' },
+        '07-05': { amount: 10000, estimate: '2–4 hours within Dar es Salaam' },
+        '07-03': { amount: 12000, estimate: '3–5 hours within Dar es Salaam' },
+        '07-04': { amount: 12000, estimate: '3–5 hours within Dar es Salaam' },
+      },
+      defaultRate: { amount: 10000, estimate: '2–4 hours within Dar es Salaam' },
+    },
+  ],
+  payments: [
+    { kind: 'mobile-money', providers: ['m-pesa', 'mixx', 'airtel', 'halo'] },
+    { kind: 'card', networks: ['visa', 'mastercard'] },
+  ],
+};
 
 export function normalizeMobileMoneyPhone(input: string): TanzanianPhone | undefined {
   const phone = normalizeTanzaniaPhone(input);

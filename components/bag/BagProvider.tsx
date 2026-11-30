@@ -16,6 +16,7 @@ const BagContext = createContext<{
   edit: (key: string, item: BagItem) => boolean;
   setQuantity: (key: string, quantity: number) => boolean;
   remove: (key: string) => BagItem | undefined;
+  clear: () => void;
 } | null>(null);
 
 export function useBag() {
@@ -89,5 +90,6 @@ export function BagProvider({ children, products }: { children: React.ReactNode;
   return <BagContext.Provider value={{
     items, ready, unavailable, confirmation, confirm: (trigger, item) => setConfirmation({ trigger, item }),
     closeConfirmation: () => setConfirmation(null), add: save, edit: (id, item) => save(item, id), setQuantity, remove,
+    clear: () => commit([]),
   }}>{children}</BagContext.Provider>;
 }

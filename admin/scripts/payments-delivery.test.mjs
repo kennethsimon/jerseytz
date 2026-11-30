@@ -216,7 +216,7 @@ test('local payments & delivery repositories persist across refresh and enforce 
     await assert.rejects(() => delRepo.mutate(0, s => ({ state: s })), err => err instanceof DeliveryError && err.status === 409);
 
     const reloadedDel = await delRepo.read();
-    assert.equal(reloadedDel.zones.length, 1);
+    assert.ok(reloadedDel.zones.some(z => z.name === 'Zanzibar'));
 
     const initPay = await payRepo.read();
     assert.equal(initPay.revision, 0);

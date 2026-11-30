@@ -16,22 +16,22 @@ import { useBag } from '../bag/BagProvider';
 import { DraftField } from './DraftField';
 import { LocationField } from './LocationField';
 import { OrderSummary } from './OrderSummary';
-import { emptyPayment, PaymentOptions } from './PaymentOptions';
+import { PaymentOptions } from './PaymentOptions';
 import { useCheckoutDraft } from './useCheckoutDraft';
 
 export function Checkout({ configuration = checkoutConfiguration }: { configuration?: CheckoutConfiguration }) {
   const { items, ready, unavailable } = useBag();
-  const { draft, change, draftReady } = useCheckoutDraft();
-  const [methodId, setMethodId] = useState(configuration.delivery.length === 1 ? configuration.delivery[0].id : '');
-  const [payment, setPayment] = useState(emptyPayment);
+  const { draft, change, methodId: savedMethodId, setMethodId, payment, setPayment, draftReady } = useCheckoutDraft();
   const [submitted, setSubmitted] = useState(false);
   const [acknowledgedBag, setAcknowledgedBag] = useState<string>();
   const [continuing, startContinuing] = useTransition();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
+  const methodId = savedMethodId || (configuration.delivery[0]?.id ?? '');
   const method = configuration.delivery.find(option => option.id === methodId);
   const requiresAddress = method?.kind !== 'pickup';
-  const delivery = quoteDelivery(method, draft);
+  const baseSubtotal = orderTotals(items).subtotal;
+  const delivery = quoteDelivery(method, draft, baseSubtotal);
   const totals = orderTotals(items, { delivery: delivery.status === 'quoted' ? delivery.amount : undefined });
   const districts = useMemo(() => districtsFor(draft.region), [draft.region]);
   const wards = useMemo(() => wardsFor(draft.region, draft.district), [draft.region, draft.district]);
@@ -76,6 +76,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
       return;
     }
 
+    setMethodId(methodId);
     startContinuing(() => router.push('/checkout/payment'));
   }
 
@@ -148,13 +149,14 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
             <section className="checkout-section" aria-labelledby="checkout-payment">
               <h2 id="checkout-payment">Payment method</h2>
               <PaymentOptions methods={configuration.payments} value={payment} update={setPayment}
-                contactPhone={draft.phone} error={submitted ? paymentIssue : undefined} />
+                contactPhone={draft.phone} amount={delivery.status === 'quoted' ? totals.total : undefined}
+                error={submitted ? paymentIssue : undefined} />
             </section>
             <section className="checkout-section checkout-review" aria-labelledby="checkout-review">
               <h2 id="checkout-review">Order review</h2>
-              <div className="checkout-action-total"><span>Estimated total</span><strong>{formatPrice(totals.total)}</strong></div>
+              <div className="checkout-action-total"><span>{delivery.status === 'quoted' ? 'Total' : 'Estimated total'}</span><strong>{formatPrice(totals.total)}</strong></div>
               <button className="shopping-primary" type="submit" disabled={bagNeedsReview || quantityIssue || continuing}>Continue to Payment <ArrowRight size={17} aria-hidden="true" /></button>
-              <p className="checkout-help">Checkout preview. Orders and payments are currently unavailable.</p>
+              <p className="checkout-help">Simulated payment mode — review and complete test payment on the next step.</p>
             </section>
           </form>
         </div>
