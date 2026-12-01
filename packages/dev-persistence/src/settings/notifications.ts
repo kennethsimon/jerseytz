@@ -37,7 +37,18 @@ export function buildOperationalNotifications(params: {
   activeStaff?: StaffMember | null;
   nowIso?: string;
 }): AdminNotificationItem[] {
-  const { catalogue, inventory, orders, customers, payments, delivery, marketing, storefront, settings, activeStaff } = params;
+  const {
+    catalogue,
+    inventory,
+    orders,
+    customers,
+    payments,
+    delivery,
+    marketing,
+    storefront,
+    settings,
+    activeStaff,
+  } = params;
   const nowIso = params.nowIso ?? new Date().toISOString();
 
   const prefMap = new Map(settings.notificationPreferences.map(p => [p.eventKey, p]));
@@ -57,7 +68,9 @@ export function buildOperationalNotifications(params: {
   };
 
   // 1. Unfulfilled open orders
-  for (const ord of orders.orders.filter(o => o.status === 'open' && o.fulfillmentStatus === 'unfulfilled').slice(0, 5)) {
+  for (const ord of orders.orders
+    .filter(o => o.status === 'open' && o.fulfillmentStatus === 'unfulfilled')
+    .slice(0, 5)) {
     push({
       id: `notif-order-${ord.id}`,
       eventKey: 'order.created',
@@ -86,7 +99,9 @@ export function buildOperationalNotifications(params: {
   }
 
   // 3. Pending refund approvals
-  const pendingRefunds = payments.refunds.filter(r => r.status === 'requested' || r.status === 'under-review');
+  const pendingRefunds = payments.refunds.filter(
+    r => r.status === 'requested' || r.status === 'under-review',
+  );
   if (pendingRefunds.length > 0) {
     push({
       id: `notif-refund-pending-${pendingRefunds.length}`,
@@ -116,7 +131,9 @@ export function buildOperationalNotifications(params: {
   }
 
   // 5. Open customer support tickets
-  const openTickets = customers.tickets.filter(t => ['open', 'in-progress', 'awaiting-customer'].includes(t.status));
+  const openTickets = customers.tickets.filter(t =>
+    ['open', 'in-progress', 'awaiting-customer'].includes(t.status),
+  );
   if (openTickets.length > 0) {
     push({
       id: `notif-support-${openTickets.length}`,
@@ -131,7 +148,9 @@ export function buildOperationalNotifications(params: {
   }
 
   // 6. Personalization rework or delayed jobs
-  const reworkJobs = orders.jobs.filter(j => j.status === 'rework-required' || j.status === 'quality-check');
+  const reworkJobs = orders.jobs.filter(
+    j => j.status === 'rework-required' || j.status === 'quality-check',
+  );
   if (reworkJobs.length > 0) {
     push({
       id: `notif-print-${reworkJobs.length}`,
@@ -161,7 +180,9 @@ export function buildOperationalNotifications(params: {
   }
 
   // 8. Pending staff invitations
-  const pendingInvites = settings.invitations.filter(i => effectiveInvitationStatus(i, nowIso) === 'pending');
+  const pendingInvites = settings.invitations.filter(
+    i => effectiveInvitationStatus(i, nowIso) === 'pending',
+  );
   if (pendingInvites.length > 0) {
     push({
       id: `notif-invites-${pendingInvites.length}`,

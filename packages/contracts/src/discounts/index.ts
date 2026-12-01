@@ -17,12 +17,7 @@ export const discountMethods = [
 export type DiscountMethod = (typeof discountMethods)[number][0];
 
 export type EffectiveDiscountStatus =
-  | 'draft'
-  | 'active'
-  | 'scheduled'
-  | 'expired'
-  | 'disabled'
-  | 'archived';
+  'draft' | 'active' | 'scheduled' | 'expired' | 'disabled' | 'archived';
 
 export type AppliedOrderDiscountSnapshot = {
   discountId: string;

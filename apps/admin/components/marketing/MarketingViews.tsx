@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowDownToLine, Copy, Flame, History, Plus, Search, Trash2, UserX } from 'lucide-react';
 import type { Catalogue } from '../../lib/catalogue/model';
-import { formatPrice } from '../../lib/commerce';
 import type { CustomersState } from '../../lib/customers/model';
 import { eatDateTimeToIso, isoToEatParts, STORE_TIMEZONE, summarizeDiscounts, type DiscountsState } from '../../lib/discounts/model';
 import {

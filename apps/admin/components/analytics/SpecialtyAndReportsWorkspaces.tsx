@@ -42,7 +42,6 @@ import {
   AnalyticsControlsBar,
   AnalyticsSubnav,
   CohortHeatmap,
-  DistributionBar,
   HorizontalBarList,
   MetricCard,
   PrintReportHeader,

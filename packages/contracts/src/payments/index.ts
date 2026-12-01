@@ -22,7 +22,13 @@ export type FailureReason = 'declined' | 'insufficient-funds' | 'provider-unavai
 export type PaymentState =
   | { state: 'initiating' | 'unknown' }
   | (PaymentReference & {
-      state: 'awaiting-authorization' | 'processing' | 'verifying' | 'confirmed' | 'expired' | 'cancelled';
+      state:
+        | 'awaiting-authorization'
+        | 'processing'
+        | 'verifying'
+        | 'confirmed'
+        | 'expired'
+        | 'cancelled';
       expiresAt?: string;
     })
   | { state: 'failed'; reason: FailureReason; retryable: boolean; reference?: PaymentReference };

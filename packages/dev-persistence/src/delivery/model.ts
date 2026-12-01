@@ -6,7 +6,7 @@ export const zoneScopes = [
   ['districts', 'Selected districts'],
   ['wards', 'Selected wards / shehias'],
 ] as const;
-export type ZoneScope = typeof zoneScopes[number][0];
+export type ZoneScope = (typeof zoneScopes)[number][0];
 
 export const rateTypes = [
   ['flat', 'Flat delivery fee'],
@@ -14,7 +14,7 @@ export const rateTypes = [
   ['order-value', 'Order-value-based fee'],
   ['quantity', 'Quantity-based fee'],
 ] as const;
-export type DeliveryRateType = typeof rateTypes[number][0];
+export type DeliveryRateType = (typeof rateTypes)[number][0];
 
 export const providerTypes = [
   ['internal', 'Internal delivery team'],
@@ -22,7 +22,7 @@ export const providerTypes = [
   ['3pl', 'Third-party logistics (3PL)'],
   ['pickup', 'Customer pickup'],
 ] as const;
-export type DeliveryProviderType = typeof providerTypes[number][0];
+export type DeliveryProviderType = (typeof providerTypes)[number][0];
 
 export const shipmentStatuses = [
   ['pending', 'Pending'],
@@ -36,7 +36,7 @@ export const shipmentStatuses = [
   ['returned-to-sender', 'Returned to sender'],
   ['cancelled', 'Cancelled'],
 ] as const;
-export type ShipmentStatus = typeof shipmentStatuses[number][0];
+export type ShipmentStatus = (typeof shipmentStatuses)[number][0];
 
 export const exceptionReasons = [
   ['customer-unavailable', 'Customer unavailable'],
@@ -47,7 +47,7 @@ export const exceptionReasons = [
   ['lost', 'Shipment lost'],
   ['other', 'Other'],
 ] as const;
-export type DeliveryExceptionReason = typeof exceptionReasons[number][0];
+export type DeliveryExceptionReason = (typeof exceptionReasons)[number][0];
 
 export type DeliveryZone = {
   id: string;
@@ -238,7 +238,13 @@ export function initialDeliveryState(): DeliveryState {
         name: 'Zanzibar Archipelago',
         description: 'Unguja & Pemba regions',
         scope: 'regions',
-        regions: ['Mjini Magharibi', 'Kaskazini Unguja', 'Kusini Unguja', 'Kaskazini Pemba', 'Kusini Pemba'],
+        regions: [
+          'Mjini Magharibi',
+          'Kaskazini Unguja',
+          'Kusini Unguja',
+          'Kaskazini Pemba',
+          'Kusini Pemba',
+        ],
         districts: [],
         wards: [],
         priority: 4,
@@ -466,7 +472,8 @@ export function initialDeliveryState(): DeliveryState {
       pickupInstructions: '',
       pickupContact: '',
       defaultInstructions: '',
-      exceptionGuidance: 'Contact the customer to confirm address details before scheduling a re-attempt.',
+      exceptionGuidance:
+        'Contact the customer to confirm address details before scheduling a re-attempt.',
       prepDays: 1,
       personalizationExtraDays: 1,
     },
@@ -483,29 +490,48 @@ const scopeSpecificity: Record<ZoneScope, number> = {
 
 const norm = (s: string) => s.trim().toLowerCase();
 
-export function zoneMatchesLocation(zone: DeliveryZone, loc: { region: string; district: string; ward?: string }): boolean {
+export function zoneMatchesLocation(
+  zone: DeliveryZone,
+  loc: { region: string; district: string; ward?: string },
+): boolean {
   if (!zone.active) return false;
   if (zone.scope === 'country') return !!loc.region.trim();
   if (zone.scope === 'regions') return zone.regions.some(r => norm(r) === norm(loc.region));
   if (zone.scope === 'districts') return zone.districts.some(d => norm(d) === norm(loc.district));
-  if (zone.scope === 'wards') return !!loc.ward && zone.wards.some(w => norm(w) === norm(loc.ward!));
+  if (zone.scope === 'wards')
+    return !!loc.ward && zone.wards.some(w => norm(w) === norm(loc.ward!));
   return false;
 }
 
-export function detectZoneOverlaps(zones: readonly DeliveryZone[]): { a: DeliveryZone; b: DeliveryZone; reason: string }[] {
+export function detectZoneOverlaps(
+  zones: readonly DeliveryZone[],
+): { a: DeliveryZone; b: DeliveryZone; reason: string }[] {
   const active = zones.filter(z => z.active);
   const overlaps: { a: DeliveryZone; b: DeliveryZone; reason: string }[] = [];
   for (let i = 0; i < active.length; i++) {
     for (let j = i + 1; j < active.length; j++) {
-      const a = active[i], b = active[j];
+      const a = active[i],
+        b = active[j];
       if (a.scope !== b.scope) continue;
       if (a.scope === 'country' && a.priority === b.priority) {
         overlaps.push({ a, b, reason: 'Two active country-wide zones share the same priority.' });
-      } else if (a.scope === 'regions' && a.priority === b.priority && a.regions.some(r => b.regions.some(br => norm(br) === norm(r)))) {
+      } else if (
+        a.scope === 'regions' &&
+        a.priority === b.priority &&
+        a.regions.some(r => b.regions.some(br => norm(br) === norm(r)))
+      ) {
         overlaps.push({ a, b, reason: 'Overlapping regions with identical priority.' });
-      } else if (a.scope === 'districts' && a.priority === b.priority && a.districts.some(d => b.districts.some(bd => norm(bd) === norm(d)))) {
+      } else if (
+        a.scope === 'districts' &&
+        a.priority === b.priority &&
+        a.districts.some(d => b.districts.some(bd => norm(bd) === norm(d)))
+      ) {
         overlaps.push({ a, b, reason: 'Overlapping districts with identical priority.' });
-      } else if (a.scope === 'wards' && a.priority === b.priority && a.wards.some(w => b.wards.some(bw => norm(bw) === norm(w)))) {
+      } else if (
+        a.scope === 'wards' &&
+        a.priority === b.priority &&
+        a.wards.some(w => b.wards.some(bw => norm(bw) === norm(w)))
+      ) {
         overlaps.push({ a, b, reason: 'Overlapping wards/shehias with identical priority.' });
       }
     }
@@ -531,7 +557,12 @@ export function calculateDeliveryOptions(
 } {
   const matchingZones = state.zones
     .filter(z => zoneMatchesLocation(z, input))
-    .sort((a, b) => scopeSpecificity[b.scope] - scopeSpecificity[a.scope] || b.priority - a.priority || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        scopeSpecificity[b.scope] - scopeSpecificity[a.scope] ||
+        b.priority - a.priority ||
+        a.name.localeCompare(b.name),
+    );
 
   const matchedZone = matchingZones[0] ?? null;
   if (!matchedZone) return { matchedZone: null, eligible: [], ineligible: [] };
@@ -552,11 +583,19 @@ export function calculateDeliveryOptions(
       reason = `Limited to at most ${rate.maxQuantity} item${rate.maxQuantity === 1 ? '' : 's'}.`;
     }
 
-    const charge = rate.rateType === 'free' ? 0
-      : rate.rateType === 'quantity' ? rate.amount * Math.max(1, input.quantity)
-        : rate.amount;
+    const charge =
+      rate.rateType === 'free'
+        ? 0
+        : rate.rateType === 'quantity'
+          ? rate.amount * Math.max(1, input.quantity)
+          : rate.amount;
 
-    const option: CalculatedRateOption = { rate, charge, eligible: !reason, ineligibleReason: reason };
+    const option: CalculatedRateOption = {
+      rate,
+      charge,
+      eligible: !reason,
+      ineligibleReason: reason,
+    };
     if (option.eligible) eligible.push(option);
     else ineligible.push(option);
   }
@@ -569,9 +608,15 @@ export function summarizeDelivery(state: DeliveryState) {
   return {
     awaitingDispatch: state.shipments.filter(s => s.status === 'pending').length,
     readyToDispatch: state.shipments.filter(s => s.status === 'ready-to-dispatch').length,
-    inTransit: state.shipments.filter(s => s.status === 'dispatched' || s.status === 'in-transit').length,
+    inTransit: state.shipments.filter(s => s.status === 'dispatched' || s.status === 'in-transit')
+      .length,
     outForDelivery: state.shipments.filter(s => s.status === 'out-for-delivery').length,
     delivered: state.shipments.filter(s => s.status === 'delivered').length,
-    exceptions: state.shipments.filter(s => s.status === 'delivery-attempted' || s.status === 'failed' || s.status === 'returned-to-sender').length,
+    exceptions: state.shipments.filter(
+      s =>
+        s.status === 'delivery-attempted' ||
+        s.status === 'failed' ||
+        s.status === 'returned-to-sender',
+    ).length,
   };
 }

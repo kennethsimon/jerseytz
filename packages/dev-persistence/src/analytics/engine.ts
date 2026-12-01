@@ -3,8 +3,17 @@ import { evaluateSegment, type CustomersState } from '../customers/model.ts';
 import type { DeliveryState } from '../delivery/model.ts';
 import type { DiscountsState } from '../discounts/model.ts';
 import { variantInventoryRow, type InventoryState } from '../inventory/model.ts';
-import { countCampaignAttributedOrders, effectiveCampaignStatus, type MarketingState } from '../marketing/model.ts';
-import { lineEffectiveUnitPrice, type AdminOrder, type AdminOrderItem, type OrdersState } from '../orders/model.ts';
+import {
+  countCampaignAttributedOrders,
+  effectiveCampaignStatus,
+  type MarketingState,
+} from '../marketing/model.ts';
+import {
+  lineEffectiveUnitPrice,
+  type AdminOrder,
+  type AdminOrderItem,
+  type OrdersState,
+} from '../orders/model.ts';
 import type { PaymentsState } from '../payments/model.ts';
 import type { StorefrontCmsState } from '../storefront/model.ts';
 import {
@@ -30,7 +39,11 @@ export type AnalyticsDataset = {
 
 export function isRecognizedOrder(order: AdminOrder): boolean {
   if (order.status === 'cancelled') return false;
-  return order.paymentStatus === 'paid' || order.paymentStatus === 'partially-refunded' || order.paymentStatus === 'refunded';
+  return (
+    order.paymentStatus === 'paid' ||
+    order.paymentStatus === 'partially-refunded' ||
+    order.paymentStatus === 'refunded'
+  );
 }
 
 function customerIdentityKey(order: AdminOrder): string {
@@ -58,7 +71,8 @@ function itemMatchesFilters(
   }
   if (filters.collectionId) {
     const col = catalogue.collections.find(c => c.id === filters.collectionId);
-    if (!col || !product || !collectionProducts(col, catalogue).some(p => p.id === product.id)) return false;
+    if (!col || !product || !collectionProducts(col, catalogue).some(p => p.id === product.id))
+      return false;
   }
   return true;
 }
@@ -70,20 +84,40 @@ function orderMatchesOrderLevelFilters(
   segmentMemberPhones: Set<string> | null,
 ): boolean {
   if (filters.source && order.source !== filters.source) return false;
-  if (filters.region && order.address.region.toLowerCase() !== filters.region.toLowerCase()) return false;
-  if (filters.deliveryMethod && order.address.method.toLowerCase() !== filters.deliveryMethod.toLowerCase()) return false;
+  if (filters.region && order.address.region.toLowerCase() !== filters.region.toLowerCase())
+    return false;
+  if (
+    filters.deliveryMethod &&
+    order.address.method.toLowerCase() !== filters.deliveryMethod.toLowerCase()
+  )
+    return false;
   if (filters.paymentMethod) {
-    const hasTx = data.payments.transactions.some(t => t.orderId === order.id && t.method === filters.paymentMethod);
-    const hasManual = order.payments.some(p => p.method.toLowerCase().includes(filters.paymentMethod.toLowerCase()));
+    const hasTx = data.payments.transactions.some(
+      t => t.orderId === order.id && t.method === filters.paymentMethod,
+    );
+    const hasManual = order.payments.some(p =>
+      p.method.toLowerCase().includes(filters.paymentMethod.toLowerCase()),
+    );
     if (!hasTx && !hasManual) return false;
   }
   if (segmentMemberPhones) {
     const digits = order.customer.phone.replace(/\D/g, '').slice(-9);
-    const matched = (order.customer.accountId && segmentMemberPhones.has(`id:${order.customer.accountId}`))
-      || (digits && segmentMemberPhones.has(`tel:${digits}`));
+    const matched =
+      (order.customer.accountId && segmentMemberPhones.has(`id:${order.customer.accountId}`)) ||
+      (digits && segmentMemberPhones.has(`tel:${digits}`));
     if (!matched) return false;
   }
-  const hasItemFilter = !!(filters.productId || filters.category || filters.collectionId || filters.teamId || filters.leagueId || filters.brandId || filters.size || filters.season || filters.locationId);
+  const hasItemFilter = !!(
+    filters.productId ||
+    filters.category ||
+    filters.collectionId ||
+    filters.teamId ||
+    filters.leagueId ||
+    filters.brandId ||
+    filters.size ||
+    filters.season ||
+    filters.locationId
+  );
   if (hasItemFilter) {
     return order.items.some(it => {
       const prod = data.catalogue.products.find(p => p.id === it.snapshot.productId);
@@ -128,7 +162,17 @@ function computePeriodRollup(
   firstOrderTimeByCustomer: Map<string, number>,
 ): PeriodRollup {
   const prodMap = new Map(data.catalogue.products.map(p => [p.id, p]));
-  const hasItemFilter = !!(filters.productId || filters.category || filters.collectionId || filters.teamId || filters.leagueId || filters.brandId || filters.size || filters.season || filters.locationId);
+  const hasItemFilter = !!(
+    filters.productId ||
+    filters.category ||
+    filters.collectionId ||
+    filters.teamId ||
+    filters.leagueId ||
+    filters.brandId ||
+    filters.size ||
+    filters.season ||
+    filters.locationId
+  );
 
   let ordersCount = 0;
   let unitsSold = 0;
@@ -153,7 +197,9 @@ function computePeriodRollup(
     if (!orderMatchesOrderLevelFilters(order, data, filters, segmentMembers)) continue;
 
     const matchingItems = hasItemFilter
-      ? order.items.filter(it => itemMatchesFilters(it, prodMap.get(it.snapshot.productId), data.catalogue, filters))
+      ? order.items.filter(it =>
+          itemMatchesFilters(it, prodMap.get(it.snapshot.productId), data.catalogue, filters),
+        )
       : order.items;
     if (!matchingItems.length) continue;
 
@@ -164,7 +210,10 @@ function computePeriodRollup(
     if (firstAt < startMs) returningBuyers.add(cKey);
     else if (firstAt >= startMs && firstAt <= endMs) newBuyers.add(cKey);
 
-    const fullOrderMerch = order.items.reduce((s, it) => s + lineEffectiveUnitPrice(it.snapshot) * it.quantity, 0);
+    const fullOrderMerch = order.items.reduce(
+      (s, it) => s + lineEffectiveUnitPrice(it.snapshot) * it.quantity,
+      0,
+    );
     let orderScopedMerch = 0;
     let orderScopedPrint = 0;
 
@@ -181,7 +230,9 @@ function computePeriodRollup(
       // Allocate proportional order discount to line for accurate covered net revenue
       const lineShare = fullOrderMerch > 0 ? lineMerch / fullOrderMerch : 0;
       const allocDisc = Math.round(order.discountTotal * lineShare);
-      const lineNetRev = Math.max(0, unitEff * netKeptQty - allocDisc) + (it.snapshot.personalization?.fee ?? 0) * netKeptQty;
+      const lineNetRev =
+        Math.max(0, unitEff * netKeptQty - allocDisc) +
+        (it.snapshot.personalization?.fee ?? 0) * netKeptQty;
 
       if (typeof it.snapshot.unitCost === 'number') {
         knownCostLineCount += 1;
@@ -192,7 +243,8 @@ function computePeriodRollup(
       }
     }
 
-    const shareRatio = !hasItemFilter || fullOrderMerch === 0 ? 1 : orderScopedMerch / fullOrderMerch;
+    const shareRatio =
+      !hasItemFilter || fullOrderMerch === 0 ? 1 : orderScopedMerch / fullOrderMerch;
     grossMerchandiseSales += orderScopedMerch;
     personalizationSales += orderScopedPrint;
     merchandiseDiscounts += Math.round(order.discountTotal * shareRatio);
@@ -206,11 +258,21 @@ function computePeriodRollup(
     const rt = Date.parse(ret.completedAt ?? ret.requestedAt);
     if (Number.isNaN(rt) || rt < startMs || rt > endMs) continue;
     const parentOrder = data.orders.orders.find(o => o.id === ret.orderId);
-    if (!parentOrder || !orderMatchesOrderLevelFilters(parentOrder, data, filters, segmentMembers)) continue;
+    if (!parentOrder || !orderMatchesOrderLevelFilters(parentOrder, data, filters, segmentMembers))
+      continue;
     for (const rItem of ret.items) {
       const origLine = parentOrder.items.find(l => l.id === rItem.orderItemId);
       if (!origLine) continue;
-      if (hasItemFilter && !itemMatchesFilters(origLine, prodMap.get(origLine.snapshot.productId), data.catalogue, filters)) continue;
+      if (
+        hasItemFilter &&
+        !itemMatchesFilters(
+          origLine,
+          prodMap.get(origLine.snapshot.productId),
+          data.catalogue,
+          filters,
+        )
+      )
+        continue;
       merchandiseReturns += lineEffectiveUnitPrice(origLine.snapshot) * rItem.quantity;
     }
   }
@@ -257,7 +319,10 @@ function computePeriodRollup(
     completedRefunds += rfd.amount;
   }
 
-  const netMerchandiseSales = Math.max(0, grossMerchandiseSales - merchandiseDiscounts - merchandiseReturns);
+  const netMerchandiseSales = Math.max(
+    0,
+    grossMerchandiseSales - merchandiseDiscounts - merchandiseReturns,
+  );
   const netSales = netMerchandiseSales + personalizationSales + deliveryRevenue;
   const netCollectedPayments = Math.max(0, collectedPayments - completedRefunds);
   const knownGrossProfit = coveredNetRevenue - knownCogs;
@@ -335,7 +400,8 @@ export function computeDataQualityReport(data: AnalyticsDataset): DataQualityIss
       category: 'Finance',
       title: 'Order items without historical unit cost',
       count: missingCostItems,
-      description: 'Gross profit & margin exclude lines without recorded unit cost at purchase time.',
+      description:
+        'Gross profit & margin exclude lines without recorded unit cost at purchase time.',
       href: '/admin/products',
     });
   }
@@ -347,19 +413,23 @@ export function computeDataQualityReport(data: AnalyticsDataset): DataQualityIss
       category: 'Inventory & Finance',
       title: 'Catalogue products missing unit cost',
       count: missingProdCost,
-      description: 'Add verified cost per jersey so future orders and inventory valuation achieve 100% coverage.',
+      description:
+        'Add verified cost per jersey so future orders and inventory valuation achieve 100% coverage.',
       href: '/admin/products',
     });
   }
 
-  const missingSkus = data.catalogue.products.flatMap(p => p.variants).filter(v => !v.sku.trim()).length;
+  const missingSkus = data.catalogue.products
+    .flatMap(p => p.variants)
+    .filter(v => !v.sku.trim()).length;
   if (missingSkus > 0) {
     issues.push({
       id: 'dq-missing-sku',
       category: 'Catalogue',
       title: 'Product variants missing SKU',
       count: missingSkus,
-      description: 'Every variant should have a unique SKU for stock movement and fulfillment tracking.',
+      description:
+        'Every variant should have a unique SKU for stock movement and fulfillment tracking.',
       href: '/admin/products',
     });
   }
@@ -371,12 +441,15 @@ export function computeDataQualityReport(data: AnalyticsDataset): DataQualityIss
       category: 'Customers',
       title: 'Orders without linked customer account ID',
       count: guestUnlinkedOrders,
-      description: 'Guest orders group by normalized phone in local development; link accounts for verified identity.',
+      description:
+        'Guest orders group by normalized phone in local development; link accounts for verified identity.',
       href: '/admin/customers',
     });
   }
 
-  const unreconciledTx = data.payments.transactions.filter(t => t.status === 'successful' && !t.reconciliationReference.trim()).length;
+  const unreconciledTx = data.payments.transactions.filter(
+    t => t.status === 'successful' && !t.reconciliationReference.trim(),
+  ).length;
   if (unreconciledTx > 0) {
     issues.push({
       id: 'dq-unreconciled-payments',
@@ -388,7 +461,9 @@ export function computeDataQualityReport(data: AnalyticsDataset): DataQualityIss
     });
   }
 
-  const missingDeliveryTimestamps = data.delivery.shipments.filter(s => s.status === 'delivered' && (!s.dispatchedAt || !s.deliveredAt)).length;
+  const missingDeliveryTimestamps = data.delivery.shipments.filter(
+    s => s.status === 'delivered' && (!s.dispatchedAt || !s.deliveredAt),
+  ).length;
   if (missingDeliveryTimestamps > 0) {
     issues.push({
       id: 'dq-shipment-timestamps',
@@ -409,12 +484,15 @@ export function computeDataQualityReport(data: AnalyticsDataset): DataQualityIss
       category: 'Inventory',
       title: 'Tracked variants without verified stock count / movement history',
       count: unverifiedVariants,
-      description: 'Initialize stock balances so sell-through, aging and valuation cover all variants.',
+      description:
+        'Initialize stock balances so sell-through, aging and valuation cover all variants.',
       href: '/admin/inventory/adjustments/new',
     });
   }
 
-  const unattributedCampaigns = data.marketing.campaigns.filter(c => c.status !== 'archived' && !c.discountId && !c.utmCampaign.trim()).length;
+  const unattributedCampaigns = data.marketing.campaigns.filter(
+    c => c.status !== 'archived' && !c.discountId && !c.utmCampaign.trim(),
+  ).length;
   if (unattributedCampaigns > 0) {
     issues.push({
       id: 'dq-unattributed-campaigns',
@@ -445,7 +523,14 @@ export function buildFullAnalyticsReport(
     const seg = data.customers.segments.find(s => s.id === filters.segmentId);
     if (seg) {
       segmentMembers = new Set<string>();
-      const matched = evaluateSegment(seg, data.customers, data.orders.orders, data.orders.returns, data.catalogue, nowMs);
+      const matched = evaluateSegment(
+        seg,
+        data.customers,
+        data.orders.orders,
+        data.orders.returns,
+        data.catalogue,
+        nowMs,
+      );
       for (const c of matched) {
         segmentMembers.add(`id:${c.id}`);
         const d = c.phone.replace(/\D/g, '').slice(-9);
@@ -465,70 +550,134 @@ export function buildFullAnalyticsReport(
     if (prev === undefined || t < prev) firstOrderTimeByCustomer.set(key, t);
   }
 
-  const cur = computePeriodRollup(data, win.startMs, win.endMs, filters, segmentMembers, firstOrderTimeByCustomer);
+  const cur = computePeriodRollup(
+    data,
+    win.startMs,
+    win.endMs,
+    filters,
+    segmentMembers,
+    firstOrderTimeByCustomer,
+  );
   const prev = hasCmp
-    ? computePeriodRollup(data, win.comparison.startMs, win.comparison.endMs, filters, segmentMembers, firstOrderTimeByCustomer)
+    ? computePeriodRollup(
+        data,
+        win.comparison.startMs,
+        win.comparison.endMs,
+        filters,
+        segmentMembers,
+        firstOrderTimeByCustomer,
+      )
     : null;
 
-  const costCovPct = cur.totalSoldLineCount > 0 ? Math.round((cur.knownCostLineCount / cur.totalSoldLineCount) * 100) : 100;
-  const costStatus = cur.totalSoldLineCount === 0
-    ? 'not-applicable'
-    : cur.knownCostLineCount === 0
-      ? 'unavailable'
-      : cur.missingCostLineCount > 0
-        ? 'partial'
-        : 'complete';
+  const costCovPct =
+    cur.totalSoldLineCount > 0
+      ? Math.round((cur.knownCostLineCount / cur.totalSoldLineCount) * 100)
+      : 100;
+  const costStatus =
+    cur.totalSoldLineCount === 0
+      ? 'not-applicable'
+      : cur.knownCostLineCount === 0
+        ? 'unavailable'
+        : cur.missingCostLineCount > 0
+          ? 'partial'
+          : 'complete';
 
   const prevCostValid = prev && prev.knownCostLineCount > 0;
   const curAov = cur.ordersCount > 0 ? Math.round(cur.netSales / cur.ordersCount) : 0;
-  const prevAov = prev && prev.ordersCount > 0 ? Math.round(prev.netSales / prev.ordersCount) : null;
-  const curRetRate = cur.purchasingCustomers > 0 ? (cur.returningCustomers / cur.purchasingCustomers) * 100 : 0;
-  const prevRetRate = prev && prev.purchasingCustomers > 0 ? (prev.returningCustomers / prev.purchasingCustomers) * 100 : null;
+  const prevAov =
+    prev && prev.ordersCount > 0 ? Math.round(prev.netSales / prev.ordersCount) : null;
+  const curRetRate =
+    cur.purchasingCustomers > 0 ? (cur.returningCustomers / cur.purchasingCustomers) * 100 : 0;
+  const prevRetRate =
+    prev && prev.purchasingCustomers > 0
+      ? (prev.returningCustomers / prev.purchasingCustomers) * 100
+      : null;
 
-  const curMargin = cur.knownCostLineCount > 0 && cur.coveredNetRevenue > 0
-    ? (cur.knownGrossProfit / cur.coveredNetRevenue) * 100
-    : null;
-  const prevMargin = prevCostValid && prev!.coveredNetRevenue > 0
-    ? (prev!.knownGrossProfit / prev!.coveredNetRevenue) * 100
-    : null;
+  const curMargin =
+    cur.knownCostLineCount > 0 && cur.coveredNetRevenue > 0
+      ? (cur.knownGrossProfit / cur.coveredNetRevenue) * 100
+      : null;
+  const prevMargin =
+    prevCostValid && prev!.coveredNetRevenue > 0
+      ? (prev!.knownGrossProfit / prev!.coveredNetRevenue) * 100
+      : null;
 
   const kpis: Record<string, CompletenessMetric> = {
     grossSales: makeMetric(cur.grossMerchandiseSales, prev?.grossMerchandiseSales ?? null, hasCmp),
     discounts: makeMetric(cur.merchandiseDiscounts, prev?.merchandiseDiscounts ?? null, hasCmp),
     returns: makeMetric(cur.merchandiseReturns, prev?.merchandiseReturns ?? null, hasCmp),
-    netMerchandiseSales: makeMetric(cur.netMerchandiseSales, prev?.netMerchandiseSales ?? null, hasCmp),
-    personalizationSales: makeMetric(cur.personalizationSales, prev?.personalizationSales ?? null, hasCmp),
+    netMerchandiseSales: makeMetric(
+      cur.netMerchandiseSales,
+      prev?.netMerchandiseSales ?? null,
+      hasCmp,
+    ),
+    personalizationSales: makeMetric(
+      cur.personalizationSales,
+      prev?.personalizationSales ?? null,
+      hasCmp,
+    ),
     deliveryRevenue: makeMetric(cur.deliveryRevenue, prev?.deliveryRevenue ?? null, hasCmp),
     netSales: makeMetric(cur.netSales, prev?.netSales ?? null, hasCmp),
     collectedPayments: makeMetric(cur.collectedPayments, prev?.collectedPayments ?? null, hasCmp),
     completedRefunds: makeMetric(cur.completedRefunds, prev?.completedRefunds ?? null, hasCmp),
-    netCollectedPayments: makeMetric(cur.netCollectedPayments, prev?.netCollectedPayments ?? null, hasCmp),
+    netCollectedPayments: makeMetric(
+      cur.netCollectedPayments,
+      prev?.netCollectedPayments ?? null,
+      hasCmp,
+    ),
     ordersCount: makeMetric(cur.ordersCount, prev?.ordersCount ?? null, hasCmp),
     unitsSold: makeMetric(cur.unitsSold, prev?.unitsSold ?? null, hasCmp),
     aov: makeMetric(curAov, prevAov, hasCmp),
-    purchasingCustomers: makeMetric(cur.purchasingCustomers, prev?.purchasingCustomers ?? null, hasCmp),
+    purchasingCustomers: makeMetric(
+      cur.purchasingCustomers,
+      prev?.purchasingCustomers ?? null,
+      hasCmp,
+    ),
     returningCustomerRate: makeMetric(curRetRate, prevRetRate, hasCmp),
     cogs: makeMetric(
       costStatus === 'unavailable' ? null : cur.knownCogs,
       prevCostValid ? prev!.knownCogs : null,
       hasCmp,
       costStatus,
-      { coveragePct: costCovPct, missingCount: cur.missingCostLineCount, note: cur.missingCostLineCount > 0 ? `${cur.missingCostLineCount} sold order item(s) lack historical unit cost.` : undefined },
+      {
+        coveragePct: costCovPct,
+        missingCount: cur.missingCostLineCount,
+        note:
+          cur.missingCostLineCount > 0
+            ? `${cur.missingCostLineCount} sold order item(s) lack historical unit cost.`
+            : undefined,
+      },
     ),
     grossProfit: makeMetric(
       costStatus === 'unavailable' ? null : cur.knownGrossProfit,
       prevCostValid ? prev!.knownGrossProfit : null,
       hasCmp,
       costStatus,
-      { coveragePct: costCovPct, missingCount: cur.missingCostLineCount, note: cur.missingCostLineCount > 0 ? `Known gross profit across ${costCovPct}% cost-covered items (${cur.missingCostLineCount} missing).` : undefined },
+      {
+        coveragePct: costCovPct,
+        missingCount: cur.missingCostLineCount,
+        note:
+          cur.missingCostLineCount > 0
+            ? `Known gross profit across ${costCovPct}% cost-covered items (${cur.missingCostLineCount} missing).`
+            : undefined,
+      },
     ),
-    grossMargin: makeMetric(curMargin, prevMargin, hasCmp, costStatus, { coveragePct: costCovPct, missingCount: cur.missingCostLineCount }),
+    grossMargin: makeMetric(curMargin, prevMargin, hasCmp, costStatus, {
+      coveragePct: costCovPct,
+      missingCount: cur.missingCostLineCount,
+    }),
     providerFees: makeMetric(
       cur.knownProviderFees,
       prev?.knownProviderFees ?? null,
       hasCmp,
       cur.missingFeeTxCount > 0 ? 'partial' : 'complete',
-      { missingCount: cur.missingFeeTxCount, note: cur.missingFeeTxCount > 0 ? `${cur.missingFeeTxCount} transaction(s) have no recorded gateway fee.` : undefined },
+      {
+        missingCount: cur.missingFeeTxCount,
+        note:
+          cur.missingFeeTxCount > 0
+            ? `${cur.missingFeeTxCount} transaction(s) have no recorded gateway fee.`
+            : undefined,
+      },
     ),
   };
 
@@ -537,9 +686,25 @@ export function buildFullAnalyticsReport(
   const cmpBuckets = hasCmp ? buildTimeBuckets(win.comparison, win.granularity) : [];
 
   const timeSeries: TimeSeriesBucketPoint[] = curBuckets.map((b, idx) => {
-    const bRoll = computePeriodRollup(data, b.startMs, b.endMs, filters, segmentMembers, firstOrderTimeByCustomer);
+    const bRoll = computePeriodRollup(
+      data,
+      b.startMs,
+      b.endMs,
+      filters,
+      segmentMembers,
+      firstOrderTimeByCustomer,
+    );
     const cmpBucket = cmpBuckets[idx];
-    const cRoll = cmpBucket ? computePeriodRollup(data, cmpBucket.startMs, cmpBucket.endMs, filters, segmentMembers, firstOrderTimeByCustomer) : null;
+    const cRoll = cmpBucket
+      ? computePeriodRollup(
+          data,
+          cmpBucket.startMs,
+          cmpBucket.endMs,
+          filters,
+          segmentMembers,
+          firstOrderTimeByCustomer,
+        )
+      : null;
     const shipmentsInBucket = data.delivery.shipments.filter(s => {
       const st = Date.parse(s.createdAt);
       return !Number.isNaN(st) && st >= b.startMs && st <= b.endMs;
@@ -555,7 +720,10 @@ export function buildFullAnalyticsReport(
       netSales: bRoll.netSales,
       collectedPayments: bRoll.collectedPayments,
       refunds: bRoll.completedRefunds,
-      grossProfit: bRoll.totalSoldLineCount > 0 && bRoll.knownCostLineCount === 0 ? null : bRoll.knownGrossProfit,
+      grossProfit:
+        bRoll.totalSoldLineCount > 0 && bRoll.knownCostLineCount === 0
+          ? null
+          : bRoll.knownGrossProfit,
       cogs: bRoll.totalSoldLineCount > 0 && bRoll.knownCostLineCount === 0 ? null : bRoll.knownCogs,
       orders: bRoll.ordersCount,
       units: bRoll.unitsSold,
@@ -579,7 +747,12 @@ export function buildFullAnalyticsReport(
   const recognizedInPeriod = data.orders.orders.filter(o => {
     if (!isRecognizedOrder(o)) return false;
     const t = Date.parse(o.createdAt);
-    return !Number.isNaN(t) && t >= win.startMs && t <= win.endMs && orderMatchesOrderLevelFilters(o, data, filters, segmentMembers);
+    return (
+      !Number.isNaN(t) &&
+      t >= win.startMs &&
+      t <= win.endMs &&
+      orderMatchesOrderLevelFilters(o, data, filters, segmentMembers)
+    );
   });
 
   // Sales by Day of Week (Africa/Dar_es_Salaam)
@@ -593,9 +766,17 @@ export function buildFullAnalyticsReport(
   }
 
   // Sales by Order Source
-  const sourceAgg = new Map<string, { source: string; orders: number; units: number; netSales: number }>();
+  const sourceAgg = new Map<
+    string,
+    { source: string; orders: number; units: number; netSales: number }
+  >();
   for (const ord of recognizedInPeriod) {
-    const curS = sourceAgg.get(ord.source) ?? { source: ord.source, orders: 0, units: 0, netSales: 0 };
+    const curS = sourceAgg.get(ord.source) ?? {
+      source: ord.source,
+      orders: 0,
+      units: 0,
+      netSales: 0,
+    };
     curS.orders += 1;
     curS.units += ord.items.reduce((s, i) => s + i.quantity, 0);
     curS.netSales += ord.total;
@@ -671,12 +852,21 @@ export function buildFullAnalyticsReport(
   const editionDemand = new Map<string, { edition: string; units: number; netSales: number }>();
   const seasonDemand = new Map<string, { season: string; units: number; netSales: number }>();
   const categoryDemand = new Map<string, { category: string; units: number; netSales: number }>();
-  const brandDemand = new Map<string, { brandId: string; brandName: string; units: number; netSales: number }>();
-  const jerseyTypeDemand = new Map<string, { jerseyType: string; units: number; netSales: number }>();
+  const brandDemand = new Map<
+    string,
+    { brandId: string; brandName: string; units: number; netSales: number }
+  >();
+  const jerseyTypeDemand = new Map<
+    string,
+    { jerseyType: string; units: number; netSales: number }
+  >();
   const teamBuyers = new Map<string, Set<string>>();
 
   for (const ord of recognizedInPeriod) {
-    const fullMerch = ord.items.reduce((s, i) => s + lineEffectiveUnitPrice(i.snapshot) * i.quantity, 0);
+    const fullMerch = ord.items.reduce(
+      (s, i) => s + lineEffectiveUnitPrice(i.snapshot) * i.quantity,
+      0,
+    );
     const buyerKey = customerIdentityKey(ord);
     for (const it of ord.items) {
       const p = prodMap.get(it.snapshot.productId);
@@ -726,7 +916,8 @@ export function buildFullAnalyticsReport(
       row.grossSales += lineGross;
       row.netSales += lineNet;
       row.totalLines += 1;
-      row.sizeBreakdown[it.snapshot.size] = (row.sizeBreakdown[it.snapshot.size] ?? 0) + it.quantity;
+      row.sizeBreakdown[it.snapshot.size] =
+        (row.sizeBreakdown[it.snapshot.size] ?? 0) + it.quantity;
       if (it.snapshot.personalization) {
         row.personalizationUnits += it.quantity;
         row.personalizationRevenue += printFee;
@@ -744,28 +935,49 @@ export function buildFullAnalyticsReport(
         teamBuyers.set(row.teamId, set);
       }
 
-      const sz = sizeDemand.get(it.snapshot.size) ?? { size: it.snapshot.size, units: 0, netSales: 0 };
-      sz.units += it.quantity; sz.netSales += lineNet; sizeDemand.set(it.snapshot.size, sz);
+      const sz = sizeDemand.get(it.snapshot.size) ?? {
+        size: it.snapshot.size,
+        units: 0,
+        netSales: 0,
+      };
+      sz.units += it.quantity;
+      sz.netSales += lineNet;
+      sizeDemand.set(it.snapshot.size, sz);
 
       const edKey = it.snapshot.edition || 'Standard';
       const ed = editionDemand.get(edKey) ?? { edition: edKey, units: 0, netSales: 0 };
-      ed.units += it.quantity; ed.netSales += lineNet; editionDemand.set(edKey, ed);
+      ed.units += it.quantity;
+      ed.netSales += lineNet;
+      editionDemand.set(edKey, ed);
 
       const snKey = it.snapshot.season || 'Unspecified';
       const sn = seasonDemand.get(snKey) ?? { season: snKey, units: 0, netSales: 0 };
-      sn.units += it.quantity; sn.netSales += lineNet; seasonDemand.set(snKey, sn);
+      sn.units += it.quantity;
+      sn.netSales += lineNet;
+      seasonDemand.set(snKey, sn);
 
       const catKey = row.category || 'club';
       const cat = categoryDemand.get(catKey) ?? { category: catKey, units: 0, netSales: 0 };
-      cat.units += it.quantity; cat.netSales += lineNet; categoryDemand.set(catKey, cat);
+      cat.units += it.quantity;
+      cat.netSales += lineNet;
+      categoryDemand.set(catKey, cat);
 
       const brKey = row.brandId || 'other';
-      const br = brandDemand.get(brKey) ?? { brandId: brKey, brandName: row.brandName || brKey, units: 0, netSales: 0 };
-      br.units += it.quantity; br.netSales += lineNet; brandDemand.set(brKey, br);
+      const br = brandDemand.get(brKey) ?? {
+        brandId: brKey,
+        brandName: row.brandName || brKey,
+        units: 0,
+        netSales: 0,
+      };
+      br.units += it.quantity;
+      br.netSales += lineNet;
+      brandDemand.set(brKey, br);
 
       const jtKey = row.jerseyType || 'home';
       const jt = jerseyTypeDemand.get(jtKey) ?? { jerseyType: jtKey, units: 0, netSales: 0 };
-      jt.units += it.quantity; jt.netSales += lineNet; jerseyTypeDemand.set(jtKey, jt);
+      jt.units += it.quantity;
+      jt.netSales += lineNet;
+      jerseyTypeDemand.set(jtKey, jt);
     }
   }
 
@@ -773,22 +985,26 @@ export function buildFullAnalyticsReport(
     const avgSellingPrice = r.unitsSold > 0 ? Math.round(r.netSales / r.unitsSold) : 0;
     const returnRate = r.unitsSold > 0 ? (r.returnedUnits / r.unitsSold) * 100 : 0;
     const grossProfit = r.knownCostLines > 0 ? r.coveredRevenue - r.knownCogs : null;
-    const grossMargin = grossProfit !== null && r.coveredRevenue > 0 ? (grossProfit / r.coveredRevenue) * 100 : null;
-    const costCoveragePct = r.totalLines > 0 ? Math.round((r.knownCostLines / r.totalLines) * 100) : null;
+    const grossMargin =
+      grossProfit !== null && r.coveredRevenue > 0 ? (grossProfit / r.coveredRevenue) * 100 : null;
+    const costCoveragePct =
+      r.totalLines > 0 ? Math.round((r.knownCostLines / r.totalLines) * 100) : null;
     return { ...r, avgSellingPrice, returnRate, grossProfit, grossMargin, costCoveragePct };
   });
 
   // Sales by Collection
-  const byCollection = data.catalogue.collections.map(col => {
-    const memberIds = new Set(collectionProducts(col, data.catalogue).map(p => p.id));
-    const members = productRows.filter(r => memberIds.has(r.productId));
-    return {
-      collectionId: col.id,
-      name: col.name,
-      units: members.reduce((s, m) => s + m.unitsSold, 0),
-      netSales: members.reduce((s, m) => s + m.netSales, 0),
-    };
-  }).sort((a, b) => b.netSales - a.netSales);
+  const byCollection = data.catalogue.collections
+    .map(col => {
+      const memberIds = new Set(collectionProducts(col, data.catalogue).map(p => p.id));
+      const members = productRows.filter(r => memberIds.has(r.productId));
+      return {
+        collectionId: col.id,
+        name: col.name,
+        units: members.reduce((s, m) => s + m.unitsSold, 0),
+        netSales: members.reduce((s, m) => s + m.netSales, 0),
+      };
+    })
+    .sort((a, b) => b.netSales - a.netSales);
 
   // Deterministic Product Insights
   const productInsights: { id: string; title: string; detail: string; href: string }[] = [];
@@ -821,7 +1037,10 @@ export function buildFullAnalyticsReport(
   }
 
   // Football Demand Intelligence (Clubs, National Teams, Leagues)
-  const totalMerchNet = Math.max(1, productRows.reduce((s, r) => s + r.netSales, 0));
+  const totalMerchNet = Math.max(
+    1,
+    productRows.reduce((s, r) => s + r.netSales, 0),
+  );
   const teamPerformance = data.catalogue.teams.map(team => {
     const rows = productRows.filter(r => r.teamId === team.id);
     const units = rows.reduce((s, r) => s + r.unitsSold, 0);
@@ -854,20 +1073,26 @@ export function buildFullAnalyticsReport(
     };
   });
 
-  const clubPerformance = teamPerformance.filter(t => t.type === 'club').sort((a, b) => b.netSales - a.netSales || b.unitsSold - a.unitsSold);
-  const nationalPerformance = teamPerformance.filter(t => t.type === 'national').sort((a, b) => b.netSales - a.netSales || b.unitsSold - a.unitsSold);
+  const clubPerformance = teamPerformance
+    .filter(t => t.type === 'club')
+    .sort((a, b) => b.netSales - a.netSales || b.unitsSold - a.unitsSold);
+  const nationalPerformance = teamPerformance
+    .filter(t => t.type === 'national')
+    .sort((a, b) => b.netSales - a.netSales || b.unitsSold - a.unitsSold);
 
-  const leaguePerformance = data.catalogue.leagues.map(lg => {
-    const clubs = clubPerformance.filter(c => c.leagueId === lg.id);
-    return {
-      leagueId: lg.id,
-      name: lg.name,
-      country: lg.country,
-      unitsSold: clubs.reduce((s, c) => s + c.unitsSold, 0),
-      netSales: clubs.reduce((s, c) => s + c.netSales, 0),
-      clubsCount: clubs.length,
-    };
-  }).sort((a, b) => b.netSales - a.netSales);
+  const leaguePerformance = data.catalogue.leagues
+    .map(lg => {
+      const clubs = clubPerformance.filter(c => c.leagueId === lg.id);
+      return {
+        leagueId: lg.id,
+        name: lg.name,
+        country: lg.country,
+        unitsSold: clubs.reduce((s, c) => s + c.unitsSold, 0),
+        netSales: clubs.reduce((s, c) => s + c.netSales, 0),
+        clubsCount: clubs.length,
+      };
+    })
+    .sort((a, b) => b.netSales - a.netSales);
 
   // Inventory Analytics (Valuation, Sell-Through, Turnover, Slow-Moving, Aging)
   const slowDays = options?.slowMovingDays ?? 30;
@@ -886,9 +1111,18 @@ export function buildFullAnalyticsReport(
   let verifiedVariantCount = 0;
   let totalTrackedVariantCount = 0;
 
-  const invByLocation = new Map<string, { locationId: string; name: string; onHand: number; available: number; knownCostValue: number }>();
+  const invByLocation = new Map<
+    string,
+    { locationId: string; name: string; onHand: number; available: number; knownCostValue: number }
+  >();
   for (const loc of data.inventory.locations) {
-    invByLocation.set(loc.id, { locationId: loc.id, name: loc.name, onHand: 0, available: 0, knownCostValue: 0 });
+    invByLocation.set(loc.id, {
+      locationId: loc.id,
+      name: loc.name,
+      onHand: 0,
+      available: 0,
+      knownCostValue: 0,
+    });
   }
 
   // Latest receipt timestamp per variant from recorded movements (never invented!)
@@ -910,12 +1144,22 @@ export function buildFullAnalyticsReport(
     const ot = Date.parse(ord.createdAt);
     if (!Number.isNaN(ot) && ot >= slowStartMs) {
       for (const it of ord.items) {
-        recentVariantSales.set(it.snapshot.variantId, (recentVariantSales.get(it.snapshot.variantId) ?? 0) + it.quantity);
+        recentVariantSales.set(
+          it.snapshot.variantId,
+          (recentVariantSales.get(it.snapshot.variantId) ?? 0) + it.quantity,
+        );
       }
     }
   }
 
-  const slowMovingVariants: { variantId: string; productName: string; size: string; sku: string; available: number; unitsSoldInWindow: number }[] = [];
+  const slowMovingVariants: {
+    variantId: string;
+    productName: string;
+    size: string;
+    sku: string;
+    available: number;
+    unitsSoldInWindow: number;
+  }[] = [];
   const agingBuckets = {
     '0-30d': 0,
     '31-60d': 0,
@@ -928,7 +1172,13 @@ export function buildFullAnalyticsReport(
 
   for (const p of data.catalogue.products) {
     for (const v of p.variants) {
-      const row = variantInventoryRow(data.catalogue, data.inventory, p, v, filters.locationId || undefined);
+      const row = variantInventoryRow(
+        data.catalogue,
+        data.inventory,
+        p,
+        v,
+        filters.locationId || undefined,
+      );
       if (row.tracked) totalTrackedVariantCount += 1;
       if (row.tracked && row.verified) {
         verifiedVariantCount += 1;
@@ -986,19 +1236,27 @@ export function buildFullAnalyticsReport(
     if (!locEntry) continue;
     let prodCost: number | null = null;
     for (const p of data.catalogue.products) {
-      if (p.variants.some(v => v.id === bal.variantId)) { prodCost = p.cost; break; }
+      if (p.variants.some(v => v.id === bal.variantId)) {
+        prodCost = p.cost;
+        break;
+      }
     }
     locEntry.onHand += bal.onHand;
     locEntry.available += Math.max(0, bal.onHand - bal.reserved - bal.unavailable);
     if (prodCost !== null) locEntry.knownCostValue += bal.onHand * prodCost;
   }
 
-  const sellThroughPct = verifiedVariantCount > 0 && (cur.unitsSold + totalAvailableUnits) > 0
-    ? (cur.unitsSold / (cur.unitsSold + totalAvailableUnits)) * 100
-    : null;
-  const inventoryTurnover = verifiedVariantCount > 0 && cur.knownCostLineCount > 0 && knownInventoryCostValue > 0 && missingCostVariantCount === 0
-    ? cur.knownCogs / knownInventoryCostValue
-    : null;
+  const sellThroughPct =
+    verifiedVariantCount > 0 && cur.unitsSold + totalAvailableUnits > 0
+      ? (cur.unitsSold / (cur.unitsSold + totalAvailableUnits)) * 100
+      : null;
+  const inventoryTurnover =
+    verifiedVariantCount > 0 &&
+    cur.knownCostLineCount > 0 &&
+    knownInventoryCostValue > 0 &&
+    missingCostVariantCount === 0
+      ? cur.knownCogs / knownInventoryCostValue
+      : null;
 
   let movementsReceivedInPeriod = 0;
   let movementsFulfilledInPeriod = 0;
@@ -1010,16 +1268,19 @@ export function buildFullAnalyticsReport(
   }
 
   // Customer Analytics & Retention Cohorts
-  const customerLifetimeMap = new Map<string, {
-    key: string;
-    name: string;
-    customerId?: string;
-    orders: number;
-    netSpend: number;
-    firstOrderAt: string;
-    lastOrderAt: string;
-    source: string;
-  }>();
+  const customerLifetimeMap = new Map<
+    string,
+    {
+      key: string;
+      name: string;
+      customerId?: string;
+      orders: number;
+      netSpend: number;
+      firstOrderAt: string;
+      lastOrderAt: string;
+      source: string;
+    }
+  >();
 
   for (const ord of data.orders.orders) {
     if (!isRecognizedOrder(ord)) continue;
@@ -1050,12 +1311,20 @@ export function buildFullAnalyticsReport(
 
   const allBuyers = [...customerLifetimeMap.values()].sort((a, b) => b.netSpend - a.netSpend);
   const repeatBuyersAllTime = allBuyers.filter(b => b.orders >= 2).length;
-  const repeatPurchaseRateAllTime = allBuyers.length > 0 ? (repeatBuyersAllTime / allBuyers.length) * 100 : 0;
-  const avgCustomerSpend = allBuyers.length > 0 ? Math.round(allBuyers.reduce((s, b) => s + b.netSpend, 0) / allBuyers.length) : 0;
-  const avgOrdersPerCustomer = allBuyers.length > 0 ? allBuyers.reduce((s, b) => s + b.orders, 0) / allBuyers.length : 0;
+  const repeatPurchaseRateAllTime =
+    allBuyers.length > 0 ? (repeatBuyersAllTime / allBuyers.length) * 100 : 0;
+  const avgCustomerSpend =
+    allBuyers.length > 0
+      ? Math.round(allBuyers.reduce((s, b) => s + b.netSpend, 0) / allBuyers.length)
+      : 0;
+  const avgOrdersPerCustomer =
+    allBuyers.length > 0 ? allBuyers.reduce((s, b) => s + b.orders, 0) / allBuyers.length : 0;
 
   // Monthly Retention Cohorts (M0, M+1, M+2, M+3)
-  const cohortBuckets = new Map<string, { cohortMonth: string; size: number; activeByOffset: [number, number, number, number] }>();
+  const cohortBuckets = new Map<
+    string,
+    { cohortMonth: string; size: number; activeByOffset: [number, number, number, number] }
+  >();
   const customerOrderMonths = new Map<string, Set<string>>();
   for (const ord of data.orders.orders) {
     if (!isRecognizedOrder(ord)) continue;
@@ -1066,28 +1335,59 @@ export function buildFullAnalyticsReport(
     customerOrderMonths.set(key, set);
   }
   for (const buyer of allBuyers) {
-    const firstYm = new Date(Date.parse(buyer.firstOrderAt) + 3 * 3600_000).toISOString().slice(0, 7);
-    const entry = cohortBuckets.get(firstYm) ?? { cohortMonth: firstYm, size: 0, activeByOffset: [0, 0, 0, 0] };
+    const firstYm = new Date(Date.parse(buyer.firstOrderAt) + 3 * 3600_000)
+      .toISOString()
+      .slice(0, 7);
+    const entry = cohortBuckets.get(firstYm) ?? {
+      cohortMonth: firstYm,
+      size: 0,
+      activeByOffset: [0, 0, 0, 0],
+    };
     entry.size += 1;
     const months = customerOrderMonths.get(buyer.key) ?? new Set<string>();
     const [fy, fm] = firstYm.split('-').map(Number);
     for (let offset = 0; offset <= 3; offset++) {
       let ty = fy;
       let tm = fm + offset;
-      while (tm > 12) { tm -= 12; ty += 1; }
+      while (tm > 12) {
+        tm -= 12;
+        ty += 1;
+      }
       const targetYm = `${ty}-${String(tm).padStart(2, '0')}`;
       if (months.has(targetYm)) entry.activeByOffset[offset] += 1;
     }
     cohortBuckets.set(firstYm, entry);
   }
-  const retentionCohorts = [...cohortBuckets.values()].sort((a, b) => a.cohortMonth.localeCompare(b.cohortMonth)).slice(-6);
+  const retentionCohorts = [...cohortBuckets.values()]
+    .sort((a, b) => a.cohortMonth.localeCompare(b.cohortMonth))
+    .slice(-6);
 
   // Geographic Analytics (Tanzania Regions & Districts)
-  const regionMap = new Map<string, { region: string; orders: number; deliveredOrders: number; units: number; netSales: number; deliveryFees: number }>();
-  const districtMap = new Map<string, { region: string; district: string; orders: number; units: number; netSales: number }>();
+  const regionMap = new Map<
+    string,
+    {
+      region: string;
+      orders: number;
+      deliveredOrders: number;
+      units: number;
+      netSales: number;
+      deliveryFees: number;
+    }
+  >();
+  const districtMap = new Map<
+    string,
+    { region: string; district: string; orders: number; units: number; netSales: number }
+  >();
   for (const ord of recognizedInPeriod) {
     const reg = ord.address.region || 'Unspecified';
-    const rRow = regionMap.get(reg) ?? { region: reg, orders: 0, deliveredOrders: 0, units: 0, netSales: 0, deliveryFees: 0 };
+    const rRow = regionMap.get(reg) ?? {
+      region: reg,
+      orders: 0,
+      deliveredOrders: 0,
+      units: 0,
+      netSales: 0,
+      deliveryFees: 0,
+    };
     const qty = ord.items.reduce((s, i) => s + i.quantity, 0);
     rRow.orders += 1;
     if (ord.fulfillmentStatus === 'delivered') rRow.deliveredOrders += 1;
@@ -1098,7 +1398,13 @@ export function buildFullAnalyticsReport(
 
     if (ord.address.district) {
       const dKey = `${reg}::${ord.address.district}`;
-      const dRow = districtMap.get(dKey) ?? { region: reg, district: ord.address.district, orders: 0, units: 0, netSales: 0 };
+      const dRow = districtMap.get(dKey) ?? {
+        region: reg,
+        district: ord.address.district,
+        orders: 0,
+        units: 0,
+        netSales: 0,
+      };
       dRow.orders += 1;
       dRow.units += qty;
       dRow.netSales += ord.total;
@@ -1120,7 +1426,8 @@ export function buildFullAnalyticsReport(
   for (const ord of recognizedInPeriod) {
     for (const it of ord.items) {
       const p = prodMap.get(it.snapshot.productId);
-      if (p?.personalization.enabled || it.snapshot.personalization) eligibleJerseysSold += it.quantity;
+      if (p?.personalization.enabled || it.snapshot.personalization)
+        eligibleJerseysSold += it.quantity;
       if (it.snapshot.personalization) personalizedJerseysSold += it.quantity;
     }
   }
@@ -1129,14 +1436,19 @@ export function buildFullAnalyticsReport(
     return !Number.isNaN(jt) && jt >= win.startMs && jt <= win.endMs;
   });
   const completedJobs = jobsInPeriod.filter(j => j.status === 'completed');
-  const pendingJobs = data.orders.jobs.filter(j => ['pending', 'in-progress', 'quality-check', 'rework-required'].includes(j.status));
-  const reworkedJobs = jobsInPeriod.filter(j => !!j.reworkReason.trim() || j.status === 'rework-required');
+  const pendingJobs = data.orders.jobs.filter(j =>
+    ['pending', 'in-progress', 'quality-check', 'rework-required'].includes(j.status),
+  );
+  const reworkedJobs = jobsInPeriod.filter(
+    j => !!j.reworkReason.trim() || j.status === 'rework-required',
+  );
   const prodDurationsHrs = completedJobs
     .filter(j => j.startedAt && j.completedAt)
     .map(j => Math.max(0, (Date.parse(j.completedAt!) - Date.parse(j.startedAt!)) / 3600_000));
-  const avgProductionHours = prodDurationsHrs.length > 0
-    ? prodDurationsHrs.reduce((s, h) => s + h, 0) / prodDurationsHrs.length
-    : null;
+  const avgProductionHours =
+    prodDurationsHrs.length > 0
+      ? prodDurationsHrs.reduce((s, h) => s + h, 0) / prodDurationsHrs.length
+      : null;
 
   const numberCounts = new Map<string, number>();
   for (const ord of recognizedInPeriod) {
@@ -1153,42 +1465,50 @@ export function buildFullAnalyticsReport(
     .slice(0, 10);
 
   // Marketing Analytics
-  const campaignRows = data.marketing.campaigns.filter(c => c.status !== 'archived').map(c => {
-    const attrOrders = recognizedInPeriod.filter(o => !!c.discountId && o.appliedDiscounts?.some(d => d.discountId === c.discountId));
-    return {
-      id: c.id,
-      name: c.name,
-      type: c.type,
-      discountId: c.discountId,
-      status: effectiveCampaignStatus(c, nowIso),
-      startAt: c.startAt,
-      endAt: c.endAt,
-      attributedOrders: attrOrders.length,
-      attributedNetSales: attrOrders.reduce((s, o) => s + o.total, 0),
-      discountValue: attrOrders.reduce((s, o) => s + o.discountTotal, 0),
-      allTimeAttributedOrders: countCampaignAttributedOrders(c, data.orders.orders),
-    };
-  });
-
-  const discountRows = data.discounts.discounts.filter(d => d.status !== 'archived').map(d => {
-    const redemptions = data.discounts.redemptions.filter(r => {
-      if (r.discountId !== d.id || r.status !== 'active') return false;
-      const rt = Date.parse(r.createdAt);
-      return !Number.isNaN(rt) && rt >= win.startMs && rt <= win.endMs;
+  const campaignRows = data.marketing.campaigns
+    .filter(c => c.status !== 'archived')
+    .map(c => {
+      const attrOrders = recognizedInPeriod.filter(
+        o => !!c.discountId && o.appliedDiscounts?.some(d => d.discountId === c.discountId),
+      );
+      return {
+        id: c.id,
+        name: c.name,
+        type: c.type,
+        discountId: c.discountId,
+        status: effectiveCampaignStatus(c, nowIso),
+        startAt: c.startAt,
+        endAt: c.endAt,
+        attributedOrders: attrOrders.length,
+        attributedNetSales: attrOrders.reduce((s, o) => s + o.total, 0),
+        discountValue: attrOrders.reduce((s, o) => s + o.discountTotal, 0),
+        allTimeAttributedOrders: countCampaignAttributedOrders(c, data.orders.orders),
+      };
     });
-    const matchedOrders = recognizedInPeriod.filter(o => o.appliedDiscounts?.some(ad => ad.discountId === d.id));
-    const netSales = matchedOrders.reduce((s, o) => s + o.total, 0);
-    return {
-      id: d.id,
-      name: d.name,
-      code: d.code || '(Automatic)',
-      type: d.type,
-      redemptions: redemptions.length,
-      discountValue: redemptions.reduce((s, r) => s + r.totalDiscount, 0),
-      netSales,
-      aov: matchedOrders.length > 0 ? Math.round(netSales / matchedOrders.length) : 0,
-    };
-  });
+
+  const discountRows = data.discounts.discounts
+    .filter(d => d.status !== 'archived')
+    .map(d => {
+      const redemptions = data.discounts.redemptions.filter(r => {
+        if (r.discountId !== d.id || r.status !== 'active') return false;
+        const rt = Date.parse(r.createdAt);
+        return !Number.isNaN(rt) && rt >= win.startMs && rt <= win.endMs;
+      });
+      const matchedOrders = recognizedInPeriod.filter(o =>
+        o.appliedDiscounts?.some(ad => ad.discountId === d.id),
+      );
+      const netSales = matchedOrders.reduce((s, o) => s + o.total, 0);
+      return {
+        id: d.id,
+        name: d.name,
+        code: d.code || '(Automatic)',
+        type: d.type,
+        redemptions: redemptions.length,
+        discountValue: redemptions.reduce((s, r) => s + r.totalDiscount, 0),
+        netSales,
+        aov: matchedOrders.length > 0 ? Math.round(netSales / matchedOrders.length) : 0,
+      };
+    });
 
   const flashSaleRows = data.marketing.flashSales.map(fs => {
     const fsStart = Date.parse(fs.startAt);
@@ -1205,10 +1525,15 @@ export function buildFullAnalyticsReport(
       const matchedItems = o.items.filter(i => fs.productIds.includes(i.snapshot.productId));
       if (matchedItems.length > 0) {
         eligibleUnits += matchedItems.reduce((s, i) => s + i.quantity, 0);
-        windowSales += matchedItems.reduce((s, i) => s + lineEffectiveUnitPrice(i.snapshot) * i.quantity, 0);
+        windowSales += matchedItems.reduce(
+          (s, i) => s + lineEffectiveUnitPrice(i.snapshot) * i.quantity,
+          0,
+        );
       }
       if (fs.discountId) {
-        attributedDiscountVal += (o.appliedDiscounts ?? []).filter(d => d.discountId === fs.discountId).reduce((s, d) => s + d.merchandiseDiscount, 0);
+        attributedDiscountVal += (o.appliedDiscounts ?? [])
+          .filter(d => d.discountId === fs.discountId)
+          .reduce((s, d) => s + d.merchandiseDiscount, 0);
       }
     }
     return {
@@ -1226,20 +1551,37 @@ export function buildFullAnalyticsReport(
   // Payment Analytics
   const txsInPeriod = data.payments.transactions.filter(t => {
     const tt = Date.parse(t.createdAt);
-    return !Number.isNaN(tt) && tt >= win.startMs && tt <= win.endMs && (!filters.paymentMethod || t.method === filters.paymentMethod);
+    return (
+      !Number.isNaN(tt) &&
+      tt >= win.startMs &&
+      tt <= win.endMs &&
+      (!filters.paymentMethod || t.method === filters.paymentMethod)
+    );
   });
-  const paymentByMethodMap = new Map<string, {
-    method: string;
-    attempts: number;
-    successful: number;
-    failed: number;
-    pending: number;
-    collectedAmount: number;
-    refundAmount: number;
-    knownFees: number;
-  }>();
+  const paymentByMethodMap = new Map<
+    string,
+    {
+      method: string;
+      attempts: number;
+      successful: number;
+      failed: number;
+      pending: number;
+      collectedAmount: number;
+      refundAmount: number;
+      knownFees: number;
+    }
+  >();
   for (const tx of txsInPeriod) {
-    const m = paymentByMethodMap.get(tx.method) ?? { method: tx.method, attempts: 0, successful: 0, failed: 0, pending: 0, collectedAmount: 0, refundAmount: 0, knownFees: 0 };
+    const m = paymentByMethodMap.get(tx.method) ?? {
+      method: tx.method,
+      attempts: 0,
+      successful: 0,
+      failed: 0,
+      pending: 0,
+      collectedAmount: 0,
+      refundAmount: 0,
+      knownFees: 0,
+    };
     m.attempts += 1;
     if (tx.status === 'successful') {
       m.successful += 1;
@@ -1256,18 +1598,30 @@ export function buildFullAnalyticsReport(
     if (rfd.status !== 'completed') continue;
     const rt = Date.parse(rfd.completedAt ?? rfd.updatedAt);
     if (Number.isNaN(rt) || rt < win.startMs || rt > win.endMs) continue;
-    const m = paymentByMethodMap.get(rfd.method) ?? { method: rfd.method, attempts: 0, successful: 0, failed: 0, pending: 0, collectedAmount: 0, refundAmount: 0, knownFees: 0 };
+    const m = paymentByMethodMap.get(rfd.method) ?? {
+      method: rfd.method,
+      attempts: 0,
+      successful: 0,
+      failed: 0,
+      pending: 0,
+      collectedAmount: 0,
+      refundAmount: 0,
+      knownFees: 0,
+    };
     m.refundAmount += rfd.amount;
     paymentByMethodMap.set(rfd.method, m);
   }
-  const paymentMethodsTable = [...paymentByMethodMap.values()].map(m => ({
-    ...m,
-    attemptSuccessRate: m.attempts > 0 ? (m.successful / m.attempts) * 100 : 0,
-  })).sort((a, b) => b.collectedAmount - a.collectedAmount);
+  const paymentMethodsTable = [...paymentByMethodMap.values()]
+    .map(m => ({
+      ...m,
+      attemptSuccessRate: m.attempts > 0 ? (m.successful / m.attempts) * 100 : 0,
+    }))
+    .sort((a, b) => b.collectedAmount - a.collectedAmount);
 
-  const attemptSuccessRate = txsInPeriod.length > 0
-    ? (txsInPeriod.filter(t => t.status === 'successful').length / txsInPeriod.length) * 100
-    : null;
+  const attemptSuccessRate =
+    txsInPeriod.length > 0
+      ? (txsInPeriod.filter(t => t.status === 'successful').length / txsInPeriod.length) * 100
+      : null;
 
   // Delivery Analytics
   const shipmentsInPeriod = data.delivery.shipments.filter(s => {
@@ -1275,15 +1629,22 @@ export function buildFullAnalyticsReport(
     return !Number.isNaN(st) && st >= win.startMs && st <= win.endMs;
   });
   const deliveredShipments = shipmentsInPeriod.filter(s => s.status === 'delivered');
-  const activeShipments = shipmentsInPeriod.filter(s => ['pending', 'ready-to-dispatch', 'dispatched', 'in-transit', 'out-for-delivery'].includes(s.status));
-  const exceptionShipments = shipmentsInPeriod.filter(s => ['delivery-attempted', 'failed', 'returned-to-sender'].includes(s.status));
+  const activeShipments = shipmentsInPeriod.filter(s =>
+    ['pending', 'ready-to-dispatch', 'dispatched', 'in-transit', 'out-for-delivery'].includes(
+      s.status,
+    ),
+  );
+  const exceptionShipments = shipmentsInPeriod.filter(s =>
+    ['delivery-attempted', 'failed', 'returned-to-sender'].includes(s.status),
+  );
 
   const transitHoursList = deliveredShipments
     .filter(s => s.dispatchedAt && s.deliveredAt)
     .map(s => Math.max(0, (Date.parse(s.deliveredAt!) - Date.parse(s.dispatchedAt!)) / 3600_000));
-  const avgTransitHours = transitHoursList.length > 0
-    ? transitHoursList.reduce((s, h) => s + h, 0) / transitHoursList.length
-    : null;
+  const avgTransitHours =
+    transitHoursList.length > 0
+      ? transitHoursList.reduce((s, h) => s + h, 0) / transitHoursList.length
+      : null;
 
   const prepHoursList = shipmentsInPeriod
     .filter(s => s.dispatchedAt)
@@ -1292,20 +1653,28 @@ export function buildFullAnalyticsReport(
       if (!ord) return [];
       return [Math.max(0, (Date.parse(s.dispatchedAt!) - Date.parse(ord.createdAt)) / 3600_000)];
     });
-  const avgPrepHours = prepHoursList.length > 0
-    ? prepHoursList.reduce((s, h) => s + h, 0) / prepHoursList.length
-    : null;
+  const avgPrepHours =
+    prepHoursList.length > 0
+      ? prepHoursList.reduce((s, h) => s + h, 0) / prepHoursList.length
+      : null;
 
   // On-time delivery: ONLY evaluated when estimatedDelivery is an explicit ISO/YYYY-MM-DD promised date!
-  const promisedDelivered = deliveredShipments.filter(s => /^\d{4}-\d{2}-\d{2}/.test(s.estimatedDelivery.trim()) && !!s.deliveredAt);
-  const onTimeCount = promisedDelivered.filter(s => s.deliveredAt!.slice(0, 10) <= s.estimatedDelivery.trim().slice(0, 10)).length;
-  const onTimeRate = promisedDelivered.length > 0 ? (onTimeCount / promisedDelivered.length) * 100 : null;
+  const promisedDelivered = deliveredShipments.filter(
+    s => /^\d{4}-\d{2}-\d{2}/.test(s.estimatedDelivery.trim()) && !!s.deliveredAt,
+  );
+  const onTimeCount = promisedDelivered.filter(
+    s => s.deliveredAt!.slice(0, 10) <= s.estimatedDelivery.trim().slice(0, 10),
+  ).length;
+  const onTimeRate =
+    promisedDelivered.length > 0 ? (onTimeCount / promisedDelivered.length) * 100 : null;
 
   const providerPerf = data.delivery.providers.map(prov => {
     const mine = shipmentsInPeriod.filter(s => s.providerId === prov.id);
     const deliv = mine.filter(s => s.status === 'delivered');
     const failed = mine.filter(s => s.status === 'failed' || s.status === 'returned-to-sender');
-    const hrs = deliv.filter(s => s.dispatchedAt && s.deliveredAt).map(s => Math.max(0, (Date.parse(s.deliveredAt!) - Date.parse(s.dispatchedAt!)) / 3600_000));
+    const hrs = deliv
+      .filter(s => s.dispatchedAt && s.deliveredAt)
+      .map(s => Math.max(0, (Date.parse(s.deliveredAt!) - Date.parse(s.dispatchedAt!)) / 3600_000));
     return {
       providerId: prov.id,
       name: prov.name,
@@ -1366,7 +1735,10 @@ export function buildFullAnalyticsReport(
       agingBuckets,
       byLocation: [...invByLocation.values()],
       bySize: [...invBySize.entries()].map(([size, available]) => ({ size, available })),
-      byCategory: [...invByCategory.entries()].map(([category, available]) => ({ category, available })),
+      byCategory: [...invByCategory.entries()].map(([category, available]) => ({
+        category,
+        available,
+      })),
     },
     customers: {
       totalProfiles: data.customers.customers.length,
@@ -1379,7 +1751,14 @@ export function buildFullAnalyticsReport(
       topCustomers: allBuyers.slice(0, 50),
       cohorts: retentionCohorts,
       segments: data.customers.segments.map(seg => {
-        const matched = evaluateSegment(seg, data.customers, data.orders.orders, data.orders.returns, data.catalogue, nowMs);
+        const matched = evaluateSegment(
+          seg,
+          data.customers,
+          data.orders.orders,
+          data.orders.returns,
+          data.catalogue,
+          nowMs,
+        );
         return { id: seg.id, name: seg.name, memberCount: matched.length };
       }),
     },
@@ -1387,22 +1766,26 @@ export function buildFullAnalyticsReport(
       regionsCount: byRegion.length,
       topRegion: byRegion[0]?.region ?? null,
       deliveredOrders: byRegion.reduce((s, r) => s + r.deliveredOrders, 0),
-      avgDeliveryCharge: cur.ordersCount > 0 ? Math.round(cur.deliveryRevenue / cur.ordersCount) : 0,
+      avgDeliveryCharge:
+        cur.ordersCount > 0 ? Math.round(cur.deliveryRevenue / cur.ordersCount) : 0,
       byRegion,
       byDistrict,
     },
     personalization: {
       personalizedUnitsSold: personalizedJerseysSold,
       eligibleUnitsSold: eligibleJerseysSold,
-      attachRatePct: eligibleJerseysSold > 0 ? (personalizedJerseysSold / eligibleJerseysSold) * 100 : 0,
+      attachRatePct:
+        eligibleJerseysSold > 0 ? (personalizedJerseysSold / eligibleJerseysSold) * 100 : 0,
       revenue: cur.personalizationSales,
       completedJobsCount: completedJobs.length,
       pendingJobsCount: pendingJobs.length,
       avgProductionHours,
-      reworkRatePct: jobsInPeriod.length > 0 ? (reworkedJobs.length / jobsInPeriod.length) * 100 : 0,
-      qcPassRatePct: completedJobs.length > 0
-        ? (completedJobs.filter(j => !j.reworkReason.trim()).length / completedJobs.length) * 100
-        : null,
+      reworkRatePct:
+        jobsInPeriod.length > 0 ? (reworkedJobs.length / jobsInPeriod.length) * 100 : 0,
+      qcPassRatePct:
+        completedJobs.length > 0
+          ? (completedJobs.filter(j => !j.reworkReason.trim()).length / completedJobs.length) * 100
+          : null,
       popularNumbers,
     },
     marketing: {
@@ -1419,12 +1802,20 @@ export function buildFullAnalyticsReport(
     payments: {
       totalAttempts: txsInPeriod.length,
       successfulCount: txsInPeriod.filter(t => t.status === 'successful').length,
-      pendingCount: txsInPeriod.filter(t => ['created', 'pending', 'requires-action', 'under-review'].includes(t.status)).length,
+      pendingCount: txsInPeriod.filter(t =>
+        ['created', 'pending', 'requires-action', 'under-review'].includes(t.status),
+      ).length,
       failedCount: txsInPeriod.filter(t => t.status === 'failed' || t.status === 'expired').length,
       attemptSuccessRate,
-      unreconciledCount: data.payments.transactions.filter(t => t.reconciliationStatus === 'unreconciled').length,
-      discrepancyCount: data.payments.transactions.filter(t => t.reconciliationStatus === 'discrepancy').length,
-      duplicateCount: data.payments.transactions.filter(t => t.duplicateFlag || t.reconciliationStatus === 'duplicate').length,
+      unreconciledCount: data.payments.transactions.filter(
+        t => t.reconciliationStatus === 'unreconciled',
+      ).length,
+      discrepancyCount: data.payments.transactions.filter(
+        t => t.reconciliationStatus === 'discrepancy',
+      ).length,
+      duplicateCount: data.payments.transactions.filter(
+        t => t.duplicateFlag || t.reconciliationStatus === 'duplicate',
+      ).length,
       methodsTable: paymentMethodsTable,
     },
     delivery: {
@@ -1432,7 +1823,10 @@ export function buildFullAnalyticsReport(
       deliveredCount: deliveredShipments.length,
       activeCount: activeShipments.length,
       exceptionCount: exceptionShipments.length,
-      completionRate: shipmentsInPeriod.length > 0 ? (deliveredShipments.length / shipmentsInPeriod.length) * 100 : 0,
+      completionRate:
+        shipmentsInPeriod.length > 0
+          ? (deliveredShipments.length / shipmentsInPeriod.length) * 100
+          : 0,
       avgPrepHours,
       avgTransitHours,
       onTimeRate,

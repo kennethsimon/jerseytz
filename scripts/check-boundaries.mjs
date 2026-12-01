@@ -51,11 +51,22 @@ for (const file of collectSourceFiles(join(root, 'apps', 'admin'))) {
   const content = readFileSync(file, 'utf8');
   const isClient = /^\s*['"]use client['"]/.test(content);
   for (const spec of extractImports(content)) {
-    if (spec.includes('/storefront/app') || spec.includes('/storefront/lib') || spec.startsWith('@jerseytz/storefront')) {
+    if (
+      spec.includes('/storefront/app') ||
+      spec.includes('/storefront/lib') ||
+      spec.startsWith('@jerseytz/storefront')
+    ) {
       violations.push(`${relative(root, file)}: prohibited cross-app import "${spec}"`);
     }
-    if (isClient && (spec === '@jerseytz/dev-persistence' || spec.endsWith('/repository') || spec.endsWith('/repository.ts'))) {
-      violations.push(`${relative(root, file)}: client component cannot import server persistence "${spec}"`);
+    if (
+      isClient &&
+      (spec === '@jerseytz/dev-persistence' ||
+        spec.endsWith('/repository') ||
+        spec.endsWith('/repository.ts'))
+    ) {
+      violations.push(
+        `${relative(root, file)}: client component cannot import server persistence "${spec}"`,
+      );
     }
   }
 }
@@ -71,7 +82,9 @@ for (const file of collectSourceFiles(join(root, 'packages', 'contracts'))) {
       spec.startsWith('node:fs') ||
       spec === 'fs'
     ) {
-      violations.push(`${relative(root, file)}: @jerseytz/contracts must remain dependency-free (found "${spec}")`);
+      violations.push(
+        `${relative(root, file)}: @jerseytz/contracts must remain dependency-free (found "${spec}")`,
+      );
     }
   }
 }
@@ -100,7 +113,9 @@ for (const file of collectSourceFiles(join(root, 'packages', 'config'))) {
   const content = readFileSync(file, 'utf8');
   for (const spec of extractImports(content)) {
     if (spec.startsWith('@jerseytz/') && !spec.startsWith('@jerseytz/contracts')) {
-      violations.push(`${relative(root, file)}: @jerseytz/config circular/illegal dependency "${spec}"`);
+      violations.push(
+        `${relative(root, file)}: @jerseytz/config circular/illegal dependency "${spec}"`,
+      );
     }
   }
 }

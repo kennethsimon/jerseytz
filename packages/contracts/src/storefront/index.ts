@@ -130,7 +130,12 @@ export type HomepageSection =
       type: 'store-benefits';
       visible: boolean;
       title: string;
-      items: { id: string; icon: 'truck' | 'wallet' | 'shirt' | 'help'; title: string; description: string }[];
+      items: {
+        id: string;
+        icon: 'truck' | 'wallet' | 'shirt' | 'help';
+        title: string;
+        description: string;
+      }[];
     }
   | {
       id: string;

@@ -37,7 +37,10 @@ export class InventoryError extends Error {
 const natural = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 1_000_000_000;
 
-function findVariant(catalogue: Catalogue, variantId: string): { product: ManagedProduct; variant: Variant } {
+function findVariant(
+  catalogue: Catalogue,
+  variantId: string,
+): { product: ManagedProduct; variant: Variant } {
   for (const product of catalogue.products) {
     const variant = product.variants.find(row => row.id === variantId);
     if (variant) return { product, variant };
@@ -52,17 +55,27 @@ function findLocation(state: InventoryState, locationId: string): InventoryLocat
 }
 
 function upsertBalance(state: InventoryState, next: InventoryBalance) {
-  const index = state.balances.findIndex(row => row.variantId === next.variantId && row.locationId === next.locationId);
+  const index = state.balances.findIndex(
+    row => row.variantId === next.variantId && row.locationId === next.locationId,
+  );
   if (index >= 0) state.balances[index] = next;
   else state.balances.push(next);
 }
 
-function ensureTrackedConfig(state: InventoryState, variant: Variant, locationId: string): VariantInventoryConfig {
+function ensureTrackedConfig(
+  state: InventoryState,
+  variant: Variant,
+  locationId: string,
+): VariantInventoryConfig {
   const index = state.configs.findIndex(row => row.variantId === variant.id);
   if (index >= 0) {
     const existing = state.configs[index];
     if (!existing.tracked) {
-      const updated = { ...existing, tracked: true, lowStockThreshold: existing.lowStockThreshold ?? state.settings.defaultLowStockThreshold };
+      const updated = {
+        ...existing,
+        tracked: true,
+        lowStockThreshold: existing.lowStockThreshold ?? state.settings.defaultLowStockThreshold,
+      };
       state.configs[index] = updated;
       return updated;
     }
@@ -126,16 +139,22 @@ export function applyAdjustment(
   if (recordKey(state, input.idempotencyKey)) return current;
 
   const location = findLocation(state, input.locationId);
-  if (!location.active) throw new InventoryError(`Location "${location.name}" is inactive. Reactivate it before adjusting stock.`);
+  if (!location.active)
+    throw new InventoryError(
+      `Location "${location.name}" is inactive. Reactivate it before adjusting stock.`,
+    );
 
   const now = new Date().toISOString();
   const seen = new Set<string>();
 
   for (const line of input.lines) {
-    if (seen.has(line.variantId)) throw new InventoryError('Each variant can only appear once in a single adjustment.');
+    if (seen.has(line.variantId))
+      throw new InventoryError('Each variant can only appear once in a single adjustment.');
     seen.add(line.variantId);
-    if (!natural(line.quantity)) throw new InventoryError('Quantities must be non-negative whole numbers.');
-    if (input.type !== 'set' && line.quantity <= 0) throw new InventoryError('Adjustment quantity must be greater than zero.');
+    if (!natural(line.quantity))
+      throw new InventoryError('Quantities must be non-negative whole numbers.');
+    if (input.type !== 'set' && line.quantity <= 0)
+      throw new InventoryError('Adjustment quantity must be greater than zero.');
 
     const { product, variant } = findVariant(catalogue, line.variantId);
     ensureTrackedConfig(state, variant, location.id);
@@ -150,40 +169,55 @@ export function applyAdjustment(
       delta = line.quantity;
     } else if (input.type === 'remove') {
       if (line.quantity > prevAvailable) {
-        throw new InventoryError(`Cannot remove ${line.quantity} of ${variant.sku}; only ${prevAvailable} available at ${location.name}.`);
+        throw new InventoryError(
+          `Cannot remove ${line.quantity} of ${variant.sku}; only ${prevAvailable} available at ${location.name}.`,
+        );
       }
       next.onHand = prev.onHand - line.quantity;
       delta = -line.quantity;
     } else if (input.type === 'set') {
       const committed = prev.reserved + prev.unavailable;
       if (line.quantity < committed) {
-        throw new InventoryError(`Cannot set ${variant.sku} on-hand to ${line.quantity}; ${committed} units are reserved or unavailable.`);
+        throw new InventoryError(
+          `Cannot set ${variant.sku} on-hand to ${line.quantity}; ${committed} units are reserved or unavailable.`,
+        );
       }
       next.onHand = line.quantity;
       delta = next.onHand - prev.onHand;
     } else if (input.type === 'damage') {
       if (line.quantity > prevAvailable) {
-        throw new InventoryError(`Cannot mark ${line.quantity} of ${variant.sku} damaged; only ${prevAvailable} sellable units available.`);
+        throw new InventoryError(
+          `Cannot mark ${line.quantity} of ${variant.sku} damaged; only ${prevAvailable} sellable units available.`,
+        );
       }
       next.unavailable = prev.unavailable + line.quantity;
       delta = -line.quantity;
     } else if (input.type === 'restore') {
       if (line.quantity > prev.unavailable) {
-        throw new InventoryError(`Cannot restore ${line.quantity} of ${variant.sku}; only ${prev.unavailable} unavailable units recorded.`);
+        throw new InventoryError(
+          `Cannot restore ${line.quantity} of ${variant.sku}; only ${prev.unavailable} unavailable units recorded.`,
+        );
       }
       next.unavailable = prev.unavailable - line.quantity;
       delta = line.quantity;
     } else if (input.type === 'correct') {
       const committed = prev.reserved + prev.unavailable;
       if (line.quantity < committed) {
-        throw new InventoryError(`Corrected quantity for ${variant.sku} (${line.quantity}) cannot be less than reserved + unavailable (${committed}).`);
+        throw new InventoryError(
+          `Corrected quantity for ${variant.sku} (${line.quantity}) cannot be less than reserved + unavailable (${committed}).`,
+        );
       }
       next.onHand = line.quantity;
       delta = next.onHand - prev.onHand;
     }
 
     const nextAvailable = availableUnits(next);
-    if (next.onHand < 0 || next.reserved < 0 || next.unavailable < 0 || next.reserved + next.unavailable > next.onHand) {
+    if (
+      next.onHand < 0 ||
+      next.reserved < 0 ||
+      next.unavailable < 0 ||
+      next.reserved + next.unavailable > next.onHand
+    ) {
       throw new InventoryError(`Invalid resulting stock balance for ${variant.sku}.`);
     }
 
@@ -241,7 +275,9 @@ export function applyTransfer(
   const source = findLocation(state, input.sourceLocationId);
   const destination = findLocation(state, input.destinationLocationId);
   if (!source.active || !destination.active) {
-    throw new InventoryError('Both source and destination locations must be active to transfer stock.');
+    throw new InventoryError(
+      'Both source and destination locations must be active to transfer stock.',
+    );
   }
 
   const now = new Date().toISOString();
@@ -249,9 +285,11 @@ export function applyTransfer(
   const seen = new Set<string>();
 
   for (const line of input.lines) {
-    if (seen.has(line.variantId)) throw new InventoryError('Each variant can appear once per transfer.');
+    if (seen.has(line.variantId))
+      throw new InventoryError('Each variant can appear once per transfer.');
     seen.add(line.variantId);
-    if (!natural(line.quantity) || line.quantity <= 0) throw new InventoryError('Transfer quantity must be a positive whole number.');
+    if (!natural(line.quantity) || line.quantity <= 0)
+      throw new InventoryError('Transfer quantity must be a positive whole number.');
 
     const { product, variant } = findVariant(catalogue, line.variantId);
     ensureTrackedConfig(state, variant, destination.id);
@@ -259,14 +297,24 @@ export function applyTransfer(
     const srcPrev = balanceAt(state, variant.id, source.id);
     const srcAvail = availableUnits(srcPrev);
     if (line.quantity > srcAvail) {
-      throw new InventoryError(`Insufficient available stock for ${variant.sku} at ${source.name} (${srcAvail} available).`);
+      throw new InventoryError(
+        `Insufficient available stock for ${variant.sku} at ${source.name} (${srcAvail} available).`,
+      );
     }
 
     const dstPrev = balanceAt(state, variant.id, destination.id);
     const dstAvail = availableUnits(dstPrev);
 
-    const srcNext: InventoryBalance = { ...srcPrev, onHand: srcPrev.onHand - line.quantity, updatedAt: now };
-    const dstNext: InventoryBalance = { ...dstPrev, onHand: dstPrev.onHand + line.quantity, updatedAt: now };
+    const srcNext: InventoryBalance = {
+      ...srcPrev,
+      onHand: srcPrev.onHand - line.quantity,
+      updatedAt: now,
+    };
+    const dstNext: InventoryBalance = {
+      ...dstPrev,
+      onHand: dstPrev.onHand + line.quantity,
+      updatedAt: now,
+    };
 
     upsertBalance(state, srcNext);
     upsertBalance(state, dstNext);
@@ -333,7 +381,11 @@ export function applyBulkConfig(
   input: BulkConfigInput,
 ): InventoryState {
   if (!input.variantIds.length) throw new InventoryError('Select at least one variant to update.');
-  if (input.lowStockThreshold !== undefined && input.lowStockThreshold !== null && !natural(input.lowStockThreshold)) {
+  if (
+    input.lowStockThreshold !== undefined &&
+    input.lowStockThreshold !== null &&
+    !natural(input.lowStockThreshold)
+  ) {
     throw new InventoryError('Low-stock threshold must be a non-negative whole number.');
   }
   if (input.reorderQuantity !== undefined && !natural(input.reorderQuantity)) {
@@ -352,21 +404,30 @@ export function applyBulkConfig(
   for (const variantId of new Set(input.variantIds)) {
     const { variant } = findVariant(catalogue, variantId);
     const index = state.configs.findIndex(row => row.variantId === variantId);
-    const existing: VariantInventoryConfig = index >= 0 ? state.configs[index] : {
-      variantId,
-      tracked: variant.tracked,
-      lowStockThreshold: variant.tracked ? variant.threshold : state.settings.defaultLowStockThreshold,
-      reorderQuantity: state.settings.defaultReorderQuantity,
-      policy: 'deny',
-      primaryLocationId: state.settings.defaultLocationId,
-    };
+    const existing: VariantInventoryConfig =
+      index >= 0
+        ? state.configs[index]
+        : {
+            variantId,
+            tracked: variant.tracked,
+            lowStockThreshold: variant.tracked
+              ? variant.threshold
+              : state.settings.defaultLowStockThreshold,
+            reorderQuantity: state.settings.defaultReorderQuantity,
+            policy: 'deny',
+            primaryLocationId: state.settings.defaultLocationId,
+          };
     const next: VariantInventoryConfig = {
       ...existing,
       ...(input.tracked !== undefined ? { tracked: input.tracked } : {}),
-      ...(input.lowStockThreshold !== undefined ? { lowStockThreshold: input.lowStockThreshold } : {}),
+      ...(input.lowStockThreshold !== undefined
+        ? { lowStockThreshold: input.lowStockThreshold }
+        : {}),
       ...(input.reorderQuantity !== undefined ? { reorderQuantity: input.reorderQuantity } : {}),
       ...(input.policy !== undefined ? { policy: input.policy } : {}),
-      ...(input.primaryLocationId !== undefined ? { primaryLocationId: input.primaryLocationId } : {}),
+      ...(input.primaryLocationId !== undefined
+        ? { primaryLocationId: input.primaryLocationId }
+        : {}),
     };
     if (index >= 0) state.configs[index] = next;
     else state.configs.push(next);
@@ -409,7 +470,8 @@ export function createStockCount(
 ): { state: InventoryState; count: StockCount } {
   const state = structuredClone(current);
   const location = findLocation(state, input.locationId);
-  if (!location.active) throw new InventoryError('Cannot start a stock count for an inactive location.');
+  if (!location.active)
+    throw new InventoryError('Cannot start a stock count for an inactive location.');
 
   const selectedSet = new Set(input.variantIds ?? []);
   const lines: StockCountLine[] = [];
@@ -423,7 +485,8 @@ export function createStockCount(
       const cfg = state.configs.find(row => row.variantId === variant.id);
       const isTracked = cfg ? cfg.tracked : variant.tracked && variant.quantity !== null;
       if (input.scope === 'all-tracked' && !isTracked) continue;
-      if (input.scope === 'selected' && selectedSet.size > 0 && !selectedSet.has(variant.id)) continue;
+      if (input.scope === 'selected' && selectedSet.size > 0 && !selectedSet.has(variant.id))
+        continue;
 
       const balance = balanceAt(state, variant.id, location.id);
       lines.push({
@@ -477,7 +540,9 @@ export function updateStockCount(
       const line = count.lines.find(row => row.variantId === update.variantId);
       if (!line) continue;
       if (update.countedOnHand !== null && !natural(update.countedOnHand)) {
-        throw new InventoryError(`Counted quantity for ${line.sku} must be a non-negative whole number.`);
+        throw new InventoryError(
+          `Counted quantity for ${line.sku} must be a non-negative whole number.`,
+        );
       }
       line.countedOnHand = update.countedOnHand;
       if (update.notes !== undefined) line.notes = update.notes.trim().slice(0, 500);
@@ -498,17 +563,26 @@ export function completeStockCount(
 
   const count = state.counts.find(row => row.id === countId);
   if (!count) throw new InventoryError('Stock count not found.', 404);
-  if (count.status === 'completed') throw new InventoryError('This stock count has already been completed.', 409);
-  if (count.status === 'cancelled') throw new InventoryError('Cancelled stock counts cannot be completed.');
+  if (count.status === 'completed')
+    throw new InventoryError('This stock count has already been completed.', 409);
+  if (count.status === 'cancelled')
+    throw new InventoryError('Cancelled stock counts cannot be completed.');
 
   const location = findLocation(state, count.locationId);
-  if (!location.active) throw new InventoryError('Cannot complete a stock count for an inactive location.');
+  if (!location.active)
+    throw new InventoryError('Cannot complete a stock count for an inactive location.');
 
   const countedLines = count.lines.filter(line => line.countedOnHand !== null);
-  if (!countedLines.length) throw new InventoryError('Enter at least one counted quantity before completing the count.');
+  if (!countedLines.length)
+    throw new InventoryError('Enter at least one counted quantity before completing the count.');
 
   // Detect stock changes since the count snapshot
-  const conflicts: { variantId: string; sku: string; expectedOnHand: number; currentOnHand: number }[] = [];
+  const conflicts: {
+    variantId: string;
+    sku: string;
+    expectedOnHand: number;
+    currentOnHand: number;
+  }[] = [];
   for (const line of countedLines) {
     const currentBalance = balanceAt(state, line.variantId, count.locationId);
     if (currentBalance.onHand !== line.expectedOnHand) {
@@ -534,7 +608,9 @@ export function completeStockCount(
     const prev = balanceAt(state, line.variantId, count.locationId);
     const committed = prev.reserved + prev.unavailable;
     if (counted < committed) {
-      throw new InventoryError(`Counted quantity for ${line.sku} (${counted}) cannot be below reserved + unavailable (${committed}).`);
+      throw new InventoryError(
+        `Counted quantity for ${line.sku} (${counted}) cannot be below reserved + unavailable (${committed}).`,
+      );
     }
     const delta = counted - prev.onHand;
     const { product, variant } = findVariant(catalogue, line.variantId);
@@ -598,7 +674,9 @@ export function saveLocation(current: InventoryState, input: SaveLocationInput):
 
   const state = structuredClone(current);
   const existingIndex = input.id ? state.locations.findIndex(row => row.id === input.id) : -1;
-  if (state.locations.some((row, idx) => row.code.toUpperCase() === code && idx !== existingIndex)) {
+  if (
+    state.locations.some((row, idx) => row.code.toUpperCase() === code && idx !== existingIndex)
+  ) {
     throw new InventoryError(`Location code "${code}" is already in use.`);
   }
   if (input.isDefault && !input.active) {
@@ -606,19 +684,37 @@ export function saveLocation(current: InventoryState, input: SaveLocationInput):
   }
 
   const now = new Date().toISOString();
-  const record: InventoryLocation = existingIndex >= 0
-    ? {
-        ...state.locations[existingIndex],
-        name, code, type: input.type, region: input.region.trim(), district: input.district.trim(),
-        street: input.street.trim(), contact: input.contact.trim(), active: input.active,
-        isDefault: input.isDefault, notes: input.notes.trim(), updatedAt: now,
-      }
-    : {
-        id: randomUUID(),
-        name, code, type: input.type, region: input.region.trim(), district: input.district.trim(),
-        street: input.street.trim(), contact: input.contact.trim(), active: input.active,
-        isDefault: input.isDefault, notes: input.notes.trim(), createdAt: now, updatedAt: null,
-      };
+  const record: InventoryLocation =
+    existingIndex >= 0
+      ? {
+          ...state.locations[existingIndex],
+          name,
+          code,
+          type: input.type,
+          region: input.region.trim(),
+          district: input.district.trim(),
+          street: input.street.trim(),
+          contact: input.contact.trim(),
+          active: input.active,
+          isDefault: input.isDefault,
+          notes: input.notes.trim(),
+          updatedAt: now,
+        }
+      : {
+          id: randomUUID(),
+          name,
+          code,
+          type: input.type,
+          region: input.region.trim(),
+          district: input.district.trim(),
+          street: input.street.trim(),
+          contact: input.contact.trim(),
+          active: input.active,
+          isDefault: input.isDefault,
+          notes: input.notes.trim(),
+          createdAt: now,
+          updatedAt: null,
+        };
 
   if (existingIndex >= 0) state.locations[existingIndex] = record;
   else state.locations.push(record);
@@ -641,24 +737,40 @@ export function saveLocation(current: InventoryState, input: SaveLocationInput):
 export function deleteLocation(current: InventoryState, locationId: string): InventoryState {
   const state = structuredClone(current);
   const location = findLocation(state, locationId);
-  if (location.isDefault) throw new InventoryError('Assign another default location before deleting this one.');
-  if (state.balances.some(row => row.locationId === locationId && (row.onHand > 0 || row.reserved > 0 || row.unavailable > 0 || row.incoming > 0))) {
+  if (location.isDefault)
+    throw new InventoryError('Assign another default location before deleting this one.');
+  if (
+    state.balances.some(
+      row =>
+        row.locationId === locationId &&
+        (row.onHand > 0 || row.reserved > 0 || row.unavailable > 0 || row.incoming > 0),
+    )
+  ) {
     throw new InventoryError('Transfer or zero out all stock at this location before deleting it.');
   }
   if (state.movements.some(row => row.locationId === locationId)) {
-    throw new InventoryError('Locations with movement history cannot be deleted. Deactivate it instead.');
+    throw new InventoryError(
+      'Locations with movement history cannot be deleted. Deactivate it instead.',
+    );
   }
   if (state.counts.some(row => row.locationId === locationId)) {
-    throw new InventoryError('Locations referenced by stock counts cannot be deleted. Deactivate it instead.');
+    throw new InventoryError(
+      'Locations referenced by stock counts cannot be deleted. Deactivate it instead.',
+    );
   }
   state.locations = state.locations.filter(row => row.id !== locationId);
   state.balances = state.balances.filter(row => row.locationId !== locationId);
   return state;
 }
 
-export function updateInventorySettings(current: InventoryState, next: InventorySettings): InventoryState {
+export function updateInventorySettings(
+  current: InventoryState,
+  next: InventorySettings,
+): InventoryState {
   if (!natural(next.defaultLowStockThreshold) || !natural(next.defaultReorderQuantity)) {
-    throw new InventoryError('Default threshold and reorder quantity must be non-negative whole numbers.');
+    throw new InventoryError(
+      'Default threshold and reorder quantity must be non-negative whole numbers.',
+    );
   }
   const state = structuredClone(current);
   const loc = findLocation(state, next.defaultLocationId);
@@ -669,8 +781,13 @@ export function updateInventorySettings(current: InventoryState, next: Inventory
 }
 
 export function hasVariantHistory(state: InventoryState, variantId: string): boolean {
-  return state.movements.some(row => row.variantId === variantId) ||
-    state.balances.some(row => row.variantId === variantId && (row.onHand > 0 || row.reserved > 0 || row.unavailable > 0));
+  return (
+    state.movements.some(row => row.variantId === variantId) ||
+    state.balances.some(
+      row =>
+        row.variantId === variantId && (row.onHand > 0 || row.reserved > 0 || row.unavailable > 0),
+    )
+  );
 }
 
 export function syncCatalogueWithInventory(catalogue: Catalogue, state: InventoryState): Catalogue {
@@ -714,7 +831,15 @@ export function countSummary(count: StockCount) {
     else if (diff > 0) positive += 1;
     else negative += 1;
   }
-  return { total: count.lines.length, counted, uncounted, matching, positive, negative, netAdjustment };
+  return {
+    total: count.lines.length,
+    counted,
+    uncounted,
+    matching,
+    positive,
+    negative,
+    netAdjustment,
+  };
 }
 
 export function filterCatalogueByStock(catalogue: Catalogue, state: InventoryState) {

@@ -9,7 +9,7 @@ export const locationTypes = [
   ['personalization', 'Personalization facility'],
   ['storage', 'Storage location'],
 ] as const;
-export type LocationType = typeof locationTypes[number][0];
+export type LocationType = (typeof locationTypes)[number][0];
 
 export type InventoryLocation = {
   id: string;
@@ -62,7 +62,7 @@ export const movementTypes = [
   ['transfer-out', 'Location transfer (out)'],
   ['transfer-in', 'Location transfer (in)'],
 ] as const;
-export type MovementType = typeof movementTypes[number][0];
+export type MovementType = (typeof movementTypes)[number][0];
 
 export const adjustmentTypes = [
   ['receive', 'Receive stock'],
@@ -72,7 +72,7 @@ export const adjustmentTypes = [
   ['restore', 'Restore sellable stock'],
   ['correct', 'Correct inventory discrepancy'],
 ] as const;
-export type AdjustmentType = typeof adjustmentTypes[number][0];
+export type AdjustmentType = (typeof adjustmentTypes)[number][0];
 
 export const adjustmentReasons = [
   ['new-stock', 'New stock received'],
@@ -85,7 +85,7 @@ export const adjustmentReasons = [
   ['transfer', 'Location transfer'],
   ['other', 'Other'],
 ] as const;
-export type AdjustmentReason = typeof adjustmentReasons[number][0];
+export type AdjustmentReason = (typeof adjustmentReasons)[number][0];
 
 export type InventoryMovement = {
   id: string;
@@ -117,7 +117,7 @@ export const stockCountStatuses = [
   ['completed', 'Completed'],
   ['cancelled', 'Cancelled'],
 ] as const;
-export type StockCountStatus = typeof stockCountStatuses[number][0];
+export type StockCountStatus = (typeof stockCountStatuses)[number][0];
 
 export type StockCountLine = {
   variantId: string;
@@ -146,7 +146,7 @@ export const outOfStockBehaviors = [
   ['hide-variants', 'Hide unavailable sizes on product pages'],
   ['hide-products', 'Hide products when all tracked variants are unavailable'],
 ] as const;
-export type OutOfStockBehavior = typeof outOfStockBehaviors[number][0];
+export type OutOfStockBehavior = (typeof outOfStockBehaviors)[number][0];
 
 export type InventorySettings = {
   defaultTracking: boolean;
@@ -195,7 +195,8 @@ export function initialInventory(catalogue?: Catalogue): InventoryState {
     contact: '',
     active: true,
     isDefault: true,
-    notes: 'Default development location. Replace with a verified business location before production.',
+    notes:
+      'Default development location. Replace with a verified business location before production.',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: null,
   };
@@ -249,7 +250,9 @@ export function initialInventory(catalogue?: Catalogue): InventoryState {
 }
 
 /** Centralized quantity calculation: available = onHand - reserved - unavailable (never negative). Incoming is excluded. */
-export function availableUnits(balance: Pick<InventoryBalance, 'onHand' | 'reserved' | 'unavailable'>): number {
+export function availableUnits(
+  balance: Pick<InventoryBalance, 'onHand' | 'reserved' | 'unavailable'>,
+): number {
   return Math.max(0, balance.onHand - balance.reserved - balance.unavailable);
 }
 
@@ -266,16 +269,22 @@ export function variantConfig(state: InventoryState, variant: Variant): VariantI
   };
 }
 
-export function balanceAt(state: InventoryState, variantId: string, locationId: string): InventoryBalance {
-  return state.balances.find(row => row.variantId === variantId && row.locationId === locationId) ?? {
-    variantId,
-    locationId,
-    onHand: 0,
-    reserved: 0,
-    unavailable: 0,
-    incoming: 0,
-    updatedAt: null,
-  };
+export function balanceAt(
+  state: InventoryState,
+  variantId: string,
+  locationId: string,
+): InventoryBalance {
+  return (
+    state.balances.find(row => row.variantId === variantId && row.locationId === locationId) ?? {
+      variantId,
+      locationId,
+      onHand: 0,
+      reserved: 0,
+      unavailable: 0,
+      incoming: 0,
+      updatedAt: null,
+    }
+  );
 }
 
 export type VariantInventoryRow = {
@@ -293,7 +302,11 @@ export type VariantInventoryRow = {
   threshold: number | null;
   reorderQuantity: number;
   status: StockStatus;
-  locationBreakdown: { location: InventoryLocation; balance: InventoryBalance; available: number }[];
+  locationBreakdown: {
+    location: InventoryLocation;
+    balance: InventoryBalance;
+    available: number;
+  }[];
   costValue: number | null;
 };
 
@@ -345,7 +358,11 @@ export function variantInventoryRow(
       available += item.available;
       incoming += item.balance.incoming;
     }
-  } else if (variant.tracked && variant.quantity !== null && (!locationId || locationId === state.settings.defaultLocationId)) {
+  } else if (
+    variant.tracked &&
+    variant.quantity !== null &&
+    (!locationId || locationId === state.settings.defaultLocationId)
+  ) {
     onHand = variant.quantity;
     available = variant.quantity;
   }
@@ -374,7 +391,11 @@ export function variantInventoryRow(
   };
 }
 
-export function listVariantInventory(catalogue: Catalogue, state: InventoryState, locationId?: string): VariantInventoryRow[] {
+export function listVariantInventory(
+  catalogue: Catalogue,
+  state: InventoryState,
+  locationId?: string,
+): VariantInventoryRow[] {
   const rows: VariantInventoryRow[] = [];
   for (const product of catalogue.products) {
     for (const variant of product.variants) {
@@ -405,7 +426,11 @@ export type InventorySummary = {
   hasVerifiedStock: boolean;
 };
 
-export function summarizeInventory(catalogue: Catalogue, state: InventoryState, locationId?: string): InventorySummary {
+export function summarizeInventory(
+  catalogue: Catalogue,
+  state: InventoryState,
+  locationId?: string,
+): InventorySummary {
   const rows = listVariantInventory(catalogue, state, locationId);
   const activeProducts = catalogue.products.filter(p => p.status === 'active').length;
   let trackedVariants = 0;

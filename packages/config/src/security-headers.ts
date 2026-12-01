@@ -13,7 +13,11 @@ export function buildBaselineSecurityHeaders(options: {
     'NEXT_PUBLIC_POSTHOG_HOST',
   );
 
-  const connectSources = ["'self'", ...(posthogOrigin ? [posthogOrigin] : []), ...(!isProd ? ['ws:', 'wss:'] : [])];
+  const connectSources = [
+    "'self'",
+    ...(posthogOrigin ? [posthogOrigin] : []),
+    ...(!isProd ? ['ws:', 'wss:'] : []),
+  ];
 
   // Enforced frame, base-uri, form-action, and plugin restrictions (safe with Next.js App Router hydration)
   const enforcedCsp = [

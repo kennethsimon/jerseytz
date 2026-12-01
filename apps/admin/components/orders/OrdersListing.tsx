@@ -41,7 +41,7 @@ export function OrdersListing({ initialOrders, initialInventory, initialCatalogu
   initialCatalogue: Catalogue;
 }) {
   const params = useSearchParams();
-  const { orders, inventory, catalogue, pending, feedback, mutate } = useOrdersMutation(initialOrders, initialInventory, initialCatalogue);
+  const { orders, inventory, catalogue: _catalogue, pending, feedback, mutate } = useOrdersMutation(initialOrders, initialInventory, initialCatalogue);
   const [tab, setTab] = useState<Tab>(() => {
     const t = params.get('tab');
     return ['awaiting-payment', 'processing', 'ready', 'dispatched', 'completed', 'cancelled'].includes(t ?? '') ? (t as Tab) : 'all';

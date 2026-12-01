@@ -31,7 +31,11 @@ const natural = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 1_000_000_000;
 
 export function generatePromoCode(prefix = 'JTZ'): string {
-  const clean = prefix.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6) || 'JTZ';
+  const clean =
+    prefix
+      .replace(/[^A-Za-z0-9]/g, '')
+      .toUpperCase()
+      .slice(0, 6) || 'JTZ';
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = randomBytes(6);
   let suffix = '';
@@ -60,22 +64,37 @@ export type SaveDiscountInput = {
   flashSaleId?: string;
 };
 
-export function saveDiscount(current: DiscountsState, input: SaveDiscountInput): { state: DiscountsState; discount: Discount } {
+export function saveDiscount(
+  current: DiscountsState,
+  input: SaveDiscountInput,
+): { state: DiscountsState; discount: Discount } {
   const name = input.name?.trim() ?? '';
   if (!name) throw new DiscountError('Enter an internal discount name.');
-  if (!discountMethods.some(([id]) => id === input.method)) throw new DiscountError('Select a valid discount method.');
-  if (!discountTypes.some(([id]) => id === input.type)) throw new DiscountError('Select a valid discount type.');
+  if (!discountMethods.some(([id]) => id === input.method))
+    throw new DiscountError('Select a valid discount method.');
+  if (!discountTypes.some(([id]) => id === input.type))
+    throw new DiscountError('Select a valid discount type.');
 
   const status: DiscountRecordStatus = input.status ?? 'active';
-  if (!discountRecordStatuses.some(([id]) => id === status)) throw new DiscountError('Select a valid discount status.');
+  if (!discountRecordStatuses.some(([id]) => id === status))
+    throw new DiscountError('Select a valid discount status.');
 
-  const code = input.method === 'code' ? normalizeDiscountCode(input.code ?? '') : normalizeDiscountCode(input.code ?? '');
+  const code =
+    input.method === 'code'
+      ? normalizeDiscountCode(input.code ?? '')
+      : normalizeDiscountCode(input.code ?? '');
   if (input.method === 'code') {
     if (!code || code.length < 3 || code.length > 32 || !/^[A-Z0-9_-]+$/.test(code)) {
-      throw new DiscountError('Discount code must be 3–32 characters using letters, numbers, hyphens or underscores.');
+      throw new DiscountError(
+        'Discount code must be 3–32 characters using letters, numbers, hyphens or underscores.',
+      );
     }
     const duplicate = current.discounts.find(
-      d => d.id !== input.id && d.status !== 'archived' && d.code && normalizeDiscountCode(d.code) === code,
+      d =>
+        d.id !== input.id &&
+        d.status !== 'archived' &&
+        d.code &&
+        normalizeDiscountCode(d.code) === code,
     );
     if (duplicate) {
       throw new DiscountError(`Discount code "${code}" is already used by "${duplicate.name}".`);
@@ -116,22 +135,43 @@ export function saveDiscount(current: DiscountsState, input: SaveDiscountInput):
     if (!Number.isSafeInteger(bxgy.rewardQuantity) || bxgy.rewardQuantity < 1) {
       throw new DiscountError('Get Y reward quantity must be at least 1.');
     }
-    if (bxgy.rewardType === 'percentage' && (!Number.isSafeInteger(bxgy.rewardPercent) || bxgy.rewardPercent < 1 || bxgy.rewardPercent > 100)) {
+    if (
+      bxgy.rewardType === 'percentage' &&
+      (!Number.isSafeInteger(bxgy.rewardPercent) ||
+        bxgy.rewardPercent < 1 ||
+        bxgy.rewardPercent > 100)
+    ) {
       throw new DiscountError('Reward percentage must be between 1% and 100%.');
     }
-    if (bxgy.maxApplications !== null && (!Number.isSafeInteger(bxgy.maxApplications) || bxgy.maxApplications < 1)) {
-      throw new DiscountError('Maximum reward applications must be a positive whole number or blank.');
+    if (
+      bxgy.maxApplications !== null &&
+      (!Number.isSafeInteger(bxgy.maxApplications) || bxgy.maxApplications < 1)
+    ) {
+      throw new DiscountError(
+        'Maximum reward applications must be a positive whole number or blank.',
+      );
     }
   }
 
-  const eligibility: DiscountEligibility = { ...defaultEligibility(), ...(input.eligibility ?? {}) };
+  const eligibility: DiscountEligibility = {
+    ...defaultEligibility(),
+    ...(input.eligibility ?? {}),
+  };
   if (eligibility.minRequirementType === 'subtotal') {
-    if (eligibility.minSubtotal === null || !natural(eligibility.minSubtotal) || eligibility.minSubtotal < 1) {
+    if (
+      eligibility.minSubtotal === null ||
+      !natural(eligibility.minSubtotal) ||
+      eligibility.minSubtotal < 1
+    ) {
       throw new DiscountError('Enter a positive minimum purchase subtotal in TZS.');
     }
   }
   if (eligibility.minRequirementType === 'quantity') {
-    if (eligibility.minQuantity === null || !Number.isSafeInteger(eligibility.minQuantity) || eligibility.minQuantity < 1) {
+    if (
+      eligibility.minQuantity === null ||
+      !Number.isSafeInteger(eligibility.minQuantity) ||
+      eligibility.minQuantity < 1
+    ) {
       throw new DiscountError('Enter a minimum item quantity of at least 1.');
     }
   }
@@ -141,10 +181,16 @@ export function saveDiscount(current: DiscountsState, input: SaveDiscountInput):
     maxUsesPerCustomer: input.usageLimits?.maxUsesPerCustomer ?? null,
     onePerCustomer: !!input.usageLimits?.onePerCustomer,
   };
-  if (usageLimits.maxTotalUses !== null && (!Number.isSafeInteger(usageLimits.maxTotalUses) || usageLimits.maxTotalUses < 1)) {
+  if (
+    usageLimits.maxTotalUses !== null &&
+    (!Number.isSafeInteger(usageLimits.maxTotalUses) || usageLimits.maxTotalUses < 1)
+  ) {
     throw new DiscountError('Maximum total redemptions must be at least 1.');
   }
-  if (usageLimits.maxUsesPerCustomer !== null && (!Number.isSafeInteger(usageLimits.maxUsesPerCustomer) || usageLimits.maxUsesPerCustomer < 1)) {
+  if (
+    usageLimits.maxUsesPerCustomer !== null &&
+    (!Number.isSafeInteger(usageLimits.maxUsesPerCustomer) || usageLimits.maxUsesPerCustomer < 1)
+  ) {
     throw new DiscountError('Maximum redemptions per customer must be at least 1.');
   }
 
@@ -168,7 +214,8 @@ export function saveDiscount(current: DiscountsState, input: SaveDiscountInput):
     method: input.method,
     type: input.type,
     value: input.type === 'free-delivery' || input.type === 'buy-x-get-y' ? 0 : value,
-    maxDeliveryFeeCovered: input.maxDeliveryFeeCovered !== undefined ? input.maxDeliveryFeeCovered : null,
+    maxDeliveryFeeCovered:
+      input.maxDeliveryFeeCovered !== undefined ? input.maxDeliveryFeeCovered : null,
     bxgy,
     eligibility,
     usageLimits,
@@ -188,7 +235,10 @@ export function saveDiscount(current: DiscountsState, input: SaveDiscountInput):
   return { state, discount };
 }
 
-export function duplicateDiscount(current: DiscountsState, discountId: string): { state: DiscountsState; discount: Discount } {
+export function duplicateDiscount(
+  current: DiscountsState,
+  discountId: string,
+): { state: DiscountsState; discount: Discount } {
   const source = current.discounts.find(d => d.id === discountId);
   if (!source) throw new DiscountError('Discount not found.', 404);
   const state = structuredClone(current);
@@ -225,10 +275,14 @@ export function deleteDraftDiscount(current: DiscountsState, discountId: string)
   if (!target) throw new DiscountError('Discount not found.', 404);
   const hasRedemptions = current.redemptions.some(r => r.discountId === discountId);
   if (hasRedemptions) {
-    throw new DiscountError('Cannot delete a discount with historical order redemptions. Archive or disable it instead.');
+    throw new DiscountError(
+      'Cannot delete a discount with historical order redemptions. Archive or disable it instead.',
+    );
   }
   if (target.status !== 'draft') {
-    throw new DiscountError('Only draft discounts with zero redemptions can be permanently deleted. Archive active or past promotions.');
+    throw new DiscountError(
+      'Only draft discounts with zero redemptions can be permanently deleted. Archive active or past promotions.',
+    );
   }
   const state = structuredClone(current);
   state.discounts = state.discounts.filter(d => d.id !== discountId);
@@ -251,7 +305,9 @@ export function recordOrderDiscountRedemptions(
 
   for (const snap of input.applied) {
     // Idempotent per (orderId, discountId) so retries never double-count redemptions
-    const existing = state.redemptions.find(r => r.orderId === input.orderId && r.discountId === snap.discountId);
+    const existing = state.redemptions.find(
+      r => r.orderId === input.orderId && r.discountId === snap.discountId,
+    );
     if (existing) {
       if (existing.status === 'voided') {
         existing.status = 'active';
@@ -286,7 +342,8 @@ export function voidOrderDiscountRedemptions(
   orderId: string,
   reason = 'Order cancelled or voided',
 ): DiscountsState {
-  if (!current.redemptions.some(r => r.orderId === orderId && r.status === 'active')) return current;
+  if (!current.redemptions.some(r => r.orderId === orderId && r.status === 'active'))
+    return current;
   const state = structuredClone(current);
   const now = new Date().toISOString();
   for (const r of state.redemptions) {
@@ -304,11 +361,37 @@ export function exportDiscountsCsv(state: DiscountsState): string {
     const s = String(v ?? '');
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const header = ['id', 'name', 'code', 'method', 'type', 'value', 'status', 'start_at', 'end_at', 'redemptions', 'recorded_discount_tzs'].join(',');
+  const header = [
+    'id',
+    'name',
+    'code',
+    'method',
+    'type',
+    'value',
+    'status',
+    'start_at',
+    'end_at',
+    'redemptions',
+    'recorded_discount_tzs',
+  ].join(',');
   const rows = state.discounts.map(d => {
     const active = state.redemptions.filter(r => r.discountId === d.id && r.status === 'active');
     const totalVal = active.reduce((s, r) => s + r.totalDiscount, 0);
-    return [d.id, d.name, d.code, d.method, d.type, d.value, d.status, d.startAt, d.endAt ?? '', active.length, totalVal].map(esc).join(',');
+    return [
+      d.id,
+      d.name,
+      d.code,
+      d.method,
+      d.type,
+      d.value,
+      d.status,
+      d.startAt,
+      d.endAt ?? '',
+      active.length,
+      totalVal,
+    ]
+      .map(esc)
+      .join(',');
   });
   return [header, ...rows].join('\n');
 }

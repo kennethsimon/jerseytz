@@ -38,7 +38,6 @@ import {
   duplicateCustomReportRecord,
   executeCustomReport,
   generatePredefinedReport,
-  initialReportsState,
   ReportError,
   saveCustomReportRecord,
   sanitizeSpreadsheetCell,

@@ -48,7 +48,10 @@ export function isPaymentSimulationEnabled(env: NodeJS.ProcessEnv = process.env)
   return false;
 }
 
-export function parseOptionalOriginUrl(raw: string | undefined, envName: string): string | undefined {
+export function parseOptionalOriginUrl(
+  raw: string | undefined,
+  envName: string,
+): string | undefined {
   const trimmed = raw?.trim();
   if (!trimmed) return undefined;
   let parsed: URL;

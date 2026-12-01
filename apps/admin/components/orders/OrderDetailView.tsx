@@ -41,7 +41,7 @@ export function OrderDetailView({ orderId, initialOrders, initialInventory, init
   storefront: string;
 }) {
   const router = useRouter();
-  const { orders, inventory, pending, feedback, mutate } = useOrdersMutation(initialOrders, initialInventory, initialCatalogue);
+  const { orders, inventory: _inventory, pending, feedback, mutate } = useOrdersMutation(initialOrders, initialInventory, initialCatalogue);
   const order = orders.orders.find(o => o.id === orderId)!;
   const orderJobs = orders.jobs.filter(j => j.orderId === order.id);
 

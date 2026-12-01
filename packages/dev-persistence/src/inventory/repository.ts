@@ -47,8 +47,10 @@ export function localInventoryRepository(directory: string): InventoryRepository
     const lockFile = join(directory, 'inventory.lock');
     let lock;
     for (let attempt = 0; attempt < 30; attempt++) {
-      try { lock = await open(lockFile, 'wx', 0o600); break; }
-      catch (error) {
+      try {
+        lock = await open(lockFile, 'wx', 0o600);
+        break;
+      } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
         const info = await stat(lockFile).catch(() => null);
         if (info && Date.now() - info.mtimeMs > 15_000) {
@@ -64,7 +66,10 @@ export function localInventoryRepository(directory: string): InventoryRepository
     try {
       const current = await read(catalogue);
       if (revision !== current.revision) {
-        throw new InventoryError('Inventory changed in another tab. Reload before applying changes.', 409);
+        throw new InventoryError(
+          'Inventory changed in another tab. Reload before applying changes.',
+          409,
+        );
       }
       const next = transform(current);
       if (next === current) {
@@ -90,7 +95,9 @@ export function localInventoryRepository(directory: string): InventoryRepository
     } finally {
       await lock.close();
       await unlink(lockFile).catch(() => undefined);
-      await unlink(temp).catch(error => { if (!missingFile(error)) throw error; });
+      await unlink(temp).catch(error => {
+        if (!missingFile(error)) throw error;
+      });
     }
   }
 

@@ -67,7 +67,10 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function assertPlainObject(value: unknown, label = 'Request payload'): Record<string, unknown> {
+export function assertPlainObject(
+  value: unknown,
+  label = 'Request payload',
+): Record<string, unknown> {
   if (!isPlainObject(value)) {
     throw new PayloadValidationError(`${label} must be a JSON object.`);
   }
@@ -162,7 +165,11 @@ export function readStringArray(
 ): string[] {
   const raw = record[key];
   if (raw === undefined) return [];
-  if (!Array.isArray(raw) || raw.length > maxItems || !raw.every(item => typeof item === 'string')) {
+  if (
+    !Array.isArray(raw) ||
+    raw.length > maxItems ||
+    !raw.every(item => typeof item === 'string')
+  ) {
     throw new PayloadValidationError(`Field "${key}" must be an array of strings.`, key);
   }
   return raw;

@@ -108,7 +108,11 @@ export function appendActivityEvent(
 }
 
 export function countActiveOwners(state: SystemSettingsState): number {
-  return state.staff.filter(s => s.status === 'active' && (s.roleId === 'role-owner' || s.additionalRoleIds.includes('role-owner'))).length;
+  return state.staff.filter(
+    s =>
+      s.status === 'active' &&
+      (s.roleId === 'role-owner' || s.additionalRoleIds.includes('role-owner')),
+  ).length;
 }
 
 function validateEmail(raw: string): string {
@@ -119,7 +123,10 @@ function validateEmail(raw: string): string {
   return clean;
 }
 
-function validateValidLocations(locationIds: readonly string[], validLocationIds?: readonly string[]) {
+function validateValidLocations(
+  locationIds: readonly string[],
+  validLocationIds?: readonly string[],
+) {
   if (!validLocationIds || validLocationIds.length === 0) return;
   const set = new Set(validLocationIds);
   for (const id of locationIds) {
@@ -151,19 +158,29 @@ export function saveRole(
   const existing = existingIdx >= 0 ? state.roles[existingIdx] : undefined;
 
   if (existing?.type === 'system-owner') {
-    throw new SettingsError('The Store Owner system role is protected and cannot be modified.', 403);
+    throw new SettingsError(
+      'The Store Owner system role is protected and cannot be modified.',
+      403,
+    );
   }
   if (existing?.protected && !actor.isOwner) {
-    throw new SettingsError('Only a Store Owner may modify protected administrative role templates.', 403);
+    throw new SettingsError(
+      'Only a Store Owner may modify protected administrative role templates.',
+      403,
+    );
   }
 
-  const duplicate = state.roles.find(r => r.id !== existing?.id && r.name.toLowerCase() === name.toLowerCase());
+  const duplicate = state.roles.find(
+    r => r.id !== existing?.id && r.name.toLowerCase() === name.toLowerCase(),
+  );
   if (duplicate) {
     throw new SettingsError(`A role named "${name}" already exists.`);
   }
 
   // Default to least privilege: empty array when creating a new custom role without explicit grants!
-  const rawPerms = (input.permissions ?? []).filter((p): p is GranularPermission => Boolean(PERMISSION_REGISTRY[p]));
+  const rawPerms = (input.permissions ?? []).filter((p): p is GranularPermission =>
+    Boolean(PERMISSION_REGISTRY[p]),
+  );
 
   if (input.strictDependencies) {
     const missing = findMissingPermissionDependencies(rawPerms);
@@ -181,7 +198,10 @@ export function saveRole(
     const actorPerms = resolveStaffPermissions(actorStaff, state.roles);
     for (const p of rawPerms) {
       if (!actorPerms.has(p)) {
-        throw new SettingsError(`Cannot grant permission "${p}" because your own role does not hold it.`, 403);
+        throw new SettingsError(
+          `Cannot grant permission "${p}" because your own role does not hold it.`,
+          403,
+        );
       }
     }
   }
@@ -213,8 +233,14 @@ export function saveRole(
     description: existing
       ? `Updated role "${role.name}" (${role.permissions.length} permissions).`
       : `Created custom role "${role.name}" (${role.permissions.length} permissions).`,
-    before: existing ? { name: existing.name, permissionsCount: existing.permissions.length } : null,
-    after: { name: role.name, permissionsCount: role.permissions.length, locationScope: role.locationScope },
+    before: existing
+      ? { name: existing.name, permissionsCount: existing.permissions.length }
+      : null,
+    after: {
+      name: role.name,
+      permissionsCount: role.permissions.length,
+      locationScope: role.locationScope,
+    },
     nowIso,
   });
 
@@ -231,9 +257,7 @@ export function duplicateRole(
   const src = current.roles.find(r => r.id === sourceRoleId);
   if (!src) throw new SettingsError('Source role not found.', 404);
   const baseName = customName?.trim() || `${src.name} (Copy)`;
-  const permissionsToCopy = src.type === 'system-owner' && !actor.isOwner
-    ? []
-    : src.permissions;
+  const permissionsToCopy = src.type === 'system-owner' && !actor.isOwner ? [] : src.permissions;
   return saveRole(
     current,
     actor,
@@ -275,7 +299,9 @@ export function deleteOrArchiveRole(
 
   if (mode === 'delete') {
     if (role.type !== 'custom') {
-      throw new SettingsError('Default role templates cannot be permanently deleted; archive the role instead.');
+      throw new SettingsError(
+        'Default role templates cannot be permanently deleted; archive the role instead.',
+      );
     }
     state.roles = state.roles.filter(r => r.id !== roleId);
   } else {
@@ -321,7 +347,8 @@ export function createStaffInvitation(
 ): { state: SystemSettingsState; invitation: StaffInvitation } {
   const firstName = (input.firstName ?? '').trim().slice(0, 60);
   const lastName = (input.lastName ?? '').trim().slice(0, 60);
-  if (!firstName || !lastName) throw new SettingsError('Enter both first name and last name for the invitee.');
+  if (!firstName || !lastName)
+    throw new SettingsError('Enter both first name and last name for the invitee.');
   const normalizedEmail = validateEmail(input.email ?? '');
 
   const state = structuredClone(current);
@@ -334,17 +361,26 @@ export function createStaffInvitation(
   if (state.staff.some(s => s.status !== 'archived' && s.normalizedEmail === normalizedEmail)) {
     throw new SettingsError(`A staff account with email "${normalizedEmail}" already exists.`);
   }
-  if (state.invitations.some(i => effectiveInvitationStatus(i, nowIso) === 'pending' && i.normalizedEmail === normalizedEmail)) {
+  if (
+    state.invitations.some(
+      i =>
+        effectiveInvitationStatus(i, nowIso) === 'pending' && i.normalizedEmail === normalizedEmail,
+    )
+  ) {
     throw new SettingsError(`A pending invitation already exists for "${normalizedEmail}".`);
   }
 
-  const assignedLocations = input.assignedLocationIds?.length ? [...new Set(input.assignedLocationIds)] : [];
+  const assignedLocations = input.assignedLocationIds?.length
+    ? [...new Set(input.assignedLocationIds)]
+    : [];
   validateValidLocations(assignedLocations, validLocationIds);
-  const locationMode: LocationAccessMode = input.locationAccessMode === 'selected' ? 'selected' : role.locationScope;
+  const locationMode: LocationAccessMode =
+    input.locationAccessMode === 'selected' ? 'selected' : role.locationScope;
   if (locationMode === 'selected' && assignedLocations.length === 0) {
     throw new SettingsError('Select at least one assigned store or warehouse location.');
   }
-  const primaryLoc = input.primaryLocationId || assignedLocations[0] || validLocationIds?.[0] || 'loc-dar-main';
+  const primaryLoc =
+    input.primaryLocationId || assignedLocations[0] || validLocationIds?.[0] || 'loc-dar-main';
 
   const expHours = Math.max(1, state.security.invitationExpiryHours || 72);
   const expiresAt = new Date(Date.parse(nowIso) + expHours * 3600_000).toISOString();
@@ -384,7 +420,13 @@ export function createStaffInvitation(
     resourceId: invitation.id,
     resourceLabel: `${firstName} ${lastName} (${normalizedEmail})`,
     description: `Created development staff invitation ${invitation.reference} for ${normalizedEmail} as ${role.name}.`,
-    after: { email: normalizedEmail, roleId: role.id, roleName: role.name, locationAccessMode: locationMode, expiresAt },
+    after: {
+      email: normalizedEmail,
+      roleId: role.id,
+      roleName: role.name,
+      locationAccessMode: locationMode,
+      expiresAt,
+    },
     nowIso,
   });
 
@@ -552,29 +594,44 @@ export function updateStaffMember(
     throw new SettingsError('Staff members cannot change or elevate their own assigned role.', 403);
   }
   if (actor.id === member.id && input.additionalRoleIds) {
-    const same = input.additionalRoleIds.length === member.additionalRoleIds.length
-      && input.additionalRoleIds.every(r => member.additionalRoleIds.includes(r));
-    if (!same) throw new SettingsError('Staff members cannot grant themselves additional roles.', 403);
+    const same =
+      input.additionalRoleIds.length === member.additionalRoleIds.length &&
+      input.additionalRoleIds.every(r => member.additionalRoleIds.includes(r));
+    if (!same)
+      throw new SettingsError('Staff members cannot grant themselves additional roles.', 403);
   }
 
-  const wasOwner = member.roleId === 'role-owner' || member.additionalRoleIds.includes('role-owner');
+  const wasOwner =
+    member.roleId === 'role-owner' || member.additionalRoleIds.includes('role-owner');
 
   if (input.roleId && input.roleId !== member.roleId) {
     const nextRole = state.roles.find(r => r.id === input.roleId && !r.archived);
     if (!nextRole) throw new SettingsError('Select a valid active role.');
     if ((wasOwner || nextRole.type === 'system-owner') && !actor.isOwner) {
-      throw new SettingsError('Only a Store Owner can assign or remove Store Owner privileges.', 403);
+      throw new SettingsError(
+        'Only a Store Owner can assign or remove Store Owner privileges.',
+        403,
+      );
     }
-    if (wasOwner && input.roleId !== 'role-owner' && !member.additionalRoleIds.includes('role-owner')) {
+    if (
+      wasOwner &&
+      input.roleId !== 'role-owner' &&
+      !member.additionalRoleIds.includes('role-owner')
+    ) {
       if (countActiveOwners(state) <= 1) {
-        throw new SettingsError('Cannot remove Store Owner role from the last active owner. Use a secure ownership transfer workflow.', 409);
+        throw new SettingsError(
+          'Cannot remove Store Owner role from the last active owner. Use a secure ownership transfer workflow.',
+          409,
+        );
       }
     }
     member.roleId = nextRole.id;
   }
 
   if (input.additionalRoleIds !== undefined) {
-    const cleanAdd = [...new Set(input.additionalRoleIds)].filter(id => id !== member.roleId && state.roles.some(r => r.id === id && !r.archived));
+    const cleanAdd = [...new Set(input.additionalRoleIds)].filter(
+      id => id !== member.roleId && state.roles.some(r => r.id === id && !r.archived),
+    );
     if (cleanAdd.includes('role-owner') && !actor.isOwner) {
       throw new SettingsError('Only a Store Owner can grant Store Owner privileges.', 403);
     }
@@ -593,7 +650,11 @@ export function updateStaffMember(
   }
   if (input.email !== undefined) {
     const norm = validateEmail(input.email);
-    if (state.staff.some(s => s.id !== member.id && s.status !== 'archived' && s.normalizedEmail === norm)) {
+    if (
+      state.staff.some(
+        s => s.id !== member.id && s.status !== 'archived' && s.normalizedEmail === norm,
+      )
+    ) {
       throw new SettingsError(`Email "${norm}" is already assigned to another staff member.`);
     }
     member.email = norm;
@@ -604,7 +665,11 @@ export function updateStaffMember(
   if (input.department !== undefined) member.department = input.department.trim().slice(0, 80);
 
   if (input.locationAccessMode !== undefined) {
-    if (actor.id === member.id && !actor.isOwner && input.locationAccessMode !== member.locationAccessMode) {
+    if (
+      actor.id === member.id &&
+      !actor.isOwner &&
+      input.locationAccessMode !== member.locationAccessMode
+    ) {
       throw new SettingsError('Staff cannot widen their own location access scope.', 403);
     }
     member.locationAccessMode = input.locationAccessMode === 'selected' ? 'selected' : 'all';
@@ -612,13 +677,17 @@ export function updateStaffMember(
   if (input.assignedLocationIds !== undefined) {
     validateValidLocations(input.assignedLocationIds, validLocationIds);
     if (member.locationAccessMode === 'selected' && input.assignedLocationIds.length === 0) {
-      throw new SettingsError('Select at least one store or warehouse location for location-restricted staff.');
+      throw new SettingsError(
+        'Select at least one store or warehouse location for location-restricted staff.',
+      );
     }
     member.assignedLocationIds = [...new Set(input.assignedLocationIds)];
   }
   if (input.primaryLocationId !== undefined) {
-    if (input.primaryLocationId) validateValidLocations([input.primaryLocationId], validLocationIds);
-    member.primaryLocationId = input.primaryLocationId || member.assignedLocationIds[0] || member.primaryLocationId;
+    if (input.primaryLocationId)
+      validateValidLocations([input.primaryLocationId], validLocationIds);
+    member.primaryLocationId =
+      input.primaryLocationId || member.assignedLocationIds[0] || member.primaryLocationId;
   }
 
   member.updatedAt = nowIso;
@@ -630,9 +699,10 @@ export function updateStaffMember(
     resourceType: 'staff',
     resourceId: member.id,
     resourceLabel: staffFullName(member),
-    description: beforeSnap.roleId !== member.roleId
-      ? `Changed role for ${staffFullName(member)} from ${beforeSnap.roleId} to ${member.roleId}.`
-      : `Updated staff profile or location access for ${staffFullName(member)}.`,
+    description:
+      beforeSnap.roleId !== member.roleId
+        ? `Changed role for ${staffFullName(member)} from ${beforeSnap.roleId} to ${member.roleId}.`
+        : `Updated staff profile or location access for ${staffFullName(member)}.`,
     reason: input.reason,
     before: beforeSnap,
     after: {
@@ -664,11 +734,16 @@ export function setStaffAccountStatus(
     throw new SettingsError('You cannot suspend or archive your own active account.', 400);
   }
 
-  const isOwnerTarget = member.roleId === 'role-owner' || member.additionalRoleIds.includes('role-owner');
+  const isOwnerTarget =
+    member.roleId === 'role-owner' || member.additionalRoleIds.includes('role-owner');
   if (isOwnerTarget && !actor.isOwner) {
     throw new SettingsError('Only a Store Owner can change the status of an owner account.', 403);
   }
-  if (isOwnerTarget && member.status === 'active' && (nextStatus === 'suspended' || nextStatus === 'archived')) {
+  if (
+    isOwnerTarget &&
+    member.status === 'active' &&
+    (nextStatus === 'suspended' || nextStatus === 'archived')
+  ) {
     if (countActiveOwners(state) <= 1) {
       throw new SettingsError('The last active Store Owner cannot be suspended or archived.', 409);
     }
@@ -730,10 +805,17 @@ export function updatePersonalProfile(
   if (input.preferences) {
     member.preferences = {
       ...member.preferences,
-      ...(input.preferences.language === 'sw' || input.preferences.language === 'en' ? { language: input.preferences.language } : {}),
+      ...(input.preferences.language === 'sw' || input.preferences.language === 'en'
+        ? { language: input.preferences.language }
+        : {}),
       ...(input.preferences.dateFormat ? { dateFormat: input.preferences.dateFormat } : {}),
-      ...(input.preferences.defaultAnalyticsPreset ? { defaultAnalyticsPreset: input.preferences.defaultAnalyticsPreset } : {}),
-      ...(input.preferences.tableDensity === 'compact' || input.preferences.tableDensity === 'comfortable' ? { tableDensity: input.preferences.tableDensity } : {}),
+      ...(input.preferences.defaultAnalyticsPreset
+        ? { defaultAnalyticsPreset: input.preferences.defaultAnalyticsPreset }
+        : {}),
+      ...(input.preferences.tableDensity === 'compact' ||
+      input.preferences.tableDensity === 'comfortable'
+        ? { tableDensity: input.preferences.tableDensity }
+        : {}),
     };
   }
   if (input.mutedNotificationEvents !== undefined) {
@@ -755,7 +837,9 @@ export function updateGeneralSettings(
 ): SystemSettingsState {
   const state = structuredClone(current);
   const before = structuredClone(state.general);
-  const storeDisplayName = (patch.storeDisplayName ?? state.general.storeDisplayName).trim().slice(0, 80);
+  const storeDisplayName = (patch.storeDisplayName ?? state.general.storeDisplayName)
+    .trim()
+    .slice(0, 80);
   if (!storeDisplayName) throw new SettingsError('Store display name is required.');
   if (patch.contactEmail && patch.contactEmail.trim()) validateEmail(patch.contactEmail);
 
@@ -790,12 +874,15 @@ export function updateBusinessInformation(
 ): SystemSettingsState {
   const state = structuredClone(current);
   const before = structuredClone(state.business);
-  if (patch.privateContactEmail && patch.privateContactEmail.trim()) validateEmail(patch.privateContactEmail);
+  if (patch.privateContactEmail && patch.privateContactEmail.trim())
+    validateEmail(patch.privateContactEmail);
 
   state.business = {
     ...state.business,
     ...patch,
-    tradingName: (patch.tradingName ?? state.business.tradingName).trim().slice(0, 120) || state.general.storeDisplayName,
+    tradingName:
+      (patch.tradingName ?? state.business.tradingName).trim().slice(0, 120) ||
+      state.general.storeDisplayName,
   };
   state.updatedAt = nowIso;
 
@@ -874,7 +961,8 @@ export function updateLocalizationSettings(
     resourceType: 'settings',
     resourceId: 'localization',
     resourceLabel: 'Currency, Language & Timezone',
-    description: 'Updated localization display preferences (historical TZS order snapshots unchanged).',
+    description:
+      'Updated localization display preferences (historical TZS order snapshots unchanged).',
     before,
     after: state.localization,
     nowIso,
@@ -942,12 +1030,19 @@ export function updateOrderSettings(
 ): SystemSettingsState {
   const state = structuredClone(current);
   const before = structuredClone(state.orders);
-  const prefix = (patch.referencePrefix ?? state.orders.referencePrefix).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const prefix = (patch.referencePrefix ?? state.orders.referencePrefix)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
   if (!prefix || prefix.length > 8) {
-    throw new SettingsError('Order reference prefix must be 1–8 alphanumeric characters (e.g. JTZ).');
+    throw new SettingsError(
+      'Order reference prefix must be 1–8 alphanumeric characters (e.g. JTZ).',
+    );
   }
   const unpaidHours = Number(patch.unpaidExpirationHours ?? state.orders.unpaidExpirationHours);
-  const resMinutes = Number(patch.reservationDurationMinutes ?? state.orders.reservationDurationMinutes);
+  const resMinutes = Number(
+    patch.reservationDurationMinutes ?? state.orders.reservationDurationMinutes,
+  );
   if (!Number.isFinite(unpaidHours) || unpaidHours < 1 || unpaidHours > 720) {
     throw new SettingsError('Unpaid order expiration must be between 1 and 720 hours.');
   }
@@ -995,13 +1090,21 @@ export function updateCheckoutSettings(
   };
 
   if (!next.requirePhone && (options?.hasActiveMobileMoneyOrHomeDelivery ?? true)) {
-    throw new SettingsError('Telephone number cannot be disabled because Tanzania mobile money and rider/courier delivery require a customer phone number.');
+    throw new SettingsError(
+      'Telephone number cannot be disabled because Tanzania mobile money and rider/courier delivery require a customer phone number.',
+    );
   }
   if (next.accountRequirement === 'required') {
     next.guestCheckoutEnabled = false;
   }
-  if (!next.guestCheckoutEnabled && !state.features.customerRegistration && !state.customers.registrationEnabled) {
-    throw new SettingsError('Cannot disable guest checkout when customer account registration is also disabled.');
+  if (
+    !next.guestCheckoutEnabled &&
+    !state.features.customerRegistration &&
+    !state.customers.registrationEnabled
+  ) {
+    throw new SettingsError(
+      'Cannot disable guest checkout when customer account registration is also disabled.',
+    );
   }
 
   state.checkout = next;
@@ -1035,10 +1138,14 @@ export function updateCustomerSettings(
   const before = structuredClone(state.customers);
   const next: CustomerModuleSettings = { ...state.customers, ...patch };
   if (next.passwordMinLength < 8 || next.passwordMinLength > 64) {
-    throw new SettingsError('Customer minimum password length must be between 8 and 64 characters.');
+    throw new SettingsError(
+      'Customer minimum password length must be between 8 and 64 characters.',
+    );
   }
   if (!next.registrationEnabled && !next.guestCheckoutEnabled) {
-    throw new SettingsError('At least one of Customer Registration or Guest Checkout must remain enabled.');
+    throw new SettingsError(
+      'At least one of Customer Registration or Guest Checkout must remain enabled.',
+    );
   }
 
   state.customers = next;
@@ -1074,9 +1181,12 @@ export function updatePersonalizationSettings(
   const minNum = Math.round(Number(patch.minNumber ?? state.personalization.minNumber));
   const maxNum = Math.round(Number(patch.maxNumber ?? state.personalization.maxNumber));
 
-  if (!Number.isSafeInteger(fee) || fee < 0) throw new SettingsError('Default personalization fee must be a non-negative whole TZS amount.');
-  if (maxLen < 1 || maxLen > 24) throw new SettingsError('Maximum name length must be between 1 and 24 characters.');
-  if (minNum < 0 || maxNum > 99 || minNum > maxNum) throw new SettingsError('Allowed jersey number range must be within 0–99.');
+  if (!Number.isSafeInteger(fee) || fee < 0)
+    throw new SettingsError('Default personalization fee must be a non-negative whole TZS amount.');
+  if (maxLen < 1 || maxLen > 24)
+    throw new SettingsError('Maximum name length must be between 1 and 24 characters.');
+  if (minNum < 0 || maxNum > 99 || minNum > maxNum)
+    throw new SettingsError('Allowed jersey number range must be within 0–99.');
 
   state.personalization = {
     ...state.personalization,
@@ -1160,12 +1270,21 @@ export function updateIntegrationConfig(
   const cleanPublic: Record<string, string> = {};
   for (const [k, v] of Object.entries(input.publicConfig ?? {})) {
     if (/(?:secret|private|password|token|api_?key)/i.test(k)) {
-      throw new SettingsError(`Private credential field "${k}" cannot be stored in frontend/public configuration. Store secrets in backend environment variables only.`);
+      throw new SettingsError(
+        `Private credential field "${k}" cannot be stored in frontend/public configuration. Store secrets in backend environment variables only.`,
+      );
     }
-    cleanPublic[k] = String(v ?? '').trim().slice(0, 200);
+    cleanPublic[k] = String(v ?? '')
+      .trim()
+      .slice(0, 200);
   }
 
-  const before = { enabled: target.enabled, environment: target.environment, status: target.status, publicConfig: target.publicConfig };
+  const before = {
+    enabled: target.enabled,
+    environment: target.environment,
+    status: target.status,
+    publicConfig: target.publicConfig,
+  };
   target.enabled = Boolean(input.enabled);
   target.environment = input.environment === 'production' ? 'production' : 'sandbox';
   target.publicConfig = cleanPublic;
@@ -1191,7 +1310,12 @@ export function updateIntegrationConfig(
     resourceLabel: target.name,
     description: `Updated integration metadata for ${target.name} (${target.environment}, status: ${target.status}).`,
     before,
-    after: { enabled: target.enabled, environment: target.environment, status: target.status, publicConfig: target.publicConfig },
+    after: {
+      enabled: target.enabled,
+      environment: target.environment,
+      status: target.status,
+      publicConfig: target.publicConfig,
+    },
     nowIso,
   });
   return state;
@@ -1207,7 +1331,9 @@ export function updateSecurityPolicies(
   const before = structuredClone(state.security);
   const next: SecurityPolicySettings = { ...state.security, ...patch };
   if (next.passwordMinLength < 10 || next.passwordMinLength > 64) {
-    throw new SettingsError('Administrative password minimum length must be between 10 and 64 characters.');
+    throw new SettingsError(
+      'Administrative password minimum length must be between 10 and 64 characters.',
+    );
   }
   if (next.sessionDurationHours < 1 || next.sessionDurationHours > 168) {
     throw new SettingsError('Session duration must be between 1 and 168 hours.');
@@ -1243,8 +1369,14 @@ export function updateFeatureConfiguration(
   const before = structuredClone(state.features);
   const next: FeatureFlagsConfiguration = { ...state.features, ...patch };
 
-  if (!next.guestCheckout && !next.customerRegistration && state.maintenance.availabilityMode === 'open') {
-    throw new SettingsError('Cannot disable both Guest Checkout and Customer Registration simultaneously while checkout is open.');
+  if (
+    !next.guestCheckout &&
+    !next.customerRegistration &&
+    state.maintenance.availabilityMode === 'open'
+  ) {
+    throw new SettingsError(
+      'Cannot disable both Guest Checkout and Customer Registration simultaneously while checkout is open.',
+    );
   }
 
   state.features = next;
@@ -1262,7 +1394,8 @@ export function updateFeatureConfiguration(
     resourceType: 'features',
     resourceId: 'features',
     resourceLabel: 'Feature Management',
-    description: 'Updated storefront and commerce feature availability flags (historical orders, jobs and payments preserved).',
+    description:
+      'Updated storefront and commerce feature availability flags (historical orders, jobs and payments preserved).',
     before,
     after: state.features,
     nowIso,
@@ -1280,7 +1413,10 @@ export function updateMaintenanceConfiguration(
   const before = structuredClone(state.maintenance);
   const title = (patch.title ?? state.maintenance.title).trim().slice(0, 120);
   const message = (patch.message ?? state.maintenance.message).trim().slice(0, 500);
-  if (!title || !message) throw new SettingsError('Provide both a customer-facing title and message for maintenance configuration.');
+  if (!title || !message)
+    throw new SettingsError(
+      'Provide both a customer-facing title and message for maintenance configuration.',
+    );
 
   state.maintenance = {
     ...state.maintenance,
@@ -1314,7 +1450,9 @@ export function updateDataRetention(
   const before = structuredClone(state.dataRetention);
   const next: DataRetentionSettings = { ...state.dataRetention, ...patch };
   if (next.activityLogDays < 30 || next.archivedRecordDays < 90) {
-    throw new SettingsError('Retention windows must be at least 30 days for activity logs and 90 days for archived records.');
+    throw new SettingsError(
+      'Retention windows must be at least 30 days for activity logs and 90 days for archived records.',
+    );
   }
   state.dataRetention = next;
   state.updatedAt = nowIso;
@@ -1351,7 +1489,8 @@ export function exportStaffCsv(state: SystemSettingsState): string {
     role: roleMap.get(s.roleId) ?? s.roleId,
     department: s.department,
     jobTitle: s.jobTitle,
-    locationMode: s.locationAccessMode === 'all' ? 'All locations' : s.assignedLocationIds.join('; '),
+    locationMode:
+      s.locationAccessMode === 'all' ? 'All locations' : s.assignedLocationIds.join('; '),
     status: s.status,
     createdAt: s.createdAt.slice(0, 10),
   }));

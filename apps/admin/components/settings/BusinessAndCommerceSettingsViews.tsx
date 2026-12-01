@@ -951,7 +951,9 @@ export function PersonalizationSettingsView({
   locations: readonly InventoryLocation[];
 }) {
   const { settings, pending, feedback, error, mutate } = useSettingsMutation(initialSettings);
-  const canManage = useCan('personalization.manage_settings') || useCan('settings.manage');
+  const canManagePersonalization = useCan('personalization.manage_settings');
+  const canManageSettings = useCan('settings.manage');
+  const canManage = canManagePersonalization || canManageSettings;
   const [form, setForm] = useState(settings.personalization);
   const dirty = JSON.stringify(form) !== JSON.stringify(settings.personalization);
 

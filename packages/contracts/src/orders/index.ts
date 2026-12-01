@@ -1,25 +1,14 @@
 import type { Size } from '../catalogue/index.ts';
 import type { CurrencyCode } from '../common/index.ts';
 
-export type PublicOrderStatus = 'pending-payment' | 'confirmed' | 'processing' | 'completed' | 'cancelled';
+export type PublicOrderStatus =
+  'pending-payment' | 'confirmed' | 'processing' | 'completed' | 'cancelled';
 export type PublicPaymentStatus = 'pending' | 'paid' | 'failed' | 'partially-refunded' | 'refunded';
 export type PublicFulfillmentStatus =
-  | 'unfulfilled'
-  | 'preparing'
-  | 'personalizing'
-  | 'ready'
-  | 'dispatched'
-  | 'delivered'
-  | 'returned';
+  'unfulfilled' | 'preparing' | 'personalizing' | 'ready' | 'dispatched' | 'delivered' | 'returned';
 
 export type TrackingStage =
-  | 'received'
-  | 'confirmed'
-  | 'preparing'
-  | 'personalizing'
-  | 'ready'
-  | 'dispatched'
-  | 'delivered';
+  'received' | 'confirmed' | 'preparing' | 'personalizing' | 'ready' | 'dispatched' | 'delivered';
 
 export type PublicOrderLineItem = {
   id: string;

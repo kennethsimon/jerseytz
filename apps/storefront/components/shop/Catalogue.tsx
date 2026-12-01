@@ -151,7 +151,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
           <FilterGroups {...groupProps} />
         </aside>
         <section className="shop-results" aria-label="Catalogue results">
-          {!!results.length ? (
+          {results.length > 0 ? (
             <>
               <ProductGrid products={results.slice(0, shown)} sizes={catalogueSizes} />
               {results.length > pageSize && (

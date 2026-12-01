@@ -10,9 +10,14 @@ export async function boundedBody(request: Request, limit: number) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > limit) { await reader.cancel(); throw new CatalogueError('The request is too large.', 413); }
+      if (size > limit) {
+        await reader.cancel();
+        throw new CatalogueError('The request is too large.', 413);
+      }
       chunks.push(value);
     }
-  } finally { reader.releaseLock(); }
+  } finally {
+    reader.releaseLock();
+  }
   return Buffer.concat(chunks, size);
 }

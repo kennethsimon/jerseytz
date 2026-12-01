@@ -56,7 +56,14 @@ function recordKey(state: OrdersState, key?: string): boolean {
   return false;
 }
 
-function appendTimeline(order: AdminOrder, type: string, title: string, detail: string, customerVisible = false, actor = 'Local development') {
+function appendTimeline(
+  order: AdminOrder,
+  type: string,
+  title: string,
+  detail: string,
+  customerVisible = false,
+  actor = 'Local development',
+) {
   order.timeline.unshift({
     id: randomUUID(),
     at: new Date().toISOString(),
@@ -69,7 +76,9 @@ function appendTimeline(order: AdminOrder, type: string, title: string, detail: 
 }
 
 function upsertBalance(inv: InventoryState, next: InventoryBalance) {
-  const idx = inv.balances.findIndex(b => b.variantId === next.variantId && b.locationId === next.locationId);
+  const idx = inv.balances.findIndex(
+    b => b.variantId === next.variantId && b.locationId === next.locationId,
+  );
   if (idx >= 0) inv.balances[idx] = next;
   else inv.balances.push(next);
 }
@@ -89,35 +98,55 @@ function resolveSnapshot(
   item: DraftOrderItem,
   validateStock: boolean,
 ): AdminOrderItem {
-  if (!natural(item.quantity) || item.quantity < 1) throw new OrderError('Item quantity must be a positive whole number.');
+  if (!natural(item.quantity) || item.quantity < 1)
+    throw new OrderError('Item quantity must be a positive whole number.');
   const product = catalogue.products.find(p => p.id === item.productId);
   if (!product) throw new OrderError('One of the selected products no longer exists.');
   const variant = product.variants.find(v => v.id === item.variantId);
-  if (!variant || !variant.active) throw new OrderError(`Variant for ${product.name} is unavailable.`);
+  if (!variant || !variant.active)
+    throw new OrderError(`Variant for ${product.name} is unavailable.`);
   const location = inv.locations.find(l => l.id === item.locationId && l.active);
   if (!location) throw new OrderError('Select an active inventory location for each item.');
 
   if (validateStock) {
     const row = variantInventoryRow(catalogue, inv, product, variant, location.id);
-    if (row.tracked && row.verified && row.config.policy !== 'allow-backorder' && item.quantity > row.available) {
-      throw new OrderError(`Insufficient stock for ${product.name} (${variant.size}, ${variant.sku}) at ${location.name}: ${row.available} available.`);
+    if (
+      row.tracked &&
+      row.verified &&
+      row.config.policy !== 'allow-backorder' &&
+      item.quantity > row.available
+    ) {
+      throw new OrderError(
+        `Insufficient stock for ${product.name} (${variant.size}, ${variant.sku}) at ${location.name}: ${row.available} available.`,
+      );
     }
   }
 
   let personalization;
-  if (item.personalization && (item.personalization.name.trim() || item.personalization.number.trim())) {
+  if (
+    item.personalization &&
+    (item.personalization.name.trim() || item.personalization.number.trim())
+  ) {
     if (!product.personalization.enabled) {
       throw new OrderError(`Personalization is not enabled for ${product.name}.`);
     }
     const name = product.personalization.allowName ? item.personalization.name.trim() : '';
     const number = product.personalization.allowNumber ? item.personalization.number.trim() : '';
     if (product.personalization.allowName && name.length > product.personalization.maxNameLength) {
-      throw new OrderError(`Personalization name for ${product.name} exceeds ${product.personalization.maxNameLength} characters.`);
+      throw new OrderError(
+        `Personalization name for ${product.name} exceeds ${product.personalization.maxNameLength} characters.`,
+      );
     }
     if (product.personalization.allowNumber && number) {
       const n = Number(number);
-      if (!/^\d+$/.test(number) || n < product.personalization.minNumber || n > product.personalization.maxNumber) {
-        throw new OrderError(`Personalization number for ${product.name} must be between ${product.personalization.minNumber} and ${product.personalization.maxNumber}.`);
+      if (
+        !/^\d+$/.test(number) ||
+        n < product.personalization.minNumber ||
+        n > product.personalization.maxNumber
+      ) {
+        throw new OrderError(
+          `Personalization number for ${product.name} must be between ${product.personalization.minNumber} and ${product.personalization.maxNumber}.`,
+        );
       }
     }
     personalization = {
@@ -131,7 +160,8 @@ function resolveSnapshot(
   const teamName = catalogue.teams.find(t => t.id === product.teamId)?.name ?? '';
   const basePrice = variant.price ?? product.price;
   const priceAdjustment = Number.isSafeInteger(item.priceAdjustment) ? item.priceAdjustment : 0;
-  if (basePrice + priceAdjustment < 0) throw new OrderError('Adjusted unit price cannot be negative.');
+  if (basePrice + priceAdjustment < 0)
+    throw new OrderError('Adjusted unit price cannot be negative.');
   if (priceAdjustment !== 0 && !item.priceAdjustmentReason.trim()) {
     throw new OrderError(`Provide a reason for the price adjustment on ${product.name}.`);
   }
@@ -188,7 +218,10 @@ export type CreateDraftInput = {
   notes: string;
 };
 
-export function saveDraft(current: OrdersState, input: CreateDraftInput): { state: OrdersState; draft: DraftOrder } {
+export function saveDraft(
+  current: OrdersState,
+  input: CreateDraftInput,
+): { state: OrdersState; draft: DraftOrder } {
   if (!input.items.length) throw new OrderError('Add at least one jersey to save a draft.');
   if (!natural(input.discountTotal) || !natural(input.address.deliveryFee)) {
     throw new OrderError('Discount and delivery fee must be non-negative whole TZS amounts.');
@@ -196,16 +229,40 @@ export function saveDraft(current: OrdersState, input: CreateDraftInput): { stat
   const state = structuredClone(current);
   const now = new Date().toISOString();
   const idx = input.id ? state.drafts.findIndex(d => d.id === input.id) : -1;
-  const draft: DraftOrder = idx >= 0
-    ? { ...state.drafts[idx], source: input.source, customer: input.customer, address: input.address, items: input.items, discountTotal: input.discountTotal, notes: input.notes.trim().slice(0, 1000), updatedAt: now }
-    : { id: randomUUID(), reference: nextSeq(state, 'DRF'), source: input.source, customer: input.customer, address: input.address, items: input.items, discountTotal: input.discountTotal, notes: input.notes.trim().slice(0, 1000), createdAt: now, updatedAt: now };
+  const draft: DraftOrder =
+    idx >= 0
+      ? {
+          ...state.drafts[idx],
+          source: input.source,
+          customer: input.customer,
+          address: input.address,
+          items: input.items,
+          discountTotal: input.discountTotal,
+          notes: input.notes.trim().slice(0, 1000),
+          updatedAt: now,
+        }
+      : {
+          id: randomUUID(),
+          reference: nextSeq(state, 'DRF'),
+          source: input.source,
+          customer: input.customer,
+          address: input.address,
+          items: input.items,
+          discountTotal: input.discountTotal,
+          notes: input.notes.trim().slice(0, 1000),
+          createdAt: now,
+          updatedAt: now,
+        };
 
   if (idx >= 0) state.drafts[idx] = draft;
   else state.drafts.unshift(draft);
   return { state, draft };
 }
 
-export function duplicateDraft(current: OrdersState, draftId: string): { state: OrdersState; draft: DraftOrder } {
+export function duplicateDraft(
+  current: OrdersState,
+  draftId: string,
+): { state: OrdersState; draft: DraftOrder } {
   const state = structuredClone(current);
   const source = state.drafts.find(d => d.id === draftId);
   if (!source) throw new OrderError('Draft order not found.', 404);
@@ -276,7 +333,9 @@ function reserveItemInState(
   const prev = balanceAt(inv, variant.id, item.locationId);
   const prevAvail = availableUnits(prev);
   if (needed > prevAvail && row.config.policy !== 'allow-backorder') {
-    throw new OrderError(`Insufficient available stock to reserve ${needed} of ${item.snapshot.sku} at ${loc.name} (${prevAvail} available).`);
+    throw new OrderError(
+      `Insufficient available stock to reserve ${needed} of ${item.snapshot.sku} at ${loc.name} (${prevAvail} available).`,
+    );
   }
 
   const next: InventoryBalance = { ...prev, reserved: prev.reserved + needed, updatedAt: now };
@@ -318,7 +377,11 @@ function releaseItemReservation(
   const loc = inv.locations.find(l => l.id === item.locationId);
   const prev = balanceAt(inv, item.snapshot.variantId, item.locationId);
   const prevAvail = availableUnits(prev);
-  const next: InventoryBalance = { ...prev, reserved: Math.max(0, prev.reserved - qty), updatedAt: now };
+  const next: InventoryBalance = {
+    ...prev,
+    reserved: Math.max(0, prev.reserved - qty),
+    updatedAt: now,
+  };
   upsertBalance(inv, next);
   item.reservedQuantity -= qty;
 
@@ -348,7 +411,12 @@ function ensurePersonalizationJobs(state: OrdersState, order: AdminOrder, now: s
   let created = 0;
   for (const item of order.items) {
     if (!item.snapshot.personalization) continue;
-    if (state.jobs.some(j => j.orderId === order.id && j.orderItemId === item.id && j.status !== 'cancelled')) continue;
+    if (
+      state.jobs.some(
+        j => j.orderId === order.id && j.orderItemId === item.id && j.status !== 'cancelled',
+      )
+    )
+      continue;
     const job: PersonalizationJob = {
       id: randomUUID(),
       reference: nextSeq(state, 'PRN'),
@@ -408,13 +476,24 @@ export function createOrder(
 
   const now = new Date().toISOString();
   const resolvedItems = input.items.map(item => resolveSnapshot(catalogue, inventory, item, true));
-  const baseTotals = computeOrderTotals(resolvedItems, input.discountTotal, input.address.deliveryFee);
-  const exclusiveTaxAddition = input.taxSnapshot && !input.taxSnapshot.inclusive ? Math.max(0, Math.round(input.taxSnapshot.amount)) : 0;
+  const baseTotals = computeOrderTotals(
+    resolvedItems,
+    input.discountTotal,
+    input.address.deliveryFee,
+  );
+  const exclusiveTaxAddition =
+    input.taxSnapshot && !input.taxSnapshot.inclusive
+      ? Math.max(0, Math.round(input.taxSnapshot.amount))
+      : 0;
   const totals = {
     ...baseTotals,
     total: baseTotals.total + exclusiveTaxAddition,
   };
-  const prefix = input.referencePrefix?.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'JTZ';
+  const prefix =
+    input.referencePrefix
+      ?.trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '') || 'JTZ';
 
   const hasPersonalization = resolvedItems.some(i => !!i.snapshot.personalization);
   const order: AdminOrder = {
@@ -433,11 +512,27 @@ export function createOrder(
     amountPaid: 0,
     amountRefunded: 0,
     ...totals,
-    ...(input.taxSnapshot ? { taxTotal: Math.round(input.taxSnapshot.amount), taxSnapshot: structuredClone(input.taxSnapshot) } : {}),
-    ...(input.appliedDiscounts?.length ? { appliedDiscounts: structuredClone(input.appliedDiscounts) } : {}),
+    ...(input.taxSnapshot
+      ? {
+          taxTotal: Math.round(input.taxSnapshot.amount),
+          taxSnapshot: structuredClone(input.taxSnapshot),
+        }
+      : {}),
+    ...(input.appliedDiscounts?.length
+      ? { appliedDiscounts: structuredClone(input.appliedDiscounts) }
+      : {}),
     packingChecklist: { ...emptyPackingChecklist },
     fulfillments: [],
-    notes: input.notes?.trim() ? [{ id: randomUUID(), at: now, author: 'Local development', text: input.notes.trim().slice(0, 1000) }] : [],
+    notes: input.notes?.trim()
+      ? [
+          {
+            id: randomUUID(),
+            at: now,
+            author: 'Local development',
+            text: input.notes.trim().slice(0, 1000),
+          },
+        ]
+      : [],
     timeline: [],
     createdAt: now,
     updatedAt: now,
@@ -446,7 +541,13 @@ export function createOrder(
     refundReviewRequired: false,
   };
 
-  appendTimeline(order, 'order-created', 'Order created', `Created via ${input.source} (${resolvedItems.length} line item${resolvedItems.length === 1 ? '' : 's'}).`, true);
+  appendTimeline(
+    order,
+    'order-created',
+    'Order created',
+    `Created via ${input.source} (${resolvedItems.length} line item${resolvedItems.length === 1 ? '' : 's'}).`,
+    true,
+  );
 
   if (input.payment?.recordNow) {
     order.payments.push({
@@ -461,21 +562,46 @@ export function createOrder(
     });
     order.amountPaid = order.total;
     order.paymentStatus = 'paid';
-    appendTimeline(order, 'payment-confirmed', 'Manual development payment recorded', `${input.payment.method || 'Manual'} · Ref: ${input.payment.reference || 'N/A'}`, true);
+    appendTimeline(
+      order,
+      'payment-confirmed',
+      'Manual development payment recorded',
+      `${input.payment.method || 'Manual'} · Ref: ${input.payment.reference || 'N/A'}`,
+      true,
+    );
   } else {
-    appendTimeline(order, 'payment-pending', 'Payment pending', 'Awaiting payment confirmation.', false);
+    appendTimeline(
+      order,
+      'payment-pending',
+      'Payment pending',
+      'Awaiting payment confirmation.',
+      false,
+    );
   }
 
   if (input.reserveImmediately || order.paymentStatus === 'paid') {
     for (const item of order.items) reserveItemInState(inventory, catalogue, order, item, now);
     if (order.items.some(i => i.reservedQuantity > 0)) {
-      appendTimeline(order, 'inventory-reserved', 'Inventory reserved', 'Available stock allocated to this order.', false);
+      appendTimeline(
+        order,
+        'inventory-reserved',
+        'Inventory reserved',
+        'Available stock allocated to this order.',
+        false,
+      );
     }
   }
 
   if (hasPersonalization && order.paymentStatus === 'paid') {
     const count = ensurePersonalizationJobs(orders, order, now);
-    if (count > 0) appendTimeline(order, 'personalization-requested', 'Personalization jobs created', `${count} printing job${count === 1 ? '' : 's'} queued.`, true);
+    if (count > 0)
+      appendTimeline(
+        order,
+        'personalization-requested',
+        'Personalization jobs created',
+        `${count} printing job${count === 1 ? '' : 's'} queued.`,
+        true,
+      );
   }
 
   if (input.draftId) {
@@ -490,16 +616,26 @@ export function recordManualPayment(
   currentOrders: OrdersState,
   currentInventory: InventoryState,
   catalogue: Catalogue,
-  input: { orderId: string; method: string; amount: number; reference: string; notes?: string; idempotencyKey?: string },
+  input: {
+    orderId: string;
+    method: string;
+    amount: number;
+    reference: string;
+    notes?: string;
+    idempotencyKey?: string;
+  },
 ): { orders: OrdersState; inventory: InventoryState } {
-  if (!natural(input.amount) || input.amount <= 0) throw new OrderError('Payment amount must be a positive whole TZS amount.');
+  if (!natural(input.amount) || input.amount <= 0)
+    throw new OrderError('Payment amount must be a positive whole TZS amount.');
   const orders = structuredClone(currentOrders);
   const inventory = structuredClone(currentInventory);
-  if (recordKey(orders, input.idempotencyKey)) return { orders: currentOrders, inventory: currentInventory };
+  if (recordKey(orders, input.idempotencyKey))
+    return { orders: currentOrders, inventory: currentInventory };
 
   const order = orders.orders.find(o => o.id === input.orderId);
   if (!order) throw new OrderError('Order not found.', 404);
-  if (order.status === 'cancelled' || order.status === 'archived') throw new OrderError('Cannot record payment for a cancelled or archived order.');
+  if (order.status === 'cancelled' || order.status === 'archived')
+    throw new OrderError('Cannot record payment for a cancelled or archived order.');
   if (order.paymentStatus === 'paid') throw new OrderError('Order is already marked paid.');
 
   const now = new Date().toISOString();
@@ -517,15 +653,27 @@ export function recordManualPayment(
   order.paymentStatus = order.amountPaid >= order.total ? 'paid' : 'under-review';
   order.updatedAt = now;
 
-  appendTimeline(order, 'payment-confirmed',
-    order.paymentStatus === 'paid' ? 'Manual development payment recorded' : 'Partial payment recorded (under review)',
+  appendTimeline(
+    order,
+    'payment-confirmed',
+    order.paymentStatus === 'paid'
+      ? 'Manual development payment recorded'
+      : 'Partial payment recorded (under review)',
     `${input.method} · TZS ${input.amount.toLocaleString('en-TZ')}${input.reference ? ` · Ref ${input.reference}` : ''}`,
-    order.paymentStatus === 'paid');
+    order.paymentStatus === 'paid',
+  );
 
   if (order.paymentStatus === 'paid') {
     for (const item of order.items) reserveItemInState(inventory, catalogue, order, item, now);
     const jobs = ensurePersonalizationJobs(orders, order, now);
-    if (jobs > 0) appendTimeline(order, 'personalization-requested', 'Personalization jobs created', `${jobs} printing job${jobs === 1 ? '' : 's'} queued.`, true);
+    if (jobs > 0)
+      appendTimeline(
+        order,
+        'personalization-requested',
+        'Personalization jobs created',
+        `${jobs} printing job${jobs === 1 ? '' : 's'} queued.`,
+        true,
+      );
   }
 
   return { orders, inventory };
@@ -542,7 +690,8 @@ export function startProcessingOrder(
   const order = orders.orders.find(o => o.id === orderId);
   if (!order) throw new OrderError('Order not found.', 404);
   if (order.status !== 'open') throw new OrderError('Only open orders can start processing.');
-  if (order.fulfillmentStatus !== 'unfulfilled') throw new OrderError('Order is already being processed or fulfilled.');
+  if (order.fulfillmentStatus !== 'unfulfilled')
+    throw new OrderError('Order is already being processed or fulfilled.');
 
   const now = new Date().toISOString();
   for (const item of order.items) reserveItemInState(inventory, catalogue, order, item, now);
@@ -550,8 +699,15 @@ export function startProcessingOrder(
 
   order.fulfillmentStatus = 'processing';
   order.updatedAt = now;
-  appendTimeline(order, 'processing-started', 'Order processing started',
-    createdJobs > 0 ? `Inventory reserved and ${createdJobs} personalization job${createdJobs === 1 ? '' : 's'} created.` : 'Inventory reserved and order queued for picking.', true);
+  appendTimeline(
+    order,
+    'processing-started',
+    'Order processing started',
+    createdJobs > 0
+      ? `Inventory reserved and ${createdJobs} personalization job${createdJobs === 1 ? '' : 's'} created.`
+      : 'Inventory reserved and order queued for picking.',
+    true,
+  );
 
   return { orders, inventory };
 }
@@ -575,8 +731,13 @@ export function updateOrderFulfillmentProgress(
     for (const entry of input.picked) {
       const item = order.items.find(i => i.id === entry.orderItemId);
       if (!item) continue;
-      if (!natural(entry.pickedQuantity) || entry.pickedQuantity > item.quantity - item.fulfilledQuantity) {
-        throw new OrderError(`Picked quantity for ${item.snapshot.sku} cannot exceed remaining quantity (${item.quantity - item.fulfilledQuantity}).`);
+      if (
+        !natural(entry.pickedQuantity) ||
+        entry.pickedQuantity > item.quantity - item.fulfilledQuantity
+      ) {
+        throw new OrderError(
+          `Picked quantity for ${item.snapshot.sku} cannot exceed remaining quantity (${item.quantity - item.fulfilledQuantity}).`,
+        );
       }
       item.pickedQuantity = entry.pickedQuantity;
     }
@@ -585,10 +746,18 @@ export function updateOrderFulfillmentProgress(
   if (input.markReady) {
     const orderJobs = orders.jobs.filter(j => j.orderId === order.id && j.status !== 'cancelled');
     if (orderJobs.some(j => j.status !== 'completed')) {
-      throw new OrderError('All personalization jobs must pass quality control before marking ready to dispatch.');
+      throw new OrderError(
+        'All personalization jobs must pass quality control before marking ready to dispatch.',
+      );
     }
     order.fulfillmentStatus = 'ready-to-dispatch';
-    appendTimeline(order, 'order-packed', 'Order packed and ready to dispatch', 'Picking and packing checks completed.', true);
+    appendTimeline(
+      order,
+      'order-packed',
+      'Order packed and ready to dispatch',
+      'Picking and packing checks completed.',
+      true,
+    );
   }
   order.updatedAt = now;
   return orders;
@@ -611,36 +780,53 @@ export function dispatchFulfillment(
   if (!input.items.length) throw new OrderError('Select at least one item quantity to dispatch.');
   const orders = structuredClone(currentOrders);
   const inventory = structuredClone(currentInventory);
-  if (recordKey(orders, input.idempotencyKey)) return { orders: currentOrders, inventory: currentInventory };
+  if (recordKey(orders, input.idempotencyKey))
+    return { orders: currentOrders, inventory: currentInventory };
 
   const order = orders.orders.find(o => o.id === input.orderId);
   if (!order) throw new OrderError('Order not found.', 404);
   if (order.status !== 'open') throw new OrderError('Only open orders can be dispatched.');
 
   const now = new Date().toISOString();
-  const dispatchedItems: { orderItemId: string; sku: string; productName: string; size: string; quantity: number }[] = [];
+  const dispatchedItems: {
+    orderItemId: string;
+    sku: string;
+    productName: string;
+    size: string;
+    quantity: number;
+  }[] = [];
 
   for (const line of input.items) {
-    if (!natural(line.quantity) || line.quantity <= 0) throw new OrderError('Dispatch quantity must be a positive whole number.');
+    if (!natural(line.quantity) || line.quantity <= 0)
+      throw new OrderError('Dispatch quantity must be a positive whole number.');
     const item = order.items.find(i => i.id === line.orderItemId);
     if (!item) throw new OrderError('Order item not found.');
     const remaining = item.quantity - item.fulfilledQuantity;
     if (line.quantity > remaining) {
-      throw new OrderError(`Cannot dispatch ${line.quantity} of ${item.snapshot.sku}; only ${remaining} remaining.`);
+      throw new OrderError(
+        `Cannot dispatch ${line.quantity} of ${item.snapshot.sku}; only ${remaining} remaining.`,
+      );
     }
 
     // Personalization gate: block dispatch of personalized items whose job is not quality-approved
     if (item.snapshot.personalization) {
-      const job = orders.jobs.find(j => j.orderId === order.id && j.orderItemId === item.id && j.status !== 'cancelled');
+      const job = orders.jobs.find(
+        j => j.orderId === order.id && j.orderItemId === item.id && j.status !== 'cancelled',
+      );
       if (!job || job.status !== 'completed') {
-        throw new OrderError(`Personalized item ${item.snapshot.sku} cannot be dispatched until its printing job passes quality control.`);
+        throw new OrderError(
+          `Personalized item ${item.snapshot.sku} cannot be dispatched until its printing job passes quality control.`,
+        );
       }
     }
 
     // Deduct physical onHand and release reservation exactly once
     const product = catalogue.products.find(p => p.id === item.snapshot.productId);
     const variant = product?.variants.find(v => v.id === item.snapshot.variantId);
-    const row = product && variant ? variantInventoryRow(catalogue, inventory, product, variant, item.locationId) : undefined;
+    const row =
+      product && variant
+        ? variantInventoryRow(catalogue, inventory, product, variant, item.locationId)
+        : undefined;
 
     if (row && row.tracked && row.verified) {
       const prev = balanceAt(inventory, item.snapshot.variantId, item.locationId);
@@ -648,10 +834,14 @@ export function dispatchFulfillment(
       const releaseReserved = Math.min(item.reservedQuantity, line.quantity);
       const unreservedPortion = line.quantity - releaseReserved;
       if (unreservedPortion > prevAvail && row.config.policy !== 'allow-backorder') {
-        throw new OrderError(`Insufficient stock to dispatch ${line.quantity} of ${item.snapshot.sku}.`);
+        throw new OrderError(
+          `Insufficient stock to dispatch ${line.quantity} of ${item.snapshot.sku}.`,
+        );
       }
       if (prev.onHand < line.quantity) {
-        throw new OrderError(`Physical on-hand stock for ${item.snapshot.sku} (${prev.onHand}) is below dispatch quantity (${line.quantity}).`);
+        throw new OrderError(
+          `Physical on-hand stock for ${item.snapshot.sku} (${prev.onHand}) is below dispatch quantity (${line.quantity}).`,
+        );
       }
       const next: InventoryBalance = {
         ...prev,
@@ -713,9 +903,13 @@ export function dispatchFulfillment(
   order.fulfillmentStatus = allFulfilled ? 'dispatched' : 'partially-fulfilled';
   order.updatedAt = now;
 
-  appendTimeline(order, 'order-dispatched',
+  appendTimeline(
+    order,
+    'order-dispatched',
     allFulfilled ? 'Shipment dispatched' : 'Partial shipment dispatched',
-    `${ref}${input.provider ? ` · ${input.provider}` : ''}${input.trackingReference ? ` · Tracking ${input.trackingReference}` : ''}`, true);
+    `${ref}${input.provider ? ` · ${input.provider}` : ''}${input.trackingReference ? ` · Tracking ${input.trackingReference}` : ''}`,
+    true,
+  );
 
   return { orders, inventory };
 }
@@ -724,7 +918,8 @@ export function markOrderDelivered(currentOrders: OrdersState, orderId: string):
   const orders = structuredClone(currentOrders);
   const order = orders.orders.find(o => o.id === orderId);
   if (!order) throw new OrderError('Order not found.', 404);
-  if (order.fulfillmentStatus !== 'dispatched') throw new OrderError('Order must be dispatched before marking delivered.');
+  if (order.fulfillmentStatus !== 'dispatched')
+    throw new OrderError('Order must be dispatched before marking delivered.');
 
   const now = new Date().toISOString();
   for (const ful of order.fulfillments) {
@@ -737,7 +932,10 @@ export function markOrderDelivered(currentOrders: OrdersState, orderId: string):
   return orders;
 }
 
-const allowedJobTransitions: Record<PersonalizationJob['status'], readonly PersonalizationJob['status'][]> = {
+const allowedJobTransitions: Record<
+  PersonalizationJob['status'],
+  readonly PersonalizationJob['status'][]
+> = {
   pending: ['in-progress', 'cancelled'],
   'in-progress': ['quality-check', 'rework-required', 'cancelled'],
   'quality-check': ['completed', 'rework-required'],
@@ -763,12 +961,15 @@ export function updatePersonalizationJob(
 
   const now = new Date().toISOString();
   if (input.notes !== undefined) job.notes = input.notes.trim().slice(0, 1000);
-  if (input.printingMethod !== undefined) job.printingMethod = input.printingMethod.trim().slice(0, 120);
+  if (input.printingMethod !== undefined)
+    job.printingMethod = input.printingMethod.trim().slice(0, 120);
   if (input.checklist) job.checklist = { ...input.checklist };
 
   if (input.nextStatus && input.nextStatus !== job.status) {
     if (!allowedJobTransitions[job.status].includes(input.nextStatus)) {
-      throw new OrderError(`Cannot move personalization job from ${job.status} to ${input.nextStatus}.`);
+      throw new OrderError(
+        `Cannot move personalization job from ${job.status} to ${input.nextStatus}.`,
+      );
     }
     if (input.nextStatus === 'completed') {
       const checks = job.checklist;
@@ -791,11 +992,29 @@ export function updatePersonalizationJob(
       order.personalizationStatus = deriveOrderPersonalizationStatus(orderJobs);
       order.updatedAt = now;
       if (input.nextStatus === 'completed') {
-        appendTimeline(order, 'personalization-completed', `Personalization approved (${job.reference})`, `${job.customName} ${job.customNumber} passed QC.`, true);
+        appendTimeline(
+          order,
+          'personalization-completed',
+          `Personalization approved (${job.reference})`,
+          `${job.customName} ${job.customNumber} passed QC.`,
+          true,
+        );
       } else if (input.nextStatus === 'rework-required') {
-        appendTimeline(order, 'personalization-rework', `Personalization rework requested (${job.reference})`, job.reworkReason, false);
+        appendTimeline(
+          order,
+          'personalization-rework',
+          `Personalization rework requested (${job.reference})`,
+          job.reworkReason,
+          false,
+        );
       } else if (input.nextStatus === 'in-progress') {
-        appendTimeline(order, 'personalization-started', `Printing started (${job.reference})`, `${job.productName} · ${job.size}`, true);
+        appendTimeline(
+          order,
+          'personalization-started',
+          `Printing started (${job.reference})`,
+          `${job.productName} · ${job.size}`,
+          true,
+        );
       }
     }
   }
@@ -807,7 +1026,8 @@ export function recordPersonalizationDamage(
   currentInventory: InventoryState,
   input: { jobId: string; quantity: number; note: string },
 ): { orders: OrdersState; inventory: InventoryState } {
-  if (!natural(input.quantity) || input.quantity <= 0) throw new OrderError('Damaged quantity must be a positive whole number.');
+  if (!natural(input.quantity) || input.quantity <= 0)
+    throw new OrderError('Damaged quantity must be a positive whole number.');
   const orders = structuredClone(currentOrders);
   const inventory = structuredClone(currentInventory);
   const job = orders.jobs.find(j => j.id === input.jobId);
@@ -817,9 +1037,15 @@ export function recordPersonalizationDamage(
   const prev = balanceAt(inventory, job.variantId, job.locationId);
   const prevAvail = availableUnits(prev);
   if (input.quantity > prevAvail) {
-    throw new OrderError(`Cannot mark ${input.quantity} damaged; only ${prevAvail} available at this location.`);
+    throw new OrderError(
+      `Cannot mark ${input.quantity} damaged; only ${prevAvail} available at this location.`,
+    );
   }
-  const next: InventoryBalance = { ...prev, unavailable: prev.unavailable + input.quantity, updatedAt: now };
+  const next: InventoryBalance = {
+    ...prev,
+    unavailable: prev.unavailable + input.quantity,
+    updatedAt: now,
+  };
   upsertBalance(inventory, next);
 
   const loc = inventory.locations.find(l => l.id === job.locationId);
@@ -844,7 +1070,12 @@ export function recordPersonalizationDamage(
     notes: `Personalization damage incident: ${input.note.trim()}`,
   });
 
-  job.damageIncidents.unshift({ id: randomUUID(), at: now, quantity: input.quantity, note: input.note.trim().slice(0, 500) });
+  job.damageIncidents.unshift({
+    id: randomUUID(),
+    at: now,
+    quantity: input.quantity,
+    note: input.note.trim().slice(0, 500),
+  });
   job.status = 'rework-required';
   job.reworkReason = `Printing damage recorded (${input.quantity} unit${input.quantity === 1 ? '' : 's'})`;
   return { orders, inventory };
@@ -867,27 +1098,49 @@ export function cancelOrder(
   const now = new Date().toISOString();
   for (const item of order.items) {
     if (item.reservedQuantity > 0) {
-      releaseItemReservation(inventory, order, item, item.reservedQuantity, now, `Released on cancellation of ${order.reference}`);
+      releaseItemReservation(
+        inventory,
+        order,
+        item,
+        item.reservedQuantity,
+        now,
+        `Released on cancellation of ${order.reference}`,
+      );
     }
   }
 
   for (const job of orders.jobs) {
-    if (job.orderId === order.id && ['pending', 'in-progress', 'rework-required'].includes(job.status)) {
+    if (
+      job.orderId === order.id &&
+      ['pending', 'in-progress', 'rework-required'].includes(job.status)
+    ) {
       job.status = 'cancelled';
     }
   }
-  order.personalizationStatus = deriveOrderPersonalizationStatus(orders.jobs.filter(j => j.orderId === order.id));
+  order.personalizationStatus = deriveOrderPersonalizationStatus(
+    orders.jobs.filter(j => j.orderId === order.id),
+  );
   order.status = 'cancelled';
   order.cancelledAt = now;
   order.cancellationReason = input.reason;
   if (order.amountPaid > order.amountRefunded) order.refundReviewRequired = true;
   if (input.notes?.trim()) {
-    order.notes.unshift({ id: randomUUID(), at: now, author: 'Local development', text: `Cancellation note: ${input.notes.trim()}` });
+    order.notes.unshift({
+      id: randomUUID(),
+      at: now,
+      author: 'Local development',
+      text: `Cancellation note: ${input.notes.trim()}`,
+    });
   }
   order.updatedAt = now;
 
-  appendTimeline(order, 'order-cancelled', 'Order cancelled',
-    `Reason: ${input.reason}.${order.refundReviewRequired ? ' Paid amount flagged for refund review.' : ''}`, true);
+  appendTimeline(
+    order,
+    'order-cancelled',
+    'Order cancelled',
+    `Reason: ${input.reason}.${order.refundReviewRequired ? ' Paid amount flagged for refund review.' : ''}`,
+    true,
+  );
 
   return { orders, inventory };
 }
@@ -909,7 +1162,8 @@ export function createReturnRequest(
 
   const now = new Date().toISOString();
   const returnItems = input.items.map(entry => {
-    if (!natural(entry.quantity) || entry.quantity <= 0) throw new OrderError('Return quantity must be a positive whole number.');
+    if (!natural(entry.quantity) || entry.quantity <= 0)
+      throw new OrderError('Return quantity must be a positive whole number.');
     const item = order.items.find(i => i.id === entry.orderItemId);
     if (!item) throw new OrderError('Order item not found.');
     const openReturnQty = orders.returns
@@ -919,7 +1173,9 @@ export function createReturnRequest(
       .reduce((s, ri) => s + ri.quantity, 0);
     const eligible = item.fulfilledQuantity - openReturnQty;
     if (entry.quantity > eligible) {
-      throw new OrderError(`Cannot return ${entry.quantity} of ${item.snapshot.sku}; only ${eligible} fulfilled unit${eligible === 1 ? '' : 's'} eligible.`);
+      throw new OrderError(
+        `Cannot return ${entry.quantity} of ${item.snapshot.sku}; only ${eligible} fulfilled unit${eligible === 1 ? '' : 's'} eligible.`,
+      );
     }
     return {
       orderItemId: item.id,
@@ -958,7 +1214,13 @@ export function createReturnRequest(
   };
 
   orders.returns.unshift(returnRequest);
-  appendTimeline(order, 'return-requested', `Return requested (${returnRequest.reference})`, `Reason: ${input.reason}`, false);
+  appendTimeline(
+    order,
+    'return-requested',
+    `Return requested (${returnRequest.reference})`,
+    `Reason: ${input.reason}`,
+    false,
+  );
   return { orders, returnRequest };
 }
 
@@ -987,7 +1249,8 @@ export function updateReturnRequest(
   }
 
   const now = new Date().toISOString();
-  if (input.internalNotes !== undefined) ret.internalNotes = input.internalNotes.trim().slice(0, 1000);
+  if (input.internalNotes !== undefined)
+    ret.internalNotes = input.internalNotes.trim().slice(0, 1000);
 
   if (input.inspections) {
     for (const insp of input.inspections) {
@@ -998,14 +1261,22 @@ export function updateReturnRequest(
       line.restockDecision = insp.restockDecision;
       line.inspectionNotes = insp.inspectionNotes.trim().slice(0, 500);
 
-      if (!line.inventoryApplied && line.received && line.restockDecision !== 'pending' && line.restockDecision !== 'none') {
+      if (
+        !line.inventoryApplied &&
+        line.received &&
+        line.restockDecision !== 'pending' &&
+        line.restockDecision !== 'none'
+      ) {
         const prev = balanceAt(inventory, line.variantId, line.locationId);
         const prevAvail = availableUnits(prev);
         const loc = inventory.locations.find(l => l.id === line.locationId);
         const next: InventoryBalance = {
           ...prev,
           onHand: prev.onHand + line.quantity,
-          unavailable: line.restockDecision === 'restock' ? prev.unavailable : prev.unavailable + line.quantity,
+          unavailable:
+            line.restockDecision === 'restock'
+              ? prev.unavailable
+              : prev.unavailable + line.quantity,
           updatedAt: now,
         };
         upsertBalance(inventory, next);
@@ -1045,12 +1316,23 @@ export function updateReturnRequest(
           const oi = order.items.find(i => i.id === item.orderItemId);
           if (oi) oi.returnedQuantity += item.quantity;
         }
-        if (order.items.every(i => i.returnedQuantity >= i.fulfilledQuantity && i.fulfilledQuantity > 0)) {
+        if (
+          order.items.every(
+            i => i.returnedQuantity >= i.fulfilledQuantity && i.fulfilledQuantity > 0,
+          )
+        ) {
           order.fulfillmentStatus = 'returned';
         }
         if (ret.refundRequired) order.refundReviewRequired = true;
-        appendTimeline(order, 'return-completed', `Return completed (${ret.reference})`,
-          ret.refundRequired ? 'Inspection finished; flagged for refund processing.' : 'Inspection finished.', false);
+        appendTimeline(
+          order,
+          'return-completed',
+          `Return completed (${ret.reference})`,
+          ret.refundRequired
+            ? 'Inspection finished; flagged for refund processing.'
+            : 'Inspection finished.',
+          false,
+        );
       }
     }
   }
@@ -1058,19 +1340,32 @@ export function updateReturnRequest(
   return { orders, inventory };
 }
 
-export function addOrderNote(currentOrders: OrdersState, orderId: string, text: string): OrdersState {
+export function addOrderNote(
+  currentOrders: OrdersState,
+  orderId: string,
+  text: string,
+): OrdersState {
   const clean = text.trim();
   if (!clean) throw new OrderError('Enter a note before saving.');
   const orders = structuredClone(currentOrders);
   const order = orders.orders.find(o => o.id === orderId);
   if (!order) throw new OrderError('Order not found.', 404);
   const now = new Date().toISOString();
-  order.notes.unshift({ id: randomUUID(), at: now, author: 'Local development', text: clean.slice(0, 1000) });
+  order.notes.unshift({
+    id: randomUUID(),
+    at: now,
+    author: 'Local development',
+    text: clean.slice(0, 1000),
+  });
   order.updatedAt = now;
   return orders;
 }
 
-export function updateOrderDelivery(currentOrders: OrdersState, orderId: string, address: OrderAddress): OrdersState {
+export function updateOrderDelivery(
+  currentOrders: OrdersState,
+  orderId: string,
+  address: OrderAddress,
+): OrdersState {
   const orders = structuredClone(currentOrders);
   const order = orders.orders.find(o => o.id === orderId);
   if (!order) throw new OrderError('Order not found.', 404);
@@ -1081,7 +1376,13 @@ export function updateOrderDelivery(currentOrders: OrdersState, orderId: string,
   const totals = computeOrderTotals(order.items, order.discountTotal, address.deliveryFee);
   Object.assign(order, totals);
   order.updatedAt = new Date().toISOString();
-  appendTimeline(order, 'delivery-updated', 'Delivery details updated', `${address.region} ${address.district} ${address.street}`.trim(), false);
+  appendTimeline(
+    order,
+    'delivery-updated',
+    'Delivery details updated',
+    `${address.region} ${address.district} ${address.street}`.trim(),
+    false,
+  );
   return orders;
 }
 
@@ -1099,13 +1400,43 @@ export function archiveOrder(currentOrders: OrdersState, orderId: string): Order
 }
 
 export function exportOrdersCsv(orders: readonly AdminOrder[]): string {
-  const esc = (v: string | number) => /[",\r\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
-  const headers = ['Reference', 'Date', 'Customer', 'Phone', 'Source', 'Items', 'Subtotal', 'Personalization', 'Discount', 'Delivery', 'Total', 'Paid', 'Order status', 'Payment status', 'Fulfillment status', 'Personalization status'];
+  const esc = (v: string | number) =>
+    /[",\r\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
+  const headers = [
+    'Reference',
+    'Date',
+    'Customer',
+    'Phone',
+    'Source',
+    'Items',
+    'Subtotal',
+    'Personalization',
+    'Discount',
+    'Delivery',
+    'Total',
+    'Paid',
+    'Order status',
+    'Payment status',
+    'Fulfillment status',
+    'Personalization status',
+  ];
   const rows = orders.map(o => [
-    o.reference, o.createdAt, customerFullName(o.customer), o.customer.phone, o.source,
-    o.items.reduce((s, i) => s + i.quantity, 0), o.merchandiseSubtotal, o.personalizationTotal,
-    o.discountTotal, o.deliveryFee, o.total, o.amountPaid, o.status, o.paymentStatus,
-    o.fulfillmentStatus, o.personalizationStatus,
+    o.reference,
+    o.createdAt,
+    customerFullName(o.customer),
+    o.customer.phone,
+    o.source,
+    o.items.reduce((s, i) => s + i.quantity, 0),
+    o.merchandiseSubtotal,
+    o.personalizationTotal,
+    o.discountTotal,
+    o.deliveryFee,
+    o.total,
+    o.amountPaid,
+    o.status,
+    o.paymentStatus,
+    o.fulfillmentStatus,
+    o.personalizationStatus,
   ]);
   return [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\r\n');
 }

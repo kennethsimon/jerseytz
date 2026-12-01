@@ -20,7 +20,11 @@ export function localSettingsRepository(directory: string) {
         localization: { ...base.localization, ...(parsed.localization ?? {}) },
         taxes: { ...base.taxes, ...(parsed.taxes ?? {}) },
         orders: { ...base.orders, ...(parsed.orders ?? {}) },
-        checkout: { ...base.checkout, ...(parsed.checkout ?? {}), marketingConsentDefaultOptIn: false },
+        checkout: {
+          ...base.checkout,
+          ...(parsed.checkout ?? {}),
+          marketingConsentDefaultOptIn: false,
+        },
         customers: { ...base.customers, ...(parsed.customers ?? {}) },
         personalization: { ...base.personalization, ...(parsed.personalization ?? {}) },
         security: { ...base.security, ...(parsed.security ?? {}) },
@@ -36,7 +40,10 @@ export function localSettingsRepository(directory: string) {
 
   async function mutate(
     revision: number,
-    transform: (state: SystemSettingsState) => { state: SystemSettingsState; meta?: Record<string, unknown> },
+    transform: (state: SystemSettingsState) => {
+      state: SystemSettingsState;
+      meta?: Record<string, unknown>;
+    },
   ) {
     await mkdir(directory, { recursive: true, mode: 0o700 });
     const lockFile = join(directory, 'settings.lock');

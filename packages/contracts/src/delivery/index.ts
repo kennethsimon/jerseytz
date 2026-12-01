@@ -50,8 +50,7 @@ export type DeliveryMethod =
     };
 
 export type DeliveryQuote =
-  | { status: 'pending' | 'unsupported' }
-  | { status: 'quoted'; amount: number; estimate?: string };
+  { status: 'pending' | 'unsupported' } | { status: 'quoted'; amount: number; estimate?: string };
 
 export type CheckoutQuote = {
   id: string;

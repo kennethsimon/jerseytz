@@ -23,13 +23,25 @@
     "test:photos": "pnpm --filter @jerseytz/storefront test:photos",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "format": "prettier --write \"**/*.{ts,tsx,mts,mjs,json,md,yml,yaml,css}\"",
-    "format:check": "prettier --check \"packages/**/*.{ts,mts,json}\" \"tests/**/*.{ts,mts}\" \"scripts/**/*.{mjs,ts}\" \"*.{mjs,ts,json,yml,yaml}\"",
+    "format": "prettier --no-error-on-unmatched-pattern --write \"**/*.{ts,tsx,mts,mjs,json,md,yml,yaml,css}\"",
+    "format:check": "prettier --no-error-on-unmatched-pattern --check \"packages/**/*.{ts,mts,json}\" \"tests/**/*.{ts,mts}\" \"scripts/**/*.{mjs,ts}\" \"*.{mjs,ts,json,yml,yaml}\"",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check": "pnpm check:boundaries && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.39.5",
+    "@next/eslint-plugin-next": "^16.4.6",
+    "@playwright/test": "^1.65.1",
     "@types/node": "22.20.7",
-    "typescript": "5.9.3"
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }

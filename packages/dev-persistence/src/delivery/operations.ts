@@ -23,7 +23,8 @@ export class DeliveryError extends Error {
   }
 }
 
-const natural = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 1_000_000_000;
+const natural = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 1_000_000_000;
 const optNatural = (v: unknown): v is number | null => v === null || natural(v);
 
 function nextSeq(state: DeliveryState, prefix: string): string {
@@ -50,9 +51,12 @@ export function saveZone(
   const name = input.name.trim();
   if (!name) throw new DeliveryError('Enter a zone name.');
   if (!natural(input.priority)) throw new DeliveryError('Priority must be a non-negative integer.');
-  if (input.scope === 'regions' && !input.regions.length) throw new DeliveryError('Select at least one region.');
-  if (input.scope === 'districts' && !input.districts.length) throw new DeliveryError('Select at least one district.');
-  if (input.scope === 'wards' && !input.wards.length) throw new DeliveryError('Select at least one ward or shehia.');
+  if (input.scope === 'regions' && !input.regions.length)
+    throw new DeliveryError('Select at least one region.');
+  if (input.scope === 'districts' && !input.districts.length)
+    throw new DeliveryError('Select at least one district.');
+  if (input.scope === 'wards' && !input.wards.length)
+    throw new DeliveryError('Select at least one ward or shehia.');
 
   const state = structuredClone(current);
   const idx = input.id ? state.zones.findIndex(z => z.id === input.id) : -1;
@@ -81,7 +85,9 @@ export function saveZone(
 
   const overlaps = detectZoneOverlaps(state.zones);
   if (overlaps.length) {
-    throw new DeliveryError(`Overlapping delivery zones detected (${overlaps[0].a.name} & ${overlaps[0].b.name}): ${overlaps[0].reason} Adjust priorities to resolve ambiguity.`);
+    throw new DeliveryError(
+      `Overlapping delivery zones detected (${overlaps[0].a.name} & ${overlaps[0].b.name}): ${overlaps[0].reason} Adjust priorities to resolve ambiguity.`,
+    );
   }
 
   return { state, zone };
@@ -128,15 +134,30 @@ export function saveRate(
   },
 ): DeliveryState {
   if (!input.name.trim()) throw new DeliveryError('Enter a rate name.');
-  if (!current.zones.some(z => z.id === input.zoneId)) throw new DeliveryError('Select a valid delivery zone.');
-  if (!natural(input.amount)) throw new DeliveryError('Delivery fee must be a non-negative whole TZS amount.');
-  if (!optNatural(input.minOrderValue) || !optNatural(input.maxOrderValue) || !optNatural(input.minQuantity) || !optNatural(input.maxQuantity)) {
+  if (!current.zones.some(z => z.id === input.zoneId))
+    throw new DeliveryError('Select a valid delivery zone.');
+  if (!natural(input.amount))
+    throw new DeliveryError('Delivery fee must be a non-negative whole TZS amount.');
+  if (
+    !optNatural(input.minOrderValue) ||
+    !optNatural(input.maxOrderValue) ||
+    !optNatural(input.minQuantity) ||
+    !optNatural(input.maxQuantity)
+  ) {
     throw new DeliveryError('Order value and quantity limits must be non-negative whole numbers.');
   }
-  if (input.minOrderValue !== null && input.maxOrderValue !== null && input.minOrderValue > input.maxOrderValue) {
+  if (
+    input.minOrderValue !== null &&
+    input.maxOrderValue !== null &&
+    input.minOrderValue > input.maxOrderValue
+  ) {
     throw new DeliveryError('Minimum order value cannot exceed maximum order value.');
   }
-  if (input.minQuantity !== null && input.maxQuantity !== null && input.minQuantity > input.maxQuantity) {
+  if (
+    input.minQuantity !== null &&
+    input.maxQuantity !== null &&
+    input.minQuantity > input.maxQuantity
+  ) {
     throw new DeliveryError('Minimum quantity cannot exceed maximum quantity.');
   }
 
@@ -204,8 +225,14 @@ export function saveProvider(
 
 export function deleteProvider(current: DeliveryState, providerId: string): DeliveryState {
   const state = structuredClone(current);
-  if (state.shipments.some(s => s.providerId === providerId && !['delivered', 'cancelled'].includes(s.status))) {
-    throw new DeliveryError('Complete or reassign active shipments using this provider before deleting it.');
+  if (
+    state.shipments.some(
+      s => s.providerId === providerId && !['delivered', 'cancelled'].includes(s.status),
+    )
+  ) {
+    throw new DeliveryError(
+      'Complete or reassign active shipments using this provider before deleting it.',
+    );
   }
   state.providers = state.providers.filter(p => p.id !== providerId);
   return state;
@@ -231,7 +258,9 @@ export function createShipment(
   }
 
   const delivery = structuredClone(currentDelivery);
-  const provider = input.providerId ? delivery.providers.find(p => p.id === input.providerId) : undefined;
+  const provider = input.providerId
+    ? delivery.providers.find(p => p.id === input.providerId)
+    : undefined;
   const requested = input.items?.length
     ? input.items
     : order.items.map(i => ({ orderItemId: i.id, quantity: i.quantity }));
@@ -244,8 +273,14 @@ export function createShipment(
       .flatMap(s => s.items)
       .filter(si => si.orderItemId === oi.id)
       .reduce((sum, si) => sum + si.quantity, 0);
-    if (!natural(req.quantity) || req.quantity <= 0 || req.quantity > oi.quantity - alreadyShipped) {
-      throw new DeliveryError(`Shipment quantity for ${oi.snapshot.sku} exceeds remaining unshipped quantity (${oi.quantity - alreadyShipped}).`);
+    if (
+      !natural(req.quantity) ||
+      req.quantity <= 0 ||
+      req.quantity > oi.quantity - alreadyShipped
+    ) {
+      throw new DeliveryError(
+        `Shipment quantity for ${oi.snapshot.sku} exceeds remaining unshipped quantity (${oi.quantity - alreadyShipped}).`,
+      );
     }
     return {
       orderItemId: oi.id,
@@ -253,7 +288,11 @@ export function createShipment(
       size: oi.snapshot.size,
       sku: oi.snapshot.sku,
       quantity: req.quantity,
-      ...(oi.snapshot.personalization ? { personalization: `${oi.snapshot.personalization.name} #${oi.snapshot.personalization.number}` } : {}),
+      ...(oi.snapshot.personalization
+        ? {
+            personalization: `${oi.snapshot.personalization.name} #${oi.snapshot.personalization.number}`,
+          }
+        : {}),
     };
   });
 
@@ -268,13 +307,23 @@ export function createShipment(
     address: { ...order.address },
     providerId: provider?.id ?? '',
     providerName: provider?.name ?? 'Unassigned',
-    deliveryMethod: (input.deliveryMethod ?? order.address.method) || delivery.settings.defaultMethod,
+    deliveryMethod:
+      (input.deliveryMethod ?? order.address.method) || delivery.settings.defaultMethod,
     trackingReference: (input.trackingReference ?? '').trim().slice(0, 120),
     deliveryFee: order.deliveryFee,
     estimatedDelivery: (input.estimatedDelivery ?? '').trim().slice(0, 80),
     status: 'pending',
     items,
-    events: [{ id: randomUUID(), at: now, status: 'pending', title: 'Shipment created', detail: `${items.reduce((s, i) => s + i.quantity, 0)} unit(s) prepared.`, actor: 'Local development' }],
+    events: [
+      {
+        id: randomUUID(),
+        at: now,
+        status: 'pending',
+        title: 'Shipment created',
+        detail: `${items.reduce((s, i) => s + i.quantity, 0)} unit(s) prepared.`,
+        actor: 'Local development',
+      },
+    ],
     exceptions: [],
     proofOfDelivery: null,
     internalNotes: (input.internalNotes ?? '').trim().slice(0, 1000),
@@ -291,8 +340,21 @@ export function createShipment(
 const allowedShipmentTransitions: Record<ShipmentStatus, readonly ShipmentStatus[]> = {
   pending: ['ready-to-dispatch', 'dispatched', 'cancelled'],
   'ready-to-dispatch': ['dispatched', 'cancelled'],
-  dispatched: ['in-transit', 'out-for-delivery', 'delivered', 'delivery-attempted', 'failed', 'returned-to-sender'],
-  'in-transit': ['out-for-delivery', 'delivered', 'delivery-attempted', 'failed', 'returned-to-sender'],
+  dispatched: [
+    'in-transit',
+    'out-for-delivery',
+    'delivered',
+    'delivery-attempted',
+    'failed',
+    'returned-to-sender',
+  ],
+  'in-transit': [
+    'out-for-delivery',
+    'delivered',
+    'delivery-attempted',
+    'failed',
+    'returned-to-sender',
+  ],
   'out-for-delivery': ['delivered', 'delivery-attempted', 'failed', 'returned-to-sender'],
   'delivery-attempted': ['out-for-delivery', 'delivered', 'failed', 'returned-to-sender'],
   failed: ['out-for-delivery', 'returned-to-sender'],
@@ -316,12 +378,15 @@ export function transitionShipmentStatus(
   const shipment = delivery.shipments.find(s => s.id === input.shipmentId);
   if (!shipment) throw new DeliveryError('Shipment not found.', 404);
   if (!allowedShipmentTransitions[shipment.status].includes(input.nextStatus)) {
-    throw new DeliveryError(`Cannot transition shipment from ${shipment.status} to ${input.nextStatus}.`);
+    throw new DeliveryError(
+      `Cannot transition shipment from ${shipment.status} to ${input.nextStatus}.`,
+    );
   }
 
   const now = new Date().toISOString();
   shipment.status = input.nextStatus;
-  if (input.trackingReference !== undefined) shipment.trackingReference = input.trackingReference.trim().slice(0, 120);
+  if (input.trackingReference !== undefined)
+    shipment.trackingReference = input.trackingReference.trim().slice(0, 120);
   if (input.providerId !== undefined) {
     const p = delivery.providers.find(row => row.id === input.providerId);
     shipment.providerId = p?.id ?? '';
@@ -331,14 +396,22 @@ export function transitionShipmentStatus(
   if (input.nextStatus === 'delivered') {
     shipment.deliveredAt = now;
     if (input.proofOfDelivery) {
-      shipment.proofOfDelivery = { recipient: input.proofOfDelivery.recipient.trim(), deliveredAt: now, notes: input.proofOfDelivery.notes.trim() };
+      shipment.proofOfDelivery = {
+        recipient: input.proofOfDelivery.recipient.trim(),
+        deliveredAt: now,
+        notes: input.proofOfDelivery.notes.trim(),
+      };
     }
   }
   shipment.updatedAt = now;
   shipment.events.unshift({
-    id: randomUUID(), at: now, status: input.nextStatus,
+    id: randomUUID(),
+    at: now,
+    status: input.nextStatus,
     title: `Shipment ${input.nextStatus.replaceAll('-', ' ')}`,
-    detail: input.note?.trim() || (shipment.trackingReference ? `Tracking ${shipment.trackingReference}` : ''),
+    detail:
+      input.note?.trim() ||
+      (shipment.trackingReference ? `Tracking ${shipment.trackingReference}` : ''),
     actor: 'Local development',
   });
   return delivery;
@@ -346,24 +419,36 @@ export function transitionShipmentStatus(
 
 export function recordDeliveryException(
   currentDelivery: DeliveryState,
-  input: { shipmentId: string; reason: DeliveryExceptionReason; notes: string; nextAttemptDate?: string },
+  input: {
+    shipmentId: string;
+    reason: DeliveryExceptionReason;
+    notes: string;
+    nextAttemptDate?: string;
+  },
 ): DeliveryState {
-  if (!input.notes.trim()) throw new DeliveryError('Provide notes explaining the delivery exception.');
+  if (!input.notes.trim())
+    throw new DeliveryError('Provide notes explaining the delivery exception.');
   const delivery = structuredClone(currentDelivery);
   const shipment = delivery.shipments.find(s => s.id === input.shipmentId);
   if (!shipment) throw new DeliveryError('Shipment not found.', 404);
   if (shipment.status === 'delivered' || shipment.status === 'cancelled') {
-    throw new DeliveryError('Cannot record a delivery exception on a delivered or cancelled shipment.');
+    throw new DeliveryError(
+      'Cannot record a delivery exception on a delivered or cancelled shipment.',
+    );
   }
   const now = new Date().toISOString();
   shipment.status = 'delivery-attempted';
   shipment.exceptions.unshift({
-    id: randomUUID(), at: now, reason: input.reason,
+    id: randomUUID(),
+    at: now,
+    reason: input.reason,
     notes: input.notes.trim().slice(0, 500),
     nextAttemptDate: (input.nextAttemptDate ?? '').trim(),
   });
   shipment.events.unshift({
-    id: randomUUID(), at: now, status: 'delivery-attempted',
+    id: randomUUID(),
+    at: now,
+    status: 'delivery-attempted',
     title: `Delivery exception (${input.reason})`,
     detail: input.notes.trim(),
     actor: 'Local development',
@@ -372,7 +457,10 @@ export function recordDeliveryException(
   return delivery;
 }
 
-export function updateDeliverySettings(current: DeliveryState, settings: DeliverySettings): DeliveryState {
+export function updateDeliverySettings(
+  current: DeliveryState,
+  settings: DeliverySettings,
+): DeliveryState {
   if (settings.pickupEnabled && (!settings.pickupLocation.trim() || !settings.pickupHours.trim())) {
     throw new DeliveryError('Configure pickup location and hours before enabling customer pickup.');
   }

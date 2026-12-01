@@ -3,7 +3,7 @@ import { brands, categories, jerseyTypes, leagues, type Product } from './catalo
 export const searchLimit = 120;
 
 export function cleanSearch(value: string) {
-  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, searchLimit).trimEnd();
+  return value.replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, searchLimit).trimEnd();
 }
 
 export function normalizeSearch(value: string) {

@@ -14,7 +14,7 @@ export const dateRangePresets = [
   ['365d', 'Last 365 days'],
   ['custom', 'Custom range'],
 ] as const;
-export type DateRangePreset = typeof dateRangePresets[number][0];
+export type DateRangePreset = (typeof dateRangePresets)[number][0];
 
 export const comparisonModes = [
   ['previous-period', 'Previous equivalent period'],
@@ -23,7 +23,7 @@ export const comparisonModes = [
   ['custom', 'Custom comparison'],
   ['none', 'No comparison'],
 ] as const;
-export type ComparisonMode = typeof comparisonModes[number][0];
+export type ComparisonMode = (typeof comparisonModes)[number][0];
 
 export const timeGranularities = [
   ['auto', 'Auto'],
@@ -34,7 +34,7 @@ export const timeGranularities = [
   ['quarter', 'Quarterly'],
   ['year', 'Yearly'],
 ] as const;
-export type TimeGranularity = typeof timeGranularities[number][0];
+export type TimeGranularity = (typeof timeGranularities)[number][0];
 export type ConcreteGranularity = Exclude<TimeGranularity, 'auto'>;
 
 export type MetricFormat = 'currency' | 'number' | 'percent' | 'hours' | 'ratio';
@@ -65,19 +65,33 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   gross_sales: {
     id: 'gross_sales',
     name: 'Gross merchandise sales',
-    description: 'Total historical jersey unit price × quantity across recognized (paid, non-cancelled) orders before discounts and returns.',
+    description:
+      'Total historical jersey unit price × quantity across recognized (paid, non-cancelled) orders before discounts and returns.',
     formula: 'SUM(snapshot.effectiveUnitPrice × item.quantity) for recognized orders',
     dataSource: 'Orders (historical line snapshots)',
     requiredFields: ['items[].snapshot.unitPrice', 'items[].quantity', 'paymentStatus'],
     dateAttribution: 'order_created',
-    supportedDimensions: ['date', 'product', 'category', 'collection', 'team', 'league', 'brand', 'size', 'season', 'source', 'region'],
+    supportedDimensions: [
+      'date',
+      'product',
+      'category',
+      'collection',
+      'team',
+      'league',
+      'brand',
+      'size',
+      'season',
+      'source',
+      'region',
+    ],
     format: 'currency',
     completenessRequirement: 'Complete for all recorded orders using immutable item snapshots.',
   },
   merchandise_discounts: {
     id: 'merchandise_discounts',
     name: 'Merchandise discounts',
-    description: 'Total merchandise and order-level promotional discounts applied to recognized orders.',
+    description:
+      'Total merchandise and order-level promotional discounts applied to recognized orders.',
     formula: 'SUM(order.discountTotal) for recognized orders',
     dataSource: 'Orders & Discount snapshots',
     requiredFields: ['discountTotal', 'appliedDiscounts'],
@@ -90,7 +104,8 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
     id: 'merchandise_returns',
     name: 'Merchandise returns',
     description: 'Historical merchandise value of inspected/completed returned items.',
-    formula: 'SUM(returnedItem.quantity × historicalEffectiveUnitPrice) on received/inspected/completed returns',
+    formula:
+      'SUM(returnedItem.quantity × historicalEffectiveUnitPrice) on received/inspected/completed returns',
     dataSource: 'Order returns & historical item snapshots',
     requiredFields: ['returns[].status', 'returns[].items'],
     dateAttribution: 'return_updated',
@@ -101,7 +116,8 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   net_merchandise_sales: {
     id: 'net_merchandise_sales',
     name: 'Net merchandise sales',
-    description: 'Gross merchandise sales minus merchandise discounts and completed merchandise returns.',
+    description:
+      'Gross merchandise sales minus merchandise discounts and completed merchandise returns.',
     formula: 'Gross merchandise sales − Merchandise discounts − Merchandise returns',
     dataSource: 'Orders & Returns',
     requiredFields: ['merchandiseSubtotal', 'discountTotal', 'returns'],
@@ -125,7 +141,8 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   delivery_revenue: {
     id: 'delivery_revenue',
     name: 'Delivery revenue',
-    description: 'Customer-paid delivery fees (net of free-delivery promotions) on recognized orders.',
+    description:
+      'Customer-paid delivery fees (net of free-delivery promotions) on recognized orders.',
     formula: 'SUM(order.deliveryFee) for recognized orders',
     dataSource: 'Orders',
     requiredFields: ['deliveryFee'],
@@ -137,7 +154,8 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   net_sales: {
     id: 'net_sales',
     name: 'Total net sales',
-    description: 'Recognized order revenue: net merchandise sales plus personalization sales and delivery revenue.',
+    description:
+      'Recognized order revenue: net merchandise sales plus personalization sales and delivery revenue.',
     formula: 'Net merchandise sales + Personalization sales + Delivery revenue',
     dataSource: 'Orders & Returns',
     requiredFields: ['merchandiseSubtotal', 'personalizationTotal', 'deliveryFee', 'discountTotal'],
@@ -149,8 +167,10 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   collected_payments: {
     id: 'collected_payments',
     name: 'Collected payments',
-    description: 'Confirmed payment funds actually received during the period (excludes pending, failed or expired attempts).',
-    formula: 'SUM(transaction.amount) where status = successful, attributed by confirmation timestamp',
+    description:
+      'Confirmed payment funds actually received during the period (excludes pending, failed or expired attempts).',
+    formula:
+      'SUM(transaction.amount) where status = successful, attributed by confirmation timestamp',
     dataSource: 'Payment transactions & manual order payment records',
     requiredFields: ['status', 'amount', 'confirmedAt'],
     dateAttribution: 'payment_confirmed',
@@ -161,7 +181,8 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   completed_refunds: {
     id: 'completed_refunds',
     name: 'Completed refunds',
-    description: 'Funds returned to customers on completed refund records (excludes requested/approved but unpaid refunds).',
+    description:
+      'Funds returned to customers on completed refund records (excludes requested/approved but unpaid refunds).',
     formula: 'SUM(refund.amount) where status = completed, attributed by completedAt timestamp',
     dataSource: 'Refund records',
     requiredFields: ['status', 'amount', 'completedAt'],
@@ -185,26 +206,31 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   cogs: {
     id: 'cogs',
     name: 'Cost of goods sold (COGS)',
-    description: 'Historical unit cost of net kept jerseys sold. Never substitutes current catalogue cost or zero for missing historical costs.',
-    formula: 'SUM(snapshot.unitCost × (quantity − returnedQuantity)) where snapshot.unitCost is recorded',
+    description:
+      'Historical unit cost of net kept jerseys sold. Never substitutes current catalogue cost or zero for missing historical costs.',
+    formula:
+      'SUM(snapshot.unitCost × (quantity − returnedQuantity)) where snapshot.unitCost is recorded',
     dataSource: 'Order item historical cost snapshots',
     requiredFields: ['items[].snapshot.unitCost'],
     dateAttribution: 'order_created',
     supportedDimensions: ['date', 'product', 'category'],
     format: 'currency',
-    completenessRequirement: 'Requires historical unitCost on order item snapshots; marked partial or unavailable when missing.',
+    completenessRequirement:
+      'Requires historical unitCost on order item snapshots; marked partial or unavailable when missing.',
   },
   gross_profit: {
     id: 'gross_profit',
     name: 'Gross profit',
-    description: 'Recognized net merchandise & personalization revenue on cost-covered items minus historical COGS.',
+    description:
+      'Recognized net merchandise & personalization revenue on cost-covered items minus historical COGS.',
     formula: 'Covered net revenue − Historical COGS',
     dataSource: 'Order item snapshots',
     requiredFields: ['items[].snapshot.unitPrice', 'items[].snapshot.unitCost'],
     dateAttribution: 'order_created',
     supportedDimensions: ['date', 'product', 'category'],
     format: 'currency',
-    completenessRequirement: 'Calculated only for order lines with historical unitCost; never treats missing cost as zero.',
+    completenessRequirement:
+      'Calculated only for order lines with historical unitCost; never treats missing cost as zero.',
   },
   gross_margin: {
     id: 'gross_margin',
@@ -245,19 +271,22 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   returning_customer_rate: {
     id: 'returning_customer_rate',
     name: 'Returning customer rate',
-    description: 'Percentage of purchasing customers in the period who have at least one earlier recognized order.',
+    description:
+      'Percentage of purchasing customers in the period who have at least one earlier recognized order.',
     formula: '(Purchasing customers with prior order ÷ Total purchasing customers in period) × 100',
     dataSource: 'Orders & Customers',
     requiredFields: ['customer.phone', 'customer.accountId', 'createdAt'],
     dateAttribution: 'order_created',
     supportedDimensions: ['date', 'segment'],
     format: 'percent',
-    completenessRequirement: 'Grouped by verified accountId when present, falling back to normalized phone in local dev.',
+    completenessRequirement:
+      'Grouped by verified accountId when present, falling back to normalized phone in local dev.',
   },
   inventory_cost_value: {
     id: 'inventory_cost_value',
     name: 'Inventory cost valuation',
-    description: 'Physical on-hand units multiplied by recorded unit cost (never substitutes retail selling price).',
+    description:
+      'Physical on-hand units multiplied by recorded unit cost (never substitutes retail selling price).',
     formula: 'SUM(balance.onHand × product.cost) where product.cost != null',
     dataSource: 'Inventory balances & Catalogue costs',
     requiredFields: ['balances[].onHand', 'products[].cost'],
@@ -269,7 +298,8 @@ export const METRIC_REGISTRY: Readonly<Record<string, MetricDefinition>> = {
   sell_through_rate: {
     id: 'sell_through_rate',
     name: 'Sell-through rate',
-    description: 'Units sold during the period divided by units available for sale (units sold + ending available stock).',
+    description:
+      'Units sold during the period divided by units available for sale (units sold + ending available stock).',
     formula: 'Units sold ÷ (Units sold + Ending available units) × 100',
     dataSource: 'Orders & Verified inventory balances',
     requiredFields: ['balances', 'items[].quantity'],
@@ -370,18 +400,26 @@ export function defaultAnalyticsFilters(): AnalyticsFilters {
   };
 }
 
-export function parseAnalyticsFilters(raw: Record<string, string | string[] | undefined>): AnalyticsFilters {
+export function parseAnalyticsFilters(
+  raw: Record<string, string | string[] | undefined>,
+): AnalyticsFilters {
   const str = (k: string) => {
     const v = raw[k];
     return typeof v === 'string' ? v.trim() : Array.isArray(v) ? (v[0]?.trim() ?? '') : '';
   };
   const base = defaultAnalyticsFilters();
   const presetRaw = str('range') || str('preset');
-  const preset = dateRangePresets.some(([id]) => id === presetRaw) ? (presetRaw as DateRangePreset) : base.preset;
+  const preset = dateRangePresets.some(([id]) => id === presetRaw)
+    ? (presetRaw as DateRangePreset)
+    : base.preset;
   const cmpRaw = str('compare');
-  const compare = comparisonModes.some(([id]) => id === cmpRaw) ? (cmpRaw as ComparisonMode) : base.compare;
+  const compare = comparisonModes.some(([id]) => id === cmpRaw)
+    ? (cmpRaw as ComparisonMode)
+    : base.compare;
   const granRaw = str('granularity');
-  const granularity = timeGranularities.some(([id]) => id === granRaw) ? (granRaw as TimeGranularity) : base.granularity;
+  const granularity = timeGranularities.some(([id]) => id === granRaw)
+    ? (granRaw as TimeGranularity)
+    : base.granularity;
 
   return {
     preset,
@@ -459,7 +497,10 @@ export type ResolvedWindow = {
   };
 };
 
-export function resolveAnalyticsWindow(filters: AnalyticsFilters, nowIso = new Date().toISOString()): ResolvedWindow {
+export function resolveAnalyticsWindow(
+  filters: AnalyticsFilters,
+  nowIso = new Date().toISOString(),
+): ResolvedWindow {
   const todayYmd = toEatDateString(Date.parse(nowIso));
   const [yrStr, moStr] = todayYmd.split('-');
   const yr = Number(yrStr);
@@ -523,7 +564,10 @@ export function resolveAnalyticsWindow(filters: AnalyticsFilters, nowIso = new D
 
   const startMs = eatDayStartMs(startYmd);
   const endMs = eatDayEndMs(endYmd);
-  const days = Math.max(1, Math.round((eatDayStartMs(endYmd) - eatDayStartMs(startYmd)) / 86_400_000) + 1);
+  const days = Math.max(
+    1,
+    Math.round((eatDayStartMs(endYmd) - eatDayStartMs(startYmd)) / 86_400_000) + 1,
+  );
 
   let granularity: ConcreteGranularity;
   if (filters.granularity !== 'auto') {
@@ -585,7 +629,10 @@ export type BucketWindow = {
   endMs: number;
 };
 
-export function buildTimeBuckets(win: { startYmd: string; endYmd: string; startMs: number; endMs: number }, granularity: ConcreteGranularity): BucketWindow[] {
+export function buildTimeBuckets(
+  win: { startYmd: string; endYmd: string; startMs: number; endMs: number },
+  granularity: ConcreteGranularity,
+): BucketWindow[] {
   const buckets: BucketWindow[] = [];
 
   if (granularity === 'hour') {
@@ -593,7 +640,14 @@ export function buildTimeBuckets(win: { startYmd: string; endYmd: string; startM
       const s = win.startMs + h * 3600_000;
       const e = s + 3600_000 - 1;
       const hh = String(h).padStart(2, '0');
-      buckets.push({ key: `${win.startYmd}T${hh}`, label: `${hh}:00`, startYmd: win.startYmd, endYmd: win.startYmd, startMs: s, endMs: e });
+      buckets.push({
+        key: `${win.startYmd}T${hh}`,
+        label: `${hh}:00`,
+        startYmd: win.startYmd,
+        endYmd: win.startYmd,
+        startMs: s,
+        endMs: e,
+      });
     }
     return buckets;
   }
@@ -637,20 +691,27 @@ export function buildTimeBuckets(win: { startYmd: string; endYmd: string; startM
   const [endY, endM] = win.endYmd.split('-').map(Number);
   while (y < endY || (y === endY && m <= endM)) {
     const stepMonths = granularity === 'year' ? 12 : granularity === 'quarter' ? 3 : 1;
-    const sYmd = `${y}-${String(m).padStart(2, '0')}-01` < win.startYmd ? win.startYmd : `${y}-${String(m).padStart(2, '0')}-01`;
+    const sYmd =
+      `${y}-${String(m).padStart(2, '0')}-01` < win.startYmd
+        ? win.startYmd
+        : `${y}-${String(m).padStart(2, '0')}-01`;
     let nextY = y;
     let nextM = m + stepMonths;
-    while (nextM > 12) { nextM -= 12; nextY += 1; }
+    while (nextM > 12) {
+      nextM -= 12;
+      nextY += 1;
+    }
     const lastDayPrev = new Date(Date.UTC(nextY, nextM - 1, 0)).getUTCDate();
     const rawEndMonth = nextM === 1 ? 12 : nextM - 1;
     const rawEndYear = nextM === 1 ? nextY - 1 : nextY;
     const candidateEnd = `${rawEndYear}-${String(rawEndMonth).padStart(2, '0')}-${String(lastDayPrev).padStart(2, '0')}`;
     const eYmd = candidateEnd > win.endYmd ? win.endYmd : candidateEnd;
-    const label = granularity === 'year'
-      ? String(y)
-      : granularity === 'quarter'
-        ? `${y} Q${Math.floor((m - 1) / 3) + 1}`
-        : `${y}-${String(m).padStart(2, '0')}`;
+    const label =
+      granularity === 'year'
+        ? String(y)
+        : granularity === 'quarter'
+          ? `${y} Q${Math.floor((m - 1) / 3) + 1}`
+          : `${y}-${String(m).padStart(2, '0')}`;
     buckets.push({
       key: label,
       label,

@@ -21,7 +21,9 @@ export function buildFilterOptions(data: AnalyticsDataset): FilterOptionSet {
   const seasons = [...new Set(data.catalogue.products.map(p => p.season).filter(Boolean))];
   const orderRegions = data.orders.orders.map(o => o.address.region).filter(Boolean);
   const zoneRegions = data.delivery.zones.flatMap(z => z.regions).filter(Boolean);
-  const regions = [...new Set([...zoneRegions, ...orderRegions])].sort((a, b) => a.localeCompare(b));
+  const regions = [...new Set([...zoneRegions, ...orderRegions])].sort((a, b) =>
+    a.localeCompare(b),
+  );
   const paymentMethods = [
     ...new Set([
       ...data.payments.settings.methods.map(m => m.id),

@@ -41,8 +41,20 @@ function seenKey(state: PaymentsState, key?: string): boolean {
   return false;
 }
 
-function addEvent(target: { events: PaymentTransaction['events'] }, type: string, title: string, detail: string) {
-  target.events.unshift({ id: randomUUID(), at: new Date().toISOString(), type, title, detail, actor: 'Local development' });
+function addEvent(
+  target: { events: PaymentTransaction['events'] },
+  type: string,
+  title: string,
+  detail: string,
+) {
+  target.events.unshift({
+    id: randomUUID(),
+    at: new Date().toISOString(),
+    type,
+    title,
+    detail,
+    actor: 'Local development',
+  });
 }
 
 const allowedPaymentTransitions: Record<PaymentAttemptStatus, readonly PaymentAttemptStatus[]> = {
@@ -65,8 +77,13 @@ function syncOrderPayment(orders: OrdersState, state: PaymentsState, orderId: st
   if (bal.refunded > 0 && bal.refunded >= bal.collected) order.paymentStatus = 'refunded';
   else if (bal.refunded > 0) order.paymentStatus = 'partially-refunded';
   else if (bal.collected >= order.total && order.total > 0) order.paymentStatus = 'paid';
-  else if (state.transactions.some(t => t.orderId === order.id && t.status === 'under-review')) order.paymentStatus = 'under-review';
-  else if (state.transactions.some(t => t.orderId === order.id && t.status === 'failed') && bal.collected === 0) order.paymentStatus = 'failed';
+  else if (state.transactions.some(t => t.orderId === order.id && t.status === 'under-review'))
+    order.paymentStatus = 'under-review';
+  else if (
+    state.transactions.some(t => t.orderId === order.id && t.status === 'failed') &&
+    bal.collected === 0
+  )
+    order.paymentStatus = 'failed';
   else order.paymentStatus = 'pending';
   order.updatedAt = now;
 }
@@ -87,11 +104,16 @@ export function createPaymentTransaction(
     allowOverpaymentReview?: boolean;
   },
 ): { payments: PaymentsState; orders: OrdersState; transaction: PaymentTransaction } {
-  if (!natural(input.amount) || input.amount <= 0) throw new PaymentError('Payment amount must be a positive whole TZS amount.');
+  if (!natural(input.amount) || input.amount <= 0)
+    throw new PaymentError('Payment amount must be a positive whole TZS amount.');
   const payments = structuredClone(currentPayments);
   const orders = structuredClone(currentOrders);
   if (seenKey(payments, input.idempotencyKey)) {
-    return { payments: currentPayments, orders: currentOrders, transaction: currentPayments.transactions[0] };
+    return {
+      payments: currentPayments,
+      orders: currentOrders,
+      transaction: currentPayments.transactions[0],
+    };
   }
 
   const order = orders.orders.find(o => o.id === input.orderId);
@@ -103,14 +125,21 @@ export function createPaymentTransaction(
   const bal = orderPaymentBalance(order, payments.transactions, payments.refunds);
   const overpaymentFlag = input.amount > bal.outstanding && input.status === 'successful';
   if (overpaymentFlag && !input.allowOverpaymentReview) {
-    throw new PaymentError(`Amount (TZS ${input.amount.toLocaleString('en-TZ')}) exceeds outstanding balance (TZS ${bal.outstanding.toLocaleString('en-TZ')}). Confirm overpayment review to record.`);
+    throw new PaymentError(
+      `Amount (TZS ${input.amount.toLocaleString('en-TZ')}) exceeds outstanding balance (TZS ${bal.outstanding.toLocaleString('en-TZ')}). Confirm overpayment review to record.`,
+    );
   }
 
   const providerRef = (input.providerReference ?? '').trim().slice(0, 120);
-  const duplicateFlag = !!providerRef && payments.transactions.some(t => t.providerReference.toLowerCase() === providerRef.toLowerCase());
+  const duplicateFlag =
+    !!providerRef &&
+    payments.transactions.some(
+      t => t.providerReference.toLowerCase() === providerRef.toLowerCase(),
+    );
   const now = new Date().toISOString();
 
-  const effectiveStatus: PaymentAttemptStatus = overpaymentFlag || duplicateFlag ? 'under-review' : input.status;
+  const effectiveStatus: PaymentAttemptStatus =
+    overpaymentFlag || duplicateFlag ? 'under-review' : input.status;
   const tx: PaymentTransaction = {
     id: randomUUID(),
     reference: nextSeq(payments, 'TXN'),
@@ -139,18 +168,24 @@ export function createPaymentTransaction(
     updatedAt: now,
   };
 
-  addEvent(tx, 'payment-initiated',
+  addEvent(
+    tx,
+    'payment-initiated',
     input.source === 'manual' ? 'Manual development payment recorded' : 'Payment attempt created',
-    `${input.method} · TZS ${input.amount.toLocaleString('en-TZ')}${providerRef ? ` · Ref ${providerRef}` : ''}${overpaymentFlag ? ' · Flagged for overpayment review' : ''}${duplicateFlag ? ' · Duplicate reference flagged' : ''}`);
+    `${input.method} · TZS ${input.amount.toLocaleString('en-TZ')}${providerRef ? ` · Ref ${providerRef}` : ''}${overpaymentFlag ? ' · Flagged for overpayment review' : ''}${duplicateFlag ? ' · Duplicate reference flagged' : ''}`,
+  );
 
   payments.transactions.unshift(tx);
   syncOrderPayment(orders, payments, order.id, now);
   if (effectiveStatus === 'successful') {
     order.timeline.unshift({
-      id: randomUUID(), at: now, type: 'payment-confirmed',
+      id: randomUUID(),
+      at: now,
+      type: 'payment-confirmed',
       title: `Payment recorded (${tx.reference})`,
       detail: `${input.method} · TZS ${input.amount.toLocaleString('en-TZ')}`,
-      actor: 'Local development', customerVisible: true,
+      actor: 'Local development',
+      customerVisible: true,
     });
   }
   return { payments, orders, transaction: tx };
@@ -159,7 +194,12 @@ export function createPaymentTransaction(
 export function transitionPaymentStatus(
   currentPayments: PaymentsState,
   currentOrders: OrdersState,
-  input: { transactionId: string; nextStatus: PaymentAttemptStatus; failureReason?: string; note?: string },
+  input: {
+    transactionId: string;
+    nextStatus: PaymentAttemptStatus;
+    failureReason?: string;
+    note?: string;
+  },
 ): { payments: PaymentsState; orders: OrdersState } {
   const payments = structuredClone(currentPayments);
   const orders = structuredClone(currentOrders);
@@ -174,23 +214,39 @@ export function transitionPaymentStatus(
   if (input.nextStatus === 'successful') tx.confirmedAt = now;
   if (input.failureReason) tx.failureReason = input.failureReason.trim().slice(0, 300);
   tx.updatedAt = now;
-  addEvent(tx, `payment-${input.nextStatus}`, `Status changed to ${input.nextStatus}`, input.note || input.failureReason || '');
+  addEvent(
+    tx,
+    `payment-${input.nextStatus}`,
+    `Status changed to ${input.nextStatus}`,
+    input.note || input.failureReason || '',
+  );
   syncOrderPayment(orders, payments, tx.orderId, now);
   return { payments, orders };
 }
 
 export function reconcileTransaction(
   currentPayments: PaymentsState,
-  input: { transactionId: string; status: ReconciliationStatus; reconciliationReference?: string; note?: string },
+  input: {
+    transactionId: string;
+    status: ReconciliationStatus;
+    reconciliationReference?: string;
+    note?: string;
+  },
 ): PaymentsState {
   const payments = structuredClone(currentPayments);
   const tx = payments.transactions.find(t => t.id === input.transactionId);
   if (!tx) throw new PaymentError('Transaction not found.', 404);
   const now = new Date().toISOString();
   tx.reconciliationStatus = input.status;
-  if (input.reconciliationReference !== undefined) tx.reconciliationReference = input.reconciliationReference.trim().slice(0, 120);
+  if (input.reconciliationReference !== undefined)
+    tx.reconciliationReference = input.reconciliationReference.trim().slice(0, 120);
   tx.updatedAt = now;
-  addEvent(tx, 'payment-reconciled', `Reconciliation updated: ${input.status}`, input.note || tx.reconciliationReference || 'Reviewed by staff');
+  addEvent(
+    tx,
+    'payment-reconciled',
+    `Reconciliation updated: ${input.status}`,
+    input.note || tx.reconciliationReference || 'Reviewed by staff',
+  );
   return payments;
 }
 
@@ -198,14 +254,21 @@ export function importPaymentStatement(
   currentPayments: PaymentsState,
   input: { provider: PaymentProviderId; csvText: string },
 ): { payments: PaymentsState; statement: StatementImport } {
-  const lines = input.csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  if (lines.length < 2) throw new PaymentError('CSV statement must include a header row (provider_reference,order_reference,amount,date) and at least one row.');
+  const lines = input.csvText
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2)
+    throw new PaymentError(
+      'CSV statement must include a header row (provider_reference,order_reference,amount,date) and at least one row.',
+    );
   const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
   const refIdx = headers.indexOf('provider_reference');
   const ordIdx = headers.indexOf('order_reference');
   const amtIdx = headers.indexOf('amount');
   const dateIdx = headers.indexOf('date');
-  if (refIdx < 0 || amtIdx < 0) throw new PaymentError('CSV must include provider_reference and amount columns.');
+  if (refIdx < 0 || amtIdx < 0)
+    throw new PaymentError('CSV must include provider_reference and amount columns.');
 
   const payments = structuredClone(currentPayments);
   const seenRefs = new Set<string>();
@@ -220,32 +283,81 @@ export function importPaymentStatement(
     const amount = Number(amountRaw);
 
     if (!providerReference || !Number.isSafeInteger(amount) || amount < 0) {
-      rows.push({ line: i + 1, providerReference, orderReference, amount: 0, date, status: 'invalid', difference: 0, message: 'Invalid reference or amount.' });
+      rows.push({
+        line: i + 1,
+        providerReference,
+        orderReference,
+        amount: 0,
+        date,
+        status: 'invalid',
+        difference: 0,
+        message: 'Invalid reference or amount.',
+      });
       continue;
     }
     if (seenRefs.has(providerReference.toLowerCase())) {
-      rows.push({ line: i + 1, providerReference, orderReference, amount, date, status: 'duplicate', difference: 0, message: 'Duplicate reference in statement.' });
+      rows.push({
+        line: i + 1,
+        providerReference,
+        orderReference,
+        amount,
+        date,
+        status: 'duplicate',
+        difference: 0,
+        message: 'Duplicate reference in statement.',
+      });
       continue;
     }
     seenRefs.add(providerReference.toLowerCase());
 
-    const tx = payments.transactions.find(t =>
-      (t.providerReference && t.providerReference.toLowerCase() === providerReference.toLowerCase()) ||
-      (orderReference && t.orderReference.toLowerCase() === orderReference.toLowerCase()),
+    const tx = payments.transactions.find(
+      t =>
+        (t.providerReference &&
+          t.providerReference.toLowerCase() === providerReference.toLowerCase()) ||
+        (orderReference && t.orderReference.toLowerCase() === orderReference.toLowerCase()),
     );
 
     if (!tx) {
-      rows.push({ line: i + 1, providerReference, orderReference, amount, date, status: 'unmatched', difference: amount, message: 'No matching internal transaction.' });
+      rows.push({
+        line: i + 1,
+        providerReference,
+        orderReference,
+        amount,
+        date,
+        status: 'unmatched',
+        difference: amount,
+        message: 'No matching internal transaction.',
+      });
       continue;
     }
     const diff = amount - tx.amount;
     if (diff === 0) {
       // Note: statement import flags matched for review — does NOT auto-mark unpaid orders paid
       if (tx.reconciliationStatus === 'unreconciled') tx.reconciliationStatus = 'matched';
-      rows.push({ line: i + 1, providerReference, orderReference: tx.orderReference, amount, date, matchedTransactionId: tx.id, status: 'matched', difference: 0, message: `Matched ${tx.reference}.` });
+      rows.push({
+        line: i + 1,
+        providerReference,
+        orderReference: tx.orderReference,
+        amount,
+        date,
+        matchedTransactionId: tx.id,
+        status: 'matched',
+        difference: 0,
+        message: `Matched ${tx.reference}.`,
+      });
     } else {
       tx.reconciliationStatus = 'discrepancy';
-      rows.push({ line: i + 1, providerReference, orderReference: tx.orderReference, amount, date, matchedTransactionId: tx.id, status: 'discrepancy', difference: diff, message: `Amount differs from ${tx.reference} by TZS ${diff.toLocaleString('en-TZ')}.` });
+      rows.push({
+        line: i + 1,
+        providerReference,
+        orderReference: tx.orderReference,
+        amount,
+        date,
+        matchedTransactionId: tx.id,
+        status: 'discrepancy',
+        difference: diff,
+        message: `Amount differs from ${tx.reference} by TZS ${diff.toLocaleString('en-TZ')}.`,
+      });
     }
   }
 
@@ -288,7 +400,8 @@ export function createRefundRequest(
     notes?: string;
   },
 ): { payments: PaymentsState; refund: RefundRecord } {
-  if (!natural(input.amount) || input.amount <= 0) throw new PaymentError('Refund amount must be a positive whole TZS amount.');
+  if (!natural(input.amount) || input.amount <= 0)
+    throw new PaymentError('Refund amount must be a positive whole TZS amount.');
   const payments = structuredClone(currentPayments);
   if (seenKey(payments, input.idempotencyKey)) {
     return { payments: currentPayments, refund: currentPayments.refunds[0] };
@@ -296,11 +409,14 @@ export function createRefundRequest(
 
   const tx = payments.transactions.find(t => t.id === input.transactionId);
   if (!tx) throw new PaymentError('Original payment transaction not found.', 404);
-  if (tx.status !== 'successful') throw new PaymentError('Refunds can only be requested against successful payments.');
+  if (tx.status !== 'successful')
+    throw new PaymentError('Refunds can only be requested against successful payments.');
 
   const bal = refundableBalance(tx, payments.refunds);
   if (input.amount > bal.remaining) {
-    throw new PaymentError(`Refund amount (TZS ${input.amount.toLocaleString('en-TZ')}) exceeds remaining refundable balance (TZS ${bal.remaining.toLocaleString('en-TZ')}).`);
+    throw new PaymentError(
+      `Refund amount (TZS ${input.amount.toLocaleString('en-TZ')}) exceeds remaining refundable balance (TZS ${bal.remaining.toLocaleString('en-TZ')}).`,
+    );
   }
 
   const order = currentOrders.orders.find(o => o.id === tx.orderId);
@@ -327,8 +443,18 @@ export function createRefundRequest(
     completedAt: null,
     updatedAt: now,
   };
-  addEvent(refund, 'refund-requested', 'Refund requested', `${input.type} refund of TZS ${input.amount.toLocaleString('en-TZ')} (${input.reason}).`);
-  addEvent(tx, 'refund-requested', `Refund ${refund.reference} requested`, `TZS ${input.amount.toLocaleString('en-TZ')}`);
+  addEvent(
+    refund,
+    'refund-requested',
+    'Refund requested',
+    `${input.type} refund of TZS ${input.amount.toLocaleString('en-TZ')} (${input.reason}).`,
+  );
+  addEvent(
+    tx,
+    'refund-requested',
+    `Refund ${refund.reference} requested`,
+    `TZS ${input.amount.toLocaleString('en-TZ')}`,
+  );
   payments.refunds.unshift(refund);
   return { payments, refund };
 }
@@ -343,7 +469,9 @@ export function transitionRefundStatus(
   const refund = payments.refunds.find(r => r.id === input.refundId);
   if (!refund) throw new PaymentError('Refund record not found.', 404);
   if (!allowedRefundTransitions[refund.status].includes(input.nextStatus)) {
-    throw new PaymentError(`Cannot transition refund from ${refund.status} to ${input.nextStatus}.`);
+    throw new PaymentError(
+      `Cannot transition refund from ${refund.status} to ${input.nextStatus}.`,
+    );
   }
 
   const now = new Date().toISOString();
@@ -352,22 +480,38 @@ export function transitionRefundStatus(
   if (input.nextStatus === 'completed') refund.completedAt = now;
   refund.updatedAt = now;
 
-  addEvent(refund, `refund-${input.nextStatus}`, `Refund ${input.nextStatus}`,
-    input.note || (input.nextStatus === 'completed' ? `Manual development completion${refund.externalRef ? ` · Ref ${refund.externalRef}` : ''}` : ''));
+  addEvent(
+    refund,
+    `refund-${input.nextStatus}`,
+    `Refund ${input.nextStatus}`,
+    input.note ||
+      (input.nextStatus === 'completed'
+        ? `Manual development completion${refund.externalRef ? ` · Ref ${refund.externalRef}` : ''}`
+        : ''),
+  );
 
   // Only completed refunds update order financial totals (and NEVER auto-restock inventory!)
   if (input.nextStatus === 'completed') {
     const tx = payments.transactions.find(t => t.id === refund.transactionId);
-    if (tx) addEvent(tx, 'refund-confirmed', `Refund ${refund.reference} completed`, `TZS ${refund.amount.toLocaleString('en-TZ')}`);
+    if (tx)
+      addEvent(
+        tx,
+        'refund-confirmed',
+        `Refund ${refund.reference} completed`,
+        `TZS ${refund.amount.toLocaleString('en-TZ')}`,
+      );
     syncOrderPayment(orders, payments, refund.orderId, now);
     const order = orders.orders.find(o => o.id === refund.orderId);
     if (order) {
       order.refundReviewRequired = false;
       order.timeline.unshift({
-        id: randomUUID(), at: now, type: 'refund-completed',
+        id: randomUUID(),
+        at: now,
+        type: 'refund-completed',
         title: `Refund completed (${refund.reference})`,
         detail: `TZS ${refund.amount.toLocaleString('en-TZ')} refunded (inventory unchanged).`,
-        actor: 'Local development', customerVisible: true,
+        actor: 'Local development',
+        customerVisible: true,
       });
     }
   }
@@ -375,7 +519,10 @@ export function transitionRefundStatus(
   return { payments, orders };
 }
 
-export function updatePaymentSettings(current: PaymentsState, settings: PaymentSettings): PaymentsState {
+export function updatePaymentSettings(
+  current: PaymentsState,
+  settings: PaymentSettings,
+): PaymentsState {
   const next = structuredClone(current);
   next.settings = structuredClone(settings);
   return next;
@@ -386,16 +533,69 @@ export function exportTransactionsCsv(txs: readonly PaymentTransaction[]): strin
     const s = v === null ? '' : String(v);
     return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
-  const headers = ['Reference', 'Order', 'Customer', 'Method', 'Provider', 'Amount (TZS)', 'Status', 'Reconciliation', 'Provider Ref', 'Created'];
-  return [headers.join(','), ...txs.map(t => [
-    t.reference, t.orderReference, t.customerName, t.method, t.provider, t.amount, t.status, t.reconciliationStatus, t.providerReference, t.createdAt,
-  ].map(esc).join(','))].join('\r\n');
+  const headers = [
+    'Reference',
+    'Order',
+    'Customer',
+    'Method',
+    'Provider',
+    'Amount (TZS)',
+    'Status',
+    'Reconciliation',
+    'Provider Ref',
+    'Created',
+  ];
+  return [
+    headers.join(','),
+    ...txs.map(t =>
+      [
+        t.reference,
+        t.orderReference,
+        t.customerName,
+        t.method,
+        t.provider,
+        t.amount,
+        t.status,
+        t.reconciliationStatus,
+        t.providerReference,
+        t.createdAt,
+      ]
+        .map(esc)
+        .join(','),
+    ),
+  ].join('\r\n');
 }
 
 export function exportRefundsCsv(refunds: readonly RefundRecord[]): string {
-  const esc = (v: string | number) => /[",\r\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
-  const headers = ['Refund Ref', 'Order', 'Customer', 'Original Tx', 'Amount (TZS)', 'Reason', 'Status', 'Requested', 'Completed'];
-  return [headers.join(','), ...refunds.map(r => [
-    r.reference, r.orderReference, r.customerName, r.transactionReference, r.amount, r.reason, r.status, r.createdAt, r.completedAt ?? '',
-  ].map(esc).join(','))].join('\r\n');
+  const esc = (v: string | number) =>
+    /[",\r\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
+  const headers = [
+    'Refund Ref',
+    'Order',
+    'Customer',
+    'Original Tx',
+    'Amount (TZS)',
+    'Reason',
+    'Status',
+    'Requested',
+    'Completed',
+  ];
+  return [
+    headers.join(','),
+    ...refunds.map(r =>
+      [
+        r.reference,
+        r.orderReference,
+        r.customerName,
+        r.transactionReference,
+        r.amount,
+        r.reason,
+        r.status,
+        r.createdAt,
+        r.completedAt ?? '',
+      ]
+        .map(esc)
+        .join(','),
+    ),
+  ].join('\r\n');
 }

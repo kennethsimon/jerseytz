@@ -13,7 +13,7 @@ export const staffStatuses = [
   ['suspended', 'Suspended'],
   ['archived', 'Archived'],
 ] as const;
-export type StaffStatus = typeof staffStatuses[number][0];
+export type StaffStatus = (typeof staffStatuses)[number][0];
 
 export const staffDepartments = [
   'Management',
@@ -27,7 +27,7 @@ export const staffDepartments = [
   'Customer Support',
   'Retail Sales',
 ] as const;
-export type StaffDepartment = typeof staffDepartments[number];
+export type StaffDepartment = (typeof staffDepartments)[number];
 
 export type StaffPersonalPreferences = {
   language: 'en' | 'sw';
@@ -71,7 +71,7 @@ export const invitationStatuses = [
   ['expired', 'Expired'],
   ['revoked', 'Revoked'],
 ] as const;
-export type InvitationStatus = typeof invitationStatuses[number][0];
+export type InvitationStatus = (typeof invitationStatuses)[number][0];
 
 export type StaffInvitation = {
   id: string;
@@ -98,7 +98,10 @@ export type StaffInvitation = {
   invitedByName: string;
 };
 
-export function effectiveInvitationStatus(inv: StaffInvitation, nowIso = new Date().toISOString()): InvitationStatus {
+export function effectiveInvitationStatus(
+  inv: StaffInvitation,
+  nowIso = new Date().toISOString(),
+): InvitationStatus {
   if (inv.status !== 'pending') return inv.status;
   const nowMs = Date.parse(nowIso);
   const expMs = Date.parse(inv.expiresAt);
@@ -122,7 +125,7 @@ export const activityCategories = [
   ['maintenance', 'Maintenance'],
   ['data', 'Data management'],
 ] as const;
-export type ActivityCategory = typeof activityCategories[number][0];
+export type ActivityCategory = (typeof activityCategories)[number][0];
 
 export type AdministrativeActivity = {
   id: string;
@@ -143,7 +146,8 @@ export type AdministrativeActivity = {
   after: Record<string, unknown> | null;
 };
 
-const SENSITIVE_AUDIT_KEY_PATTERN = /(?:password|passphrase|secret|token|pin|otp|api_?key|private_?key|webhook_?secret|access_?key|authorization|cookie|credential|cvv|pan|recovery_?code)/i;
+const SENSITIVE_AUDIT_KEY_PATTERN =
+  /(?:password|passphrase|secret|token|pin|otp|api_?key|private_?key|webhook_?secret|access_?key|authorization|cookie|credential|cvv|pan|recovery_?code)/i;
 
 /**
  * Recursively strips / redacts sensitive credential, secret, PIN, token, and password keys
@@ -163,7 +167,10 @@ export function redactSensitiveValues(input: unknown): unknown {
     }
     return out;
   }
-  if (typeof input === 'string' && /^(?:sk_|pk_live_|whsec_|eyJ[A-Za-z0-9_-]{10,})/.test(input.trim())) {
+  if (
+    typeof input === 'string' &&
+    /^(?:sk_|pk_live_|whsec_|eyJ[A-Za-z0-9_-]{10,})/.test(input.trim())
+  ) {
     return '[REDACTED]';
   }
   return input;
@@ -240,7 +247,8 @@ export type TaxRule = {
 
 export type TaxSettings = {
   enabled: boolean;
-  taxBasis: 'merchandise-after-discount' | 'merchandise-plus-personalization' | 'subtotal-plus-delivery';
+  taxBasis:
+    'merchandise-after-discount' | 'merchandise-plus-personalization' | 'subtotal-plus-delivery';
   rules: TaxRule[];
 };
 
@@ -265,7 +273,15 @@ export function calculateConfiguredTax(
   nowIso = new Date().toISOString(),
 ): OrderTaxComputation {
   if (!taxSettings.enabled) {
-    return { applied: false, ruleId: null, ruleName: null, ratePct: 0, inclusive: true, taxableAmount: 0, taxAmount: 0 };
+    return {
+      applied: false,
+      ruleId: null,
+      ruleName: null,
+      ratePct: 0,
+      inclusive: true,
+      taxableAmount: 0,
+      taxAmount: 0,
+    };
   }
   const nowMs = Date.parse(nowIso);
   const activeRule = taxSettings.rules.find(r => {
@@ -277,14 +293,25 @@ export function calculateConfiguredTax(
   });
 
   if (!activeRule) {
-    return { applied: false, ruleId: null, ruleName: null, ratePct: 0, inclusive: true, taxableAmount: 0, taxAmount: 0 };
+    return {
+      applied: false,
+      ruleId: null,
+      ruleName: null,
+      ratePct: 0,
+      inclusive: true,
+      taxableAmount: 0,
+      taxAmount: 0,
+    };
   }
 
-  const base = taxSettings.taxBasis === 'subtotal-plus-delivery'
-    ? Math.max(0, params.merchandiseAfterDiscount) + Math.max(0, params.personalizationTotal) + Math.max(0, params.deliveryFee)
-    : taxSettings.taxBasis === 'merchandise-plus-personalization'
-      ? Math.max(0, params.merchandiseAfterDiscount) + Math.max(0, params.personalizationTotal)
-      : Math.max(0, params.merchandiseAfterDiscount);
+  const base =
+    taxSettings.taxBasis === 'subtotal-plus-delivery'
+      ? Math.max(0, params.merchandiseAfterDiscount) +
+        Math.max(0, params.personalizationTotal) +
+        Math.max(0, params.deliveryFee)
+      : taxSettings.taxBasis === 'merchandise-plus-personalization'
+        ? Math.max(0, params.merchandiseAfterDiscount) + Math.max(0, params.personalizationTotal)
+        : Math.max(0, params.merchandiseAfterDiscount);
 
   const taxAmount = activeRule.inclusive
     ? Math.round(base - base / (1 + activeRule.ratePct / 100))
@@ -365,12 +392,7 @@ export type NotificationEventPreference = {
 };
 
 export type IntegrationConnectionStatus =
-  | 'not-configured'
-  | 'incomplete'
-  | 'configured-unverified'
-  | 'connected'
-  | 'error'
-  | 'disabled';
+  'not-configured' | 'incomplete' | 'configured-unverified' | 'connected' | 'error' | 'disabled';
 
 export type IntegrationConfigRecord = {
   id: string;
@@ -621,16 +643,106 @@ export function initialSystemSettingsState(): SystemSettingsState {
   ];
 
   const notificationPreferences: NotificationEventPreference[] = [
-    { eventKey: 'order.created', label: 'New customer order placed', category: 'orders', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'payment.confirmed', label: 'Payment confirmed', category: 'payments', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'payment.failed_or_review', label: 'Payment failed or requires reconciliation review', category: 'payments', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'refund.pending_approval', label: 'Pending customer refund approval', category: 'payments', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'inventory.low_or_out', label: 'Low-stock or out-of-stock jersey variants', category: 'inventory', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'support.ticket_open', label: 'Open customer support inquiry', category: 'support', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'personalization.queue_alert', label: 'Personalization rework or delayed print job', category: 'operations', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'delivery.exception', label: 'Shipment delivery exception', category: 'operations', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'staff.invitation_pending', label: 'Pending staff invitation', category: 'staff', inApp: true, email: false, sms: false, whatsapp: false, push: false },
-    { eventKey: 'cms.issue_detected', label: 'Storefront CMS or scheduled campaign alert', category: 'cms', inApp: true, email: false, sms: false, whatsapp: false, push: false },
+    {
+      eventKey: 'order.created',
+      label: 'New customer order placed',
+      category: 'orders',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'payment.confirmed',
+      label: 'Payment confirmed',
+      category: 'payments',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'payment.failed_or_review',
+      label: 'Payment failed or requires reconciliation review',
+      category: 'payments',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'refund.pending_approval',
+      label: 'Pending customer refund approval',
+      category: 'payments',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'inventory.low_or_out',
+      label: 'Low-stock or out-of-stock jersey variants',
+      category: 'inventory',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'support.ticket_open',
+      label: 'Open customer support inquiry',
+      category: 'support',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'personalization.queue_alert',
+      label: 'Personalization rework or delayed print job',
+      category: 'operations',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'delivery.exception',
+      label: 'Shipment delivery exception',
+      category: 'operations',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'staff.invitation_pending',
+      label: 'Pending staff invitation',
+      category: 'staff',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
+    {
+      eventKey: 'cms.issue_detected',
+      label: 'Storefront CMS or scheduled campaign alert',
+      category: 'cms',
+      inApp: true,
+      email: false,
+      sms: false,
+      whatsapp: false,
+      push: false,
+    },
   ];
 
   const integrations: IntegrationConfigRecord[] = [
@@ -638,7 +750,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       id: 'selcom',
       name: 'Selcom Payment Gateway',
       category: 'payments',
-      purpose: 'Tanzania M-Pesa, Airtel Money, Mixx by Yas, HaloPesa and Visa/Mastercard collection.',
+      purpose:
+        'Tanzania M-Pesa, Airtel Money, Mixx by Yas, HaloPesa and Visa/Mastercard collection.',
       environment: 'sandbox',
       enabled: false,
       status: 'not-configured',
@@ -647,7 +760,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       webhookEndpoint: '/api/webhooks/payments/selcom',
       capabilities: ['Mobile money push (USSD)', 'Card checkout', 'Signed webhook callbacks'],
       lastVerifiedAt: null,
-      setupInstructions: 'Provision API credentials in Selcom Merchant Portal and store private secrets in the NestJS backend environment.',
+      setupInstructions:
+        'Provision API credentials in Selcom Merchant Portal and store private secrets in the NestJS backend environment.',
     },
     {
       id: 'snippe',
@@ -662,7 +776,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       webhookEndpoint: '/api/webhooks/payments/snippe',
       capabilities: ['Mobile money collection', 'Refund payouts', 'Idempotent webhooks'],
       lastVerifiedAt: null,
-      setupInstructions: 'Configure Snippe merchant keys on the backend server; frontend never receives private keys.',
+      setupInstructions:
+        'Configure Snippe merchant keys on the backend server; frontend never receives private keys.',
     },
     {
       id: 'azampay',
@@ -677,7 +792,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       webhookEndpoint: '/api/webhooks/payments/azampay',
       capabilities: ['MNO checkout', 'Bank checkout', 'Callback verification'],
       lastVerifiedAt: null,
-      setupInstructions: 'Register callback URL and store client secret in server-only environment configuration.',
+      setupInstructions:
+        'Register callback URL and store client secret in server-only environment configuration.',
     },
     {
       id: 'posthog',
@@ -692,7 +808,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       webhookEndpoint: '',
       capabilities: ['26-event taxonomy', 'PII scrubbing', '6-step funnel schema'],
       lastVerifiedAt: null,
-      setupInstructions: 'Set NEXT_PUBLIC_POSTHOG_KEY and NEXT_PUBLIC_POSTHOG_HOST; server query integration requires POSTHOG_PERSONAL_API_KEY.',
+      setupInstructions:
+        'Set NEXT_PUBLIC_POSTHOG_KEY and NEXT_PUBLIC_POSTHOG_HOST; server query integration requires POSTHOG_PERSONAL_API_KEY.',
     },
     {
       id: 'cloudflare-r2',
@@ -707,7 +824,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       webhookEndpoint: '',
       capabilities: ['Signed upload URLs', 'Immutable asset keys', 'WebP delivery'],
       lastVerifiedAt: null,
-      setupInstructions: 'Connect R2 bucket credentials in the NestJS media service; local dev stores uploads in the workspace media folder.',
+      setupInstructions:
+        'Connect R2 bucket credentials in the NestJS media service; local dev stores uploads in the workspace media folder.',
     },
     {
       id: 'transactional-email',
@@ -722,7 +840,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       webhookEndpoint: '/api/webhooks/email/events',
       capabilities: ['Order receipts', 'Single-use staff invites', 'Password reset links'],
       lastVerifiedAt: null,
-      setupInstructions: 'Verify sending domain DNS (SPF/DKIM) and supply EMAIL_PROVIDER_API_KEY on the backend.',
+      setupInstructions:
+        'Verify sending domain DNS (SPF/DKIM) and supply EMAIL_PROVIDER_API_KEY on the backend.',
     },
     {
       id: 'sms-gateway',
@@ -752,7 +871,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       webhookEndpoint: '/api/webhooks/whatsapp',
       capabilities: ['Template notifications', 'Webhook signature verification'],
       lastVerifiedAt: null,
-      setupInstructions: 'Configure Meta Cloud API system user token and app secret on the backend.',
+      setupInstructions:
+        'Configure Meta Cloud API system user token and app secret on the backend.',
     },
     {
       id: 'courier-dispatch',
@@ -767,7 +887,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
       webhookEndpoint: '',
       capabilities: ['Dar es Salaam zones', 'Regional Tanzania rates', 'Proof of delivery'],
       lastVerifiedAt: null,
-      setupInstructions: 'Managed directly via JerseyTZ Delivery Zones, Rates & Shipments; external 3PL APIs connect in the backend phase.',
+      setupInstructions:
+        'Managed directly via JerseyTZ Delivery Zones, Rates & Shipments; external 3PL APIs connect in the backend phase.',
     },
   ];
 
@@ -782,7 +903,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
     general: {
       storeDisplayName: 'JerseyTZ',
       legalBusinessName: '',
-      storeDescription: 'Authentic & fan-edition club, national team and retro football jerseys across Tanzania.',
+      storeDescription:
+        'Authentic & fan-edition club, national team and retro football jerseys across Tanzania.',
       contactEmail: '',
       contactPhone: '',
       whatsappPhone: '',
@@ -883,10 +1005,16 @@ export function initialSystemSettingsState(): SystemSettingsState {
       minNumber: 0,
       maxNumber: 99,
       supportedStyles: ['Official league style', 'Club cup font'],
-      allowedCharacters: "A–Z, 0–9, spaces, hyphens (-) and periods (.)",
+      allowedCharacters: 'A–Z, 0–9, spaces, hyphens (-) and periods (.)',
       prepTargetHours: 24,
       requireQualityControl: true,
-      reworkReasons: ['Spelling error', 'Alignment offset', 'Heat-press mark', 'Incorrect number', 'Garment flaw'],
+      reworkReasons: [
+        'Spelling error',
+        'Alignment offset',
+        'Heat-press mark',
+        'Incorrect number',
+        'Garment flaw',
+      ],
       facilityLocationId: DEFAULT_LOCATION_ID,
     },
     notificationPreferences,
@@ -915,7 +1043,8 @@ export function initialSystemSettingsState(): SystemSettingsState {
     maintenance: {
       availabilityMode: 'open',
       title: 'Matchday preparation in progress',
-      message: 'JerseyTZ is temporarily updating our kit collection. Existing order tracking remains open.',
+      message:
+        'JerseyTZ is temporarily updating our kit collection. Existing order tracking remains open.',
       expectedReopenAt: null,
       supportContact: '',
     },
@@ -948,8 +1077,14 @@ export type PublicStoreConfiguration = {
   features: FeatureFlagsConfiguration;
   maintenance: MaintenanceConfiguration;
   checkout: CheckoutModuleSettings;
-  customers: Pick<CustomerModuleSettings, 'registrationEnabled' | 'guestCheckoutEnabled' | 'passwordMinLength'>;
-  personalization: Pick<PersonalizationModuleSettings, 'enabled' | 'defaultFee' | 'maxNameLength' | 'minNumber' | 'maxNumber' | 'allowedCharacters'>;
+  customers: Pick<
+    CustomerModuleSettings,
+    'registrationEnabled' | 'guestCheckoutEnabled' | 'passwordMinLength'
+  >;
+  personalization: Pick<
+    PersonalizationModuleSettings,
+    'enabled' | 'defaultFee' | 'maxNameLength' | 'minNumber' | 'maxNumber' | 'allowedCharacters'
+  >;
   taxes: TaxSettings;
 };
 
@@ -970,7 +1105,8 @@ export function toPublicStoreConfiguration(state: SystemSettingsState): PublicSt
     maintenance: { ...state.maintenance },
     checkout: { ...state.checkout, marketingConsentDefaultOptIn: false },
     customers: {
-      registrationEnabled: state.features.customerRegistration && state.customers.registrationEnabled,
+      registrationEnabled:
+        state.features.customerRegistration && state.customers.registrationEnabled,
       guestCheckoutEnabled: state.features.guestCheckout && state.checkout.guestCheckoutEnabled,
       passwordMinLength: state.customers.passwordMinLength,
     },

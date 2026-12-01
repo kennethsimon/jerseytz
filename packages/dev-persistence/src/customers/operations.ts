@@ -43,7 +43,13 @@ function nextSeq(state: CustomersState, prefix: string): string {
 }
 
 function logActivity(customer: CustomerRecord, type: string, title: string, detail: string) {
-  customer.activity.unshift({ id: randomUUID(), at: new Date().toISOString(), type, title, detail });
+  customer.activity.unshift({
+    id: randomUUID(),
+    at: new Date().toISOString(),
+    type,
+    title,
+    detail,
+  });
 }
 
 export type SaveCustomerInput = {
@@ -66,25 +72,37 @@ export type SaveCustomerInput = {
   allowDuplicate?: boolean;
 };
 
-export function saveCustomer(current: CustomersState, input: SaveCustomerInput): { state: CustomersState; customer: CustomerRecord } {
+export function saveCustomer(
+  current: CustomersState,
+  input: SaveCustomerInput,
+): { state: CustomersState; customer: CustomerRecord } {
   const firstName = input.firstName.trim();
   const lastName = input.lastName.trim();
   const phone = input.phone.trim();
   const email = input.email.trim();
   if (!firstName || !lastName) throw new CustomerError('Enter both first name and last name.');
-  if (!phone && !email) throw new CustomerError('Provide a Tanzanian phone number or email address.');
+  if (!phone && !email)
+    throw new CustomerError('Provide a Tanzanian phone number or email address.');
 
   const normalizedPhone = phone ? normalizeTzPhone(phone) : '';
-  if (phone && !normalizedPhone) throw new CustomerError('Enter a valid Tanzanian phone number (e.g. 0712 345 678).');
+  if (phone && !normalizedPhone)
+    throw new CustomerError('Enter a valid Tanzanian phone number (e.g. 0712 345 678).');
   const normalizedEmail = email.toLowerCase();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) throw new CustomerError('Enter a valid email address.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail))
+    throw new CustomerError('Enter a valid email address.');
 
   const duplicates = findPotentialDuplicates(current, phone, email, input.id);
   if (duplicates.length && !input.allowDuplicate) {
     throw new CustomerError(
       'A customer with matching contact information already exists. Review the match or confirm creating a separate record.',
       409,
-      duplicates.map(d => ({ id: d.id, reference: d.reference, name: customerDisplayName(d), phone: d.phone, email: d.email })),
+      duplicates.map(d => ({
+        id: d.id,
+        reference: d.reference,
+        name: customerDisplayName(d),
+        phone: d.phone,
+        email: d.email,
+      })),
     );
   }
 
@@ -103,16 +121,25 @@ export function saveCustomer(current: CustomersState, input: SaveCustomerInput):
     if (input.type) existing.type = input.type;
     if (input.status) existing.status = input.status;
     if (input.preferredLanguage) existing.preferences.preferredLanguage = input.preferredLanguage;
-    if (input.favouriteClubId !== undefined) existing.preferences.favouriteClubId = input.favouriteClubId;
-    if (input.favouriteNationalTeamId !== undefined) existing.preferences.favouriteNationalTeamId = input.favouriteNationalTeamId;
+    if (input.favouriteClubId !== undefined)
+      existing.preferences.favouriteClubId = input.favouriteClubId;
+    if (input.favouriteNationalTeamId !== undefined)
+      existing.preferences.favouriteNationalTeamId = input.favouriteNationalTeamId;
     if (input.preferredSize !== undefined) existing.preferences.preferredSize = input.preferredSize;
-    if (input.preferredBrandId !== undefined) existing.preferences.preferredBrandId = input.preferredBrandId;
-    if (input.tags) existing.tags = [...new Set(input.tags.map(t => t.trim()).filter(Boolean))].slice(0, 20);
+    if (input.preferredBrandId !== undefined)
+      existing.preferences.preferredBrandId = input.preferredBrandId;
+    if (input.tags)
+      existing.tags = [...new Set(input.tags.map(t => t.trim()).filter(Boolean))].slice(0, 20);
     if (input.consent) {
       existing.consent = { ...existing.consent, ...input.consent, updatedAt: now };
     }
     existing.updatedAt = now;
-    logActivity(existing, 'customer-updated', 'Customer information updated', 'Contact details or preferences saved.');
+    logActivity(
+      existing,
+      'customer-updated',
+      'Customer information updated',
+      'Contact details or preferences saved.',
+    );
     return { state, customer: existing };
   }
 
@@ -149,8 +176,25 @@ export function saveCustomer(current: CustomersState, input: SaveCustomerInput):
       updatedAt: input.consent ? now : null,
     },
     tags: [...new Set((input.tags ?? []).map(t => t.trim()).filter(Boolean))].slice(0, 20),
-    notes: input.initialNote?.trim() ? [{ id: randomUUID(), at: now, author: 'Local development', text: input.initialNote.trim().slice(0, 1000) }] : [],
-    activity: [{ id: randomUUID(), at: now, type: 'customer-created', title: 'Customer created', detail: `Recorded as ${input.type ?? 'guest'} customer.` }],
+    notes: input.initialNote?.trim()
+      ? [
+          {
+            id: randomUUID(),
+            at: now,
+            author: 'Local development',
+            text: input.initialNote.trim().slice(0, 1000),
+          },
+        ]
+      : [],
+    activity: [
+      {
+        id: randomUUID(),
+        at: now,
+        type: 'customer-created',
+        title: 'Customer created',
+        detail: `Recorded as ${input.type ?? 'guest'} customer.`,
+      },
+    ],
     createdAt: now,
     updatedAt: now,
   };
@@ -165,7 +209,12 @@ export function archiveCustomer(current: CustomersState, customerId: string): Cu
   if (!customer) throw new CustomerError('Customer not found.', 404);
   customer.status = 'archived';
   customer.updatedAt = new Date().toISOString();
-  logActivity(customer, 'customer-archived', 'Customer archived', 'Archived from active directory while preserving financial history.');
+  logActivity(
+    customer,
+    'customer-archived',
+    'Customer archived',
+    'Archived from active directory while preserving financial history.',
+  );
   return state;
 }
 
@@ -174,7 +223,8 @@ export function saveCustomerAddress(
   customerId: string,
   address: Omit<SavedAddress, 'id' | 'isDefault'> & { id?: string; isDefault?: boolean },
 ): CustomersState {
-  if (!address.region.trim() || !address.street.trim()) throw new CustomerError('Enter region and street/area.');
+  if (!address.region.trim() || !address.street.trim())
+    throw new CustomerError('Enter region and street/area.');
   const state = structuredClone(current);
   const customer = state.customers.find(c => c.id === customerId);
   if (!customer) throw new CustomerError('Customer not found.', 404);
@@ -206,7 +256,11 @@ export function saveCustomerAddress(
   return state;
 }
 
-export function deleteCustomerAddress(current: CustomersState, customerId: string, addressId: string): CustomersState {
+export function deleteCustomerAddress(
+  current: CustomersState,
+  customerId: string,
+  addressId: string,
+): CustomersState {
   const state = structuredClone(current);
   const customer = state.customers.find(c => c.id === customerId);
   if (!customer) throw new CustomerError('Customer not found.', 404);
@@ -218,24 +272,38 @@ export function deleteCustomerAddress(current: CustomersState, customerId: strin
   return state;
 }
 
-export function setDefaultCustomerAddress(current: CustomersState, customerId: string, addressId: string): CustomersState {
+export function setDefaultCustomerAddress(
+  current: CustomersState,
+  customerId: string,
+  addressId: string,
+): CustomersState {
   const state = structuredClone(current);
   const customer = state.customers.find(c => c.id === customerId);
   if (!customer) throw new CustomerError('Customer not found.', 404);
-  if (!customer.addresses.some(a => a.id === addressId)) throw new CustomerError('Address not found.', 404);
+  if (!customer.addresses.some(a => a.id === addressId))
+    throw new CustomerError('Address not found.', 404);
   for (const a of customer.addresses) a.isDefault = a.id === addressId;
   customer.updatedAt = new Date().toISOString();
   return state;
 }
 
-export function addCustomerNote(current: CustomersState, customerId: string, text: string): CustomersState {
+export function addCustomerNote(
+  current: CustomersState,
+  customerId: string,
+  text: string,
+): CustomersState {
   const clean = text.trim();
   if (!clean) throw new CustomerError('Enter a note before saving.');
   const state = structuredClone(current);
   const customer = state.customers.find(c => c.id === customerId);
   if (!customer) throw new CustomerError('Customer not found.', 404);
   const now = new Date().toISOString();
-  customer.notes.unshift({ id: randomUUID(), at: now, author: 'Local development', text: clean.slice(0, 1000) });
+  customer.notes.unshift({
+    id: randomUUID(),
+    at: now,
+    author: 'Local development',
+    text: clean.slice(0, 1000),
+  });
   customer.updatedAt = now;
   return state;
 }
@@ -273,13 +341,24 @@ export function updateCustomerPreferencesAndConsent(
   if (preferences) customer.preferences = { ...customer.preferences, ...preferences };
   if (consent) customer.consent = { ...customer.consent, ...consent, updatedAt: now };
   customer.updatedAt = now;
-  logActivity(customer, 'preferences-updated', 'Preferences updated', 'Customer football or communication preferences saved.');
+  logActivity(
+    customer,
+    'preferences-updated',
+    'Preferences updated',
+    'Customer football or communication preferences saved.',
+  );
   return state;
 }
 
 export function saveSegment(
   current: CustomersState,
-  input: { id?: string; name: string; description: string; match: 'all' | 'any'; conditions: SegmentCondition[] },
+  input: {
+    id?: string;
+    name: string;
+    description: string;
+    match: 'all' | 'any';
+    conditions: SegmentCondition[];
+  },
 ): { state: CustomersState; segment: CustomerSegment } {
   const name = input.name.trim();
   if (!name) throw new CustomerError('Enter a segment name.');
@@ -287,7 +366,9 @@ export function saveSegment(
   const now = new Date().toISOString();
   const idx = input.id ? state.segments.findIndex(s => s.id === input.id) : -1;
   if (idx >= 0 && state.segments[idx].kind === 'default') {
-    throw new CustomerError('Built-in default segments cannot be overwritten. Duplicate it to create a custom segment.');
+    throw new CustomerError(
+      'Built-in default segments cannot be overwritten. Duplicate it to create a custom segment.',
+    );
   }
   const segment: CustomerSegment = {
     id: idx >= 0 ? state.segments[idx].id : randomUUID(),
@@ -307,7 +388,8 @@ export function deleteSegment(current: CustomersState, segmentId: string): Custo
   const state = structuredClone(current);
   const seg = state.segments.find(s => s.id === segmentId);
   if (!seg) throw new CustomerError('Segment not found.', 404);
-  if (seg.kind === 'default') throw new CustomerError('Built-in default segments cannot be deleted.');
+  if (seg.kind === 'default')
+    throw new CustomerError('Built-in default segments cannot be deleted.');
   state.segments = state.segments.filter(s => s.id !== segmentId);
   return state;
 }
@@ -371,7 +453,12 @@ export function createSupportTicket(
 
 export function addSupportMessage(
   current: CustomersState,
-  input: { ticketId: string; kind: 'customer' | 'staff-reply' | 'internal-note'; body: string; author?: string },
+  input: {
+    ticketId: string;
+    kind: 'customer' | 'staff-reply' | 'internal-note';
+    body: string;
+    author?: string;
+  },
 ): CustomersState {
   const body = input.body.trim();
   if (!body) throw new CustomerError('Enter a message before sending.');
@@ -388,7 +475,10 @@ export function addSupportMessage(
     body: body.slice(0, 2000),
   });
 
-  if (input.kind === 'customer' && (ticket.status === 'resolved' || ticket.status === 'awaiting-customer')) {
+  if (
+    input.kind === 'customer' &&
+    (ticket.status === 'resolved' || ticket.status === 'awaiting-customer')
+  ) {
     ticket.status = 'open';
     ticket.resolvedAt = null;
   } else if (input.kind === 'staff-reply' && ticket.status === 'open') {
@@ -408,7 +498,12 @@ const allowedTicketTransitions: Record<TicketStatus, readonly TicketStatus[]> = 
 
 export function updateSupportTicket(
   current: CustomersState,
-  input: { ticketId: string; status?: TicketStatus; priority?: TicketPriority; assignedTo?: string },
+  input: {
+    ticketId: string;
+    status?: TicketStatus;
+    priority?: TicketPriority;
+    assignedTo?: string;
+  },
 ): CustomersState {
   const state = structuredClone(current);
   const ticket = state.tickets.find(t => t.id === input.ticketId);
@@ -420,7 +515,8 @@ export function updateSupportTicket(
       throw new CustomerError(`Cannot transition ticket from ${ticket.status} to ${input.status}.`);
     }
     ticket.status = input.status;
-    ticket.resolvedAt = input.status === 'resolved' ? now : input.status === 'open' ? null : ticket.resolvedAt;
+    ticket.resolvedAt =
+      input.status === 'resolved' ? now : input.status === 'open' ? null : ticket.resolvedAt;
     ticket.messages.push({
       id: randomUUID(),
       at: now,
@@ -430,7 +526,12 @@ export function updateSupportTicket(
     });
     const customer = state.customers.find(c => c.id === ticket.customerId);
     if (customer && input.status === 'resolved') {
-      logActivity(customer, 'support-resolved', `Support ticket ${ticket.reference} resolved`, ticket.subject);
+      logActivity(
+        customer,
+        'support-resolved',
+        `Support ticket ${ticket.reference} resolved`,
+        ticket.subject,
+      );
     }
   }
   if (input.priority) ticket.priority = input.priority;
@@ -443,7 +544,8 @@ export function saveSupportTemplate(
   current: CustomersState,
   input: { id?: string; name: string; category: TicketCategory; body: string },
 ): CustomersState {
-  if (!input.name.trim() || !input.body.trim()) throw new CustomerError('Template name and body are required.');
+  if (!input.name.trim() || !input.body.trim())
+    throw new CustomerError('Template name and body are required.');
   const state = structuredClone(current);
   const idx = input.id ? state.templates.findIndex(t => t.id === input.id) : -1;
   const tpl: SupportResponseTemplate = {
@@ -468,14 +570,39 @@ export function exportCustomersCsv(
   orders: readonly AdminOrder[],
   returns: readonly ReturnRequest[],
 ): string {
-  const esc = (v: string | number) => /[",\r\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
-  const headers = ['Reference', 'Name', 'Phone', 'Email', 'Type', 'Status', 'Region', 'Orders', 'Net Spent (TZS)', 'Last Order', 'Tags'];
+  const esc = (v: string | number) =>
+    /[",\r\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
+  const headers = [
+    'Reference',
+    'Name',
+    'Phone',
+    'Email',
+    'Type',
+    'Status',
+    'Region',
+    'Orders',
+    'Net Spent (TZS)',
+    'Last Order',
+    'Tags',
+  ];
   const rows = customers.map(c => {
     const stats = computeCustomerStats(c, orders, returns);
-    const region = c.addresses.find(a => a.isDefault)?.region ?? customerOrdersFor(c, orders)[0]?.address.region ?? '';
+    const region =
+      c.addresses.find(a => a.isDefault)?.region ??
+      customerOrdersFor(c, orders)[0]?.address.region ??
+      '';
     return [
-      c.reference, customerDisplayName(c), c.phone, c.email, c.type, c.status, region,
-      stats.totalOrders, stats.totalNetSpent, stats.lastOrderDate ?? '', c.tags.join('; '),
+      c.reference,
+      customerDisplayName(c),
+      c.phone,
+      c.email,
+      c.type,
+      c.status,
+      region,
+      stats.totalOrders,
+      stats.totalNetSpent,
+      stats.lastOrderDate ?? '',
+      c.tags.join('; '),
     ];
   });
   return [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\r\n');

@@ -1,0 +1,11 @@
+node_modules/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
+pnpm-lock.yaml
+.dev-data/
+apps/**/.catalogue/
+apps/**/.preview/
+packages/domain/src/geography/tanzania-locations.json

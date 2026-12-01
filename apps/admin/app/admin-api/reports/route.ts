@@ -109,8 +109,8 @@ export async function GET(request: Request) {
     });
     const bom = dataset.reportsState.settings.csvIncludeBom ? '\uFEFF' : '';
 
-    let columns: { key: string; label: string }[] = [];
-    let rows: Record<string, string | number | null>[] = [];
+    let columns: { key: string; label: string }[];
+    let rows: Record<string, string | number | null>[];
 
     if (scope === 'products') {
       columns = [

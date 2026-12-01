@@ -11,7 +11,6 @@ import {
   Mail,
   Plus,
   RefreshCw,
-  Shield,
   ShieldCheck,
   Trash2,
   UserPlus,

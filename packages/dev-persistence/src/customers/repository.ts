@@ -39,8 +39,10 @@ export function localCustomersRepository(directory: string): CustomersRepository
     const lockFile = join(directory, 'customers.lock');
     let lock;
     for (let attempt = 0; attempt < 30; attempt++) {
-      try { lock = await open(lockFile, 'wx', 0o600); break; }
-      catch (error) {
+      try {
+        lock = await open(lockFile, 'wx', 0o600);
+        break;
+      } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
         const info = await stat(lockFile).catch(() => null);
         if (info && Date.now() - info.mtimeMs > 15_000) {
@@ -56,7 +58,10 @@ export function localCustomersRepository(directory: string): CustomersRepository
     try {
       const current = await read();
       if (revision !== current.revision) {
-        throw new CustomerError('Customer records changed in another tab. Reload before saving.', 409);
+        throw new CustomerError(
+          'Customer records changed in another tab. Reload before saving.',
+          409,
+        );
       }
       const { state: next, meta } = transform(current);
       if (next === current) return { customers: current, meta };
@@ -67,7 +72,9 @@ export function localCustomersRepository(directory: string): CustomersRepository
     } finally {
       await lock.close();
       await unlink(lockFile).catch(() => undefined);
-      await unlink(temp).catch(error => { if (!missingFile(error)) throw error; });
+      await unlink(temp).catch(error => {
+        if (!missingFile(error)) throw error;
+      });
     }
   }
 

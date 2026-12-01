@@ -1,8 +1,4 @@
-export type StoreAvailabilityMode =
-  | 'open'
-  | 'browsing-only'
-  | 'checkout-disabled'
-  | 'maintenance';
+export type StoreAvailabilityMode = 'open' | 'browsing-only' | 'checkout-disabled' | 'maintenance';
 
 export type FeatureFlagsConfiguration = {
   wishlist: boolean;
@@ -51,9 +47,7 @@ export type TaxRule = {
 export type TaxSettings = {
   enabled: boolean;
   taxBasis:
-    | 'merchandise-after-discount'
-    | 'merchandise-plus-personalization'
-    | 'subtotal-plus-delivery';
+    'merchandise-after-discount' | 'merchandise-plus-personalization' | 'subtotal-plus-delivery';
   rules: TaxRule[];
 };
 

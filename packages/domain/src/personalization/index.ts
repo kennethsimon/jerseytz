@@ -17,11 +17,7 @@ export function isValidPrintName(name: string, maxNameLength: number): boolean {
   );
 }
 
-export function isValidPrintNumber(
-  num: string,
-  minNumber: number,
-  maxNumber: number,
-): boolean {
+export function isValidPrintNumber(num: string, minNumber: number, maxNumber: number): boolean {
   if (!/^\d+$/.test(num)) return false;
   const parsed = Number(num);
   return Number.isSafeInteger(parsed) && parsed >= minNumber && parsed <= maxNumber;
@@ -38,13 +34,8 @@ export function printSelection(
   const allowNumber = config?.allowNumber !== false;
   const preset = player ? config?.players?.[Number(player)] : undefined;
   const printName =
-    mode === 'player'
-      ? (preset?.name ?? '')
-      : allowName
-        ? name.trim().replace(/\s+/g, ' ')
-        : '';
-  const printNumber =
-    mode === 'player' ? (preset?.number ?? '') : allowNumber ? number.trim() : '';
+    mode === 'player' ? (preset?.name ?? '') : allowName ? name.trim().replace(/\s+/g, ' ') : '';
+  const printNumber = mode === 'player' ? (preset?.number ?? '') : allowNumber ? number.trim() : '';
 
   const nameOk = !allowName || (!!config && isValidPrintName(printName, config.maxNameLength));
   const numberOk =

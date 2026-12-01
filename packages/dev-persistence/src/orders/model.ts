@@ -4,7 +4,7 @@ export const orderStatuses = [
   ['cancelled', 'Cancelled'],
   ['archived', 'Archived'],
 ] as const;
-export type AdminOrderStatus = typeof orderStatuses[number][0];
+export type AdminOrderStatus = (typeof orderStatuses)[number][0];
 
 export const paymentStatuses = [
   ['pending', 'Pending'],
@@ -14,7 +14,7 @@ export const paymentStatuses = [
   ['refunded', 'Refunded'],
   ['failed', 'Failed'],
 ] as const;
-export type AdminPaymentStatus = typeof paymentStatuses[number][0];
+export type AdminPaymentStatus = (typeof paymentStatuses)[number][0];
 
 export const fulfillmentStatuses = [
   ['unfulfilled', 'Unfulfilled'],
@@ -25,7 +25,7 @@ export const fulfillmentStatuses = [
   ['delivered', 'Delivered'],
   ['returned', 'Returned'],
 ] as const;
-export type AdminFulfillmentStatus = typeof fulfillmentStatuses[number][0];
+export type AdminFulfillmentStatus = (typeof fulfillmentStatuses)[number][0];
 
 export const personalizationStatuses = [
   ['not-required', 'Not required'],
@@ -36,7 +36,7 @@ export const personalizationStatuses = [
   ['rework-required', 'Rework required'],
   ['cancelled', 'Cancelled'],
 ] as const;
-export type PersonalizationStatus = typeof personalizationStatuses[number][0];
+export type PersonalizationStatus = (typeof personalizationStatuses)[number][0];
 
 export const orderSources = [
   ['online', 'Online storefront'],
@@ -46,7 +46,7 @@ export const orderSources = [
   ['manual', 'Manual order'],
   ['other', 'Other'],
 ] as const;
-export type OrderSource = typeof orderSources[number][0];
+export type OrderSource = (typeof orderSources)[number][0];
 
 export const cancellationReasons = [
   ['customer-request', 'Customer request'],
@@ -56,7 +56,7 @@ export const cancellationReasons = [
   ['fulfillment-issue', 'Fulfillment issue'],
   ['other', 'Other'],
 ] as const;
-export type CancellationReason = typeof cancellationReasons[number][0];
+export type CancellationReason = (typeof cancellationReasons)[number][0];
 
 export const returnStatuses = [
   ['requested', 'Requested'],
@@ -69,7 +69,7 @@ export const returnStatuses = [
   ['completed', 'Completed'],
   ['cancelled', 'Cancelled'],
 ] as const;
-export type ReturnStatus = typeof returnStatuses[number][0];
+export type ReturnStatus = (typeof returnStatuses)[number][0];
 
 export const returnReasons = [
   ['wrong-size', 'Wrong size'],
@@ -79,7 +79,7 @@ export const returnReasons = [
   ['changed-mind', 'Customer changed mind'],
   ['other', 'Other'],
 ] as const;
-export type ReturnReason = typeof returnReasons[number][0];
+export type ReturnReason = (typeof returnReasons)[number][0];
 
 export type RestockDecision = 'pending' | 'restock' | 'unavailable' | 'damaged' | 'none';
 
@@ -186,7 +186,13 @@ export type FulfillmentRecord = {
   provider: string;
   trackingReference: string;
   notes: string;
-  items: { orderItemId: string; sku: string; productName: string; size: string; quantity: number }[];
+  items: {
+    orderItemId: string;
+    sku: string;
+    productName: string;
+    size: string;
+    quantity: number;
+  }[];
 };
 
 export type QualityChecklist = {
@@ -383,12 +389,17 @@ export function customerFullName(customer: Pick<OrderCustomer, 'firstName' | 'la
   return `${customer.firstName} ${customer.lastName}`.trim() || 'Guest customer';
 }
 
-export function lineEffectiveUnitPrice(snapshot: Pick<OrderItemSnapshot, 'unitPrice' | 'priceAdjustment'>): number {
+export function lineEffectiveUnitPrice(
+  snapshot: Pick<OrderItemSnapshot, 'unitPrice' | 'priceAdjustment'>,
+): number {
   return Math.max(0, snapshot.unitPrice + snapshot.priceAdjustment);
 }
 
 export function computeOrderTotals(
-  items: readonly { snapshot: Pick<OrderItemSnapshot, 'unitPrice' | 'priceAdjustment' | 'personalization'>; quantity: number }[],
+  items: readonly {
+    snapshot: Pick<OrderItemSnapshot, 'unitPrice' | 'priceAdjustment' | 'personalization'>;
+    quantity: number;
+  }[],
   discountTotal: number,
   deliveryFee: number,
 ) {
@@ -401,10 +412,18 @@ export function computeOrderTotals(
   const gross = merchandiseSubtotal + personalizationTotal;
   const clampedDiscount = Math.min(gross, Math.max(0, discountTotal));
   const total = gross - clampedDiscount + Math.max(0, deliveryFee);
-  return { merchandiseSubtotal, personalizationTotal, discountTotal: clampedDiscount, deliveryFee: Math.max(0, deliveryFee), total };
+  return {
+    merchandiseSubtotal,
+    personalizationTotal,
+    discountTotal: clampedDiscount,
+    deliveryFee: Math.max(0, deliveryFee),
+    total,
+  };
 }
 
-export function deriveOrderPersonalizationStatus(jobs: readonly PersonalizationJob[]): PersonalizationStatus {
+export function deriveOrderPersonalizationStatus(
+  jobs: readonly PersonalizationJob[],
+): PersonalizationStatus {
   if (!jobs.length) return 'not-required';
   if (jobs.every(j => j.status === 'cancelled')) return 'cancelled';
   const active = jobs.filter(j => j.status !== 'cancelled');
@@ -419,11 +438,26 @@ export function summarizeOrders(state: OrdersState) {
   const active = state.orders.filter(o => o.status !== 'archived');
   return {
     total: active.length,
-    awaitingPayment: active.filter(o => o.status === 'open' && (o.paymentStatus === 'pending' || o.paymentStatus === 'under-review')).length,
-    awaitingProcessing: active.filter(o => o.status === 'open' && o.fulfillmentStatus === 'unfulfilled').length,
-    personalizationPending: active.filter(o => o.status === 'open' && ['pending', 'in-progress', 'quality-check', 'rework-required'].includes(o.personalizationStatus)).length,
-    readyToDispatch: active.filter(o => o.status === 'open' && o.fulfillmentStatus === 'ready-to-dispatch').length,
-    outForDelivery: active.filter(o => o.status === 'open' && o.fulfillmentStatus === 'dispatched').length,
+    awaitingPayment: active.filter(
+      o =>
+        o.status === 'open' &&
+        (o.paymentStatus === 'pending' || o.paymentStatus === 'under-review'),
+    ).length,
+    awaitingProcessing: active.filter(
+      o => o.status === 'open' && o.fulfillmentStatus === 'unfulfilled',
+    ).length,
+    personalizationPending: active.filter(
+      o =>
+        o.status === 'open' &&
+        ['pending', 'in-progress', 'quality-check', 'rework-required'].includes(
+          o.personalizationStatus,
+        ),
+    ).length,
+    readyToDispatch: active.filter(
+      o => o.status === 'open' && o.fulfillmentStatus === 'ready-to-dispatch',
+    ).length,
+    outForDelivery: active.filter(o => o.status === 'open' && o.fulfillmentStatus === 'dispatched')
+      .length,
     completed: active.filter(o => o.status === 'completed').length,
     cancelled: active.filter(o => o.status === 'cancelled').length,
   };
@@ -435,18 +469,36 @@ export function summarizePersonalization(jobs: readonly PersonalizationJob[]) {
     pending: jobs.filter(j => j.status === 'pending').length,
     inProgress: jobs.filter(j => j.status === 'in-progress').length,
     qualityCheck: jobs.filter(j => j.status === 'quality-check').length,
-    completedToday: jobs.filter(j => j.status === 'completed' && j.completedAt?.slice(0, 10) === today).length,
+    completedToday: jobs.filter(
+      j => j.status === 'completed' && j.completedAt?.slice(0, 10) === today,
+    ).length,
     reworkRequired: jobs.filter(j => j.status === 'rework-required').length,
   };
 }
 
 export function summarizeFulfillment(state: OrdersState) {
-  const open = state.orders.filter(o => o.status === 'open' || o.fulfillmentStatus === 'dispatched');
+  const open = state.orders.filter(
+    o => o.status === 'open' || o.fulfillmentStatus === 'dispatched',
+  );
   return {
     awaitingProcessing: open.filter(o => o.fulfillmentStatus === 'unfulfilled').length,
-    pickingInProgress: open.filter(o => o.fulfillmentStatus === 'processing' && o.items.some(i => i.pickedQuantity > 0 && i.pickedQuantity < i.quantity)).length,
-    awaitingPersonalization: open.filter(o => ['pending', 'in-progress', 'quality-check', 'rework-required'].includes(o.personalizationStatus)).length,
-    readyToPack: open.filter(o => (o.fulfillmentStatus === 'processing' || o.fulfillmentStatus === 'partially-fulfilled') && !['pending', 'in-progress', 'quality-check', 'rework-required'].includes(o.personalizationStatus)).length,
+    pickingInProgress: open.filter(
+      o =>
+        o.fulfillmentStatus === 'processing' &&
+        o.items.some(i => i.pickedQuantity > 0 && i.pickedQuantity < i.quantity),
+    ).length,
+    awaitingPersonalization: open.filter(o =>
+      ['pending', 'in-progress', 'quality-check', 'rework-required'].includes(
+        o.personalizationStatus,
+      ),
+    ).length,
+    readyToPack: open.filter(
+      o =>
+        (o.fulfillmentStatus === 'processing' || o.fulfillmentStatus === 'partially-fulfilled') &&
+        !['pending', 'in-progress', 'quality-check', 'rework-required'].includes(
+          o.personalizationStatus,
+        ),
+    ).length,
     readyToDispatch: open.filter(o => o.fulfillmentStatus === 'ready-to-dispatch').length,
     dispatched: open.filter(o => o.fulfillmentStatus === 'dispatched').length,
   };

@@ -12,13 +12,13 @@ export const discountTypes = [
   ['buy-x-get-y', 'Buy X, get Y'],
   ['free-delivery', 'Free delivery'],
 ] as const;
-export type DiscountType = typeof discountTypes[number][0];
+export type DiscountType = (typeof discountTypes)[number][0];
 
 export const discountMethods = [
   ['code', 'Discount code'],
   ['automatic', 'Automatic promotion'],
 ] as const;
-export type DiscountMethod = typeof discountMethods[number][0];
+export type DiscountMethod = (typeof discountMethods)[number][0];
 
 export const discountRecordStatuses = [
   ['draft', 'Draft'],
@@ -26,9 +26,10 @@ export const discountRecordStatuses = [
   ['disabled', 'Disabled'],
   ['archived', 'Archived'],
 ] as const;
-export type DiscountRecordStatus = typeof discountRecordStatuses[number][0];
+export type DiscountRecordStatus = (typeof discountRecordStatuses)[number][0];
 
-export type EffectiveDiscountStatus = 'draft' | 'active' | 'scheduled' | 'expired' | 'disabled' | 'archived';
+export type EffectiveDiscountStatus =
+  'draft' | 'active' | 'scheduled' | 'expired' | 'disabled' | 'archived';
 
 export const productEligibilityScopes = [
   ['all', 'All eligible products'],
@@ -39,7 +40,7 @@ export const productEligibilityScopes = [
   ['brands', 'Selected brands'],
   ['categories', 'Selected categories'],
 ] as const;
-export type ProductEligibilityScope = typeof productEligibilityScopes[number][0];
+export type ProductEligibilityScope = (typeof productEligibilityScopes)[number][0];
 
 export const customerEligibilityScopes = [
   ['all', 'All customers (including guests)'],
@@ -48,7 +49,7 @@ export const customerEligibilityScopes = [
   ['first-time', 'First-time customers'],
   ['returning', 'Returning customers'],
 ] as const;
-export type CustomerEligibilityScope = typeof customerEligibilityScopes[number][0];
+export type CustomerEligibilityScope = (typeof customerEligibilityScopes)[number][0];
 
 export type BuyXGetYConfig = {
   qualifyingScope: 'all' | 'products' | 'collections';
@@ -179,7 +180,10 @@ export function isoToEatParts(iso: string | null): { date: string; time: string 
   };
 }
 
-export function effectiveDiscountStatus(discount: Discount, nowIso = new Date().toISOString()): EffectiveDiscountStatus {
+export function effectiveDiscountStatus(
+  discount: Discount,
+  nowIso = new Date().toISOString(),
+): EffectiveDiscountStatus {
   if (discount.status === 'draft') return 'draft';
   if (discount.status === 'disabled') return 'disabled';
   if (discount.status === 'archived') return 'archived';
@@ -236,7 +240,8 @@ export function initialDiscountsState(): DiscountsState {
         name: 'Matchday 10% Off Jerseys',
         title: '10% Matchday Jersey Offer',
         code: 'MATCHDAY10',
-        description: '10% off eligible football jerseys on orders of TZS 60,000 or more (excludes personalization printing fees).',
+        description:
+          '10% off eligible football jerseys on orders of TZS 60,000 or more (excludes personalization printing fees).',
         method: 'code',
         type: 'percentage-products',
         value: 10,
@@ -366,7 +371,9 @@ function productMatchesScope(
       const inCol = catalogue.collections
         .filter(c => elig.collectionIds.includes(c.id))
         .some(c => collectionProducts(c, catalogue).some(p => p.id === product.id));
-      return inCol ? { matched: true } : { matched: false, reason: 'Product is not in an eligible collection.' };
+      return inCol
+        ? { matched: true }
+        : { matched: false, reason: 'Product is not in an eligible collection.' };
     }
     case 'teams':
       return elig.teamIds.includes(product.teamId)
@@ -407,8 +414,18 @@ function discountClass(type: DiscountType): 'product' | 'order' | 'delivery' {
 function canCombine(a: Discount, b: Discount): boolean {
   const ca = discountClass(a.type);
   const cb = discountClass(b.type);
-  const aAllowsB = cb === 'product' ? a.combinations.productDiscounts : cb === 'order' ? a.combinations.orderDiscounts : a.combinations.deliveryDiscounts;
-  const bAllowsA = ca === 'product' ? b.combinations.productDiscounts : ca === 'order' ? b.combinations.orderDiscounts : b.combinations.deliveryDiscounts;
+  const aAllowsB =
+    cb === 'product'
+      ? a.combinations.productDiscounts
+      : cb === 'order'
+        ? a.combinations.orderDiscounts
+        : a.combinations.deliveryDiscounts;
+  const bAllowsA =
+    ca === 'product'
+      ? b.combinations.productDiscounts
+      : ca === 'order'
+        ? b.combinations.orderDiscounts
+        : b.combinations.deliveryDiscounts;
   return aAllowsB && bAllowsA;
 }
 
@@ -472,7 +489,9 @@ export function evaluateBasketDiscounts(input: {
 
   const rejected: RejectedDiscountFeedback[] = [];
   const ineligibleLineReasons: Record<string, string> = {};
-  const normalizedCodes = [...new Set((input.codes ?? []).map(normalizeDiscountCode).filter(Boolean))];
+  const normalizedCodes = [
+    ...new Set((input.codes ?? []).map(normalizeDiscountCode).filter(Boolean)),
+  ];
 
   const candidates: Discount[] = [];
   // 1. Match entered codes
@@ -481,7 +500,11 @@ export function evaluateBasketDiscounts(input: {
       d => d.method === 'code' && normalizeDiscountCode(d.code) === code && d.status !== 'archived',
     );
     if (!found) {
-      rejected.push({ code, reasonCode: 'invalid-code', message: `Discount code "${code}" was not recognized.` });
+      rejected.push({
+        code,
+        reasonCode: 'invalid-code',
+        message: `Discount code "${code}" was not recognized.`,
+      });
       continue;
     }
     candidates.push(found);
@@ -509,44 +532,103 @@ export function evaluateBasketDiscounts(input: {
     const effStatus = effectiveDiscountStatus(discount, nowIso);
 
     if (effStatus === 'disabled' || effStatus === 'draft' || effStatus === 'archived') {
-      if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'disabled', message: `Code "${discount.code}" is not currently active.` });
+      if (isEntered)
+        rejected.push({
+          discountId: discount.id,
+          code: discount.code,
+          title: discount.title,
+          reasonCode: 'disabled',
+          message: `Code "${discount.code}" is not currently active.`,
+        });
       continue;
     }
     if (effStatus === 'scheduled') {
       if (isEntered) {
         const startParts = isoToEatParts(discount.startAt);
-        rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'not-started', message: `Code "${discount.code}" starts on ${startParts.date} at ${startParts.time} (${STORE_TIMEZONE}).` });
+        rejected.push({
+          discountId: discount.id,
+          code: discount.code,
+          title: discount.title,
+          reasonCode: 'not-started',
+          message: `Code "${discount.code}" starts on ${startParts.date} at ${startParts.time} (${STORE_TIMEZONE}).`,
+        });
       }
       continue;
     }
     if (effStatus === 'expired') {
-      if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'expired', message: `Code "${discount.code}" has expired.` });
+      if (isEntered)
+        rejected.push({
+          discountId: discount.id,
+          code: discount.code,
+          title: discount.title,
+          reasonCode: 'expired',
+          message: `Code "${discount.code}" has expired.`,
+        });
       continue;
     }
 
-    if (discount.flashSaleId && input.activeFlashSaleIds && !input.activeFlashSaleIds.has(discount.flashSaleId)) {
-      if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'flash-sale-inactive', message: `Flash sale for "${discount.code}" has ended or has not started.` });
+    if (
+      discount.flashSaleId &&
+      input.activeFlashSaleIds &&
+      !input.activeFlashSaleIds.has(discount.flashSaleId)
+    ) {
+      if (isEntered)
+        rejected.push({
+          discountId: discount.id,
+          code: discount.code,
+          title: discount.title,
+          reasonCode: 'flash-sale-inactive',
+          message: `Flash sale for "${discount.code}" has ended or has not started.`,
+        });
       continue;
     }
 
     // Usage limits
     const usedTotal = activeRedemptions.filter(r => r.discountId === discount.id).length;
-    if (discount.usageLimits.maxTotalUses !== null && usedTotal >= discount.usageLimits.maxTotalUses) {
-      if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'usage-limit-reached', message: `Code "${discount.code}" has reached its maximum redemption limit.` });
+    if (
+      discount.usageLimits.maxTotalUses !== null &&
+      usedTotal >= discount.usageLimits.maxTotalUses
+    ) {
+      if (isEntered)
+        rejected.push({
+          discountId: discount.id,
+          code: discount.code,
+          title: discount.title,
+          reasonCode: 'usage-limit-reached',
+          message: `Code "${discount.code}" has reached its maximum redemption limit.`,
+        });
       continue;
     }
 
-    const perCustomerLimit = discount.usageLimits.onePerCustomer ? 1 : discount.usageLimits.maxUsesPerCustomer;
+    const perCustomerLimit = discount.usageLimits.onePerCustomer
+      ? 1
+      : discount.usageLimits.maxUsesPerCustomer;
     if (perCustomerLimit !== null) {
       if (!customer.isAuthenticated || !customer.customerId) {
         if (!discount.eligibility.allowGuests) {
-          if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'guest-ineligible', message: `Sign in to your account to use "${discount.code}".` });
+          if (isEntered)
+            rejected.push({
+              discountId: discount.id,
+              code: discount.code,
+              title: discount.title,
+              reasonCode: 'guest-ineligible',
+              message: `Sign in to your account to use "${discount.code}".`,
+            });
           continue;
         }
       } else {
-        const usedByCustomer = activeRedemptions.filter(r => r.discountId === discount.id && r.customerId === customer.customerId).length;
+        const usedByCustomer = activeRedemptions.filter(
+          r => r.discountId === discount.id && r.customerId === customer.customerId,
+        ).length;
         if (usedByCustomer >= perCustomerLimit) {
-          if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'customer-usage-limit', message: `You have already used "${discount.code}" the maximum number of times.` });
+          if (isEntered)
+            rejected.push({
+              discountId: discount.id,
+              code: discount.code,
+              title: discount.title,
+              reasonCode: 'customer-usage-limit',
+              message: `You have already used "${discount.code}" the maximum number of times.`,
+            });
           continue;
         }
       }
@@ -556,27 +638,59 @@ export function evaluateBasketDiscounts(input: {
     const cScope = discount.eligibility.customerScope;
     if (cScope !== 'all') {
       if (!customer.isAuthenticated) {
-        if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'guest-ineligible', message: `Sign in to verify eligibility for "${discount.code || discount.title}".` });
+        if (isEntered)
+          rejected.push({
+            discountId: discount.id,
+            code: discount.code,
+            title: discount.title,
+            reasonCode: 'guest-ineligible',
+            message: `Sign in to verify eligibility for "${discount.code || discount.title}".`,
+          });
         continue;
       }
       let eligibleCustomer = true;
-      if (cScope === 'customers') eligibleCustomer = !!customer.customerId && discount.eligibility.customerIds.includes(customer.customerId);
-      else if (cScope === 'segments') eligibleCustomer = (customer.segmentIds ?? []).some(s => discount.eligibility.segmentIds.includes(s));
-      else if (cScope === 'first-time') eligibleCustomer = (customer.completedOrderCount ?? 0) === 0;
+      if (cScope === 'customers')
+        eligibleCustomer =
+          !!customer.customerId && discount.eligibility.customerIds.includes(customer.customerId);
+      else if (cScope === 'segments')
+        eligibleCustomer = (customer.segmentIds ?? []).some(s =>
+          discount.eligibility.segmentIds.includes(s),
+        );
+      else if (cScope === 'first-time')
+        eligibleCustomer = (customer.completedOrderCount ?? 0) === 0;
       else if (cScope === 'returning') eligibleCustomer = (customer.completedOrderCount ?? 0) > 0;
       if (!eligibleCustomer) {
-        if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'customer-ineligible', message: `Your account is not eligible for "${discount.code || discount.title}".` });
+        if (isEntered)
+          rejected.push({
+            discountId: discount.id,
+            code: discount.code,
+            title: discount.title,
+            reasonCode: 'customer-ineligible',
+            message: `Your account is not eligible for "${discount.code || discount.title}".`,
+          });
         continue;
       }
     } else if (!customer.isAuthenticated && !discount.eligibility.allowGuests) {
-      if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'guest-ineligible', message: `Guest checkout is not eligible for "${discount.code || discount.title}".` });
+      if (isEntered)
+        rejected.push({
+          discountId: discount.id,
+          code: discount.code,
+          title: discount.title,
+          reasonCode: 'guest-ineligible',
+          message: `Guest checkout is not eligible for "${discount.code || discount.title}".`,
+        });
       continue;
     }
 
     // Determine eligible lines
     const matchingLines: EvaluableBasketLine[] = [];
     for (const line of input.lines) {
-      const check = productMatchesScope(input.catalogue, line, discount.eligibility.productScope, discount.eligibility);
+      const check = productMatchesScope(
+        input.catalogue,
+        line,
+        discount.eligibility.productScope,
+        discount.eligibility,
+      );
       if (check.matched) matchingLines.push(line);
       else if (isEntered && check.reason && !ineligibleLineReasons[line.lineId]) {
         ineligibleLineReasons[line.lineId] = check.reason;
@@ -586,14 +700,21 @@ export function evaluateBasketDiscounts(input: {
     const lineUnitBase = (l: EvaluableBasketLine) =>
       l.unitPrice + (discount.eligibility.includePersonalizationFees ? l.personalizationFee : 0);
 
-    const scopedSubtotal = discount.type === 'percentage-products' || discount.type === 'fixed-products'
-      ? matchingLines.reduce((s, l) => s + lineUnitBase(l) * l.quantity, 0)
-      : merchandiseSubtotal + (discount.eligibility.includePersonalizationFees ? personalizationSubtotal : 0);
-    const scopedQty = discount.type === 'percentage-products' || discount.type === 'fixed-products'
-      ? matchingLines.reduce((s, l) => s + l.quantity, 0)
-      : totalQuantity;
+    const scopedSubtotal =
+      discount.type === 'percentage-products' || discount.type === 'fixed-products'
+        ? matchingLines.reduce((s, l) => s + lineUnitBase(l) * l.quantity, 0)
+        : merchandiseSubtotal +
+          (discount.eligibility.includePersonalizationFees ? personalizationSubtotal : 0);
+    const scopedQty =
+      discount.type === 'percentage-products' || discount.type === 'fixed-products'
+        ? matchingLines.reduce((s, l) => s + l.quantity, 0)
+        : totalQuantity;
 
-    if (discount.eligibility.minRequirementType === 'subtotal' && discount.eligibility.minSubtotal !== null && scopedSubtotal < discount.eligibility.minSubtotal) {
+    if (
+      discount.eligibility.minRequirementType === 'subtotal' &&
+      discount.eligibility.minSubtotal !== null &&
+      scopedSubtotal < discount.eligibility.minSubtotal
+    ) {
       if (isEntered) {
         rejected.push({
           discountId: discount.id,
@@ -605,7 +726,11 @@ export function evaluateBasketDiscounts(input: {
       }
       continue;
     }
-    if (discount.eligibility.minRequirementType === 'quantity' && discount.eligibility.minQuantity !== null && scopedQty < discount.eligibility.minQuantity) {
+    if (
+      discount.eligibility.minRequirementType === 'quantity' &&
+      discount.eligibility.minQuantity !== null &&
+      scopedQty < discount.eligibility.minQuantity
+    ) {
       if (isEntered) {
         rejected.push({
           discountId: discount.id,
@@ -625,7 +750,14 @@ export function evaluateBasketDiscounts(input: {
 
     if (discount.type === 'percentage-products') {
       if (!matchingLines.length) {
-        if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'no-eligible-items', message: `No jerseys in your bag qualify for "${discount.code}".` });
+        if (isEntered)
+          rejected.push({
+            discountId: discount.id,
+            code: discount.code,
+            title: discount.title,
+            reasonCode: 'no-eligible-items',
+            message: `No jerseys in your bag qualify for "${discount.code}".`,
+          });
         continue;
       }
       for (const l of matchingLines) {
@@ -635,7 +767,14 @@ export function evaluateBasketDiscounts(input: {
       }
     } else if (discount.type === 'fixed-products') {
       if (!matchingLines.length) {
-        if (isEntered) rejected.push({ discountId: discount.id, code: discount.code, title: discount.title, reasonCode: 'no-eligible-items', message: `No jerseys in your bag qualify for "${discount.code}".` });
+        if (isEntered)
+          rejected.push({
+            discountId: discount.id,
+            code: discount.code,
+            title: discount.title,
+            reasonCode: 'no-eligible-items',
+            message: `No jerseys in your bag qualify for "${discount.code}".`,
+          });
         continue;
       }
       for (const l of matchingLines) {
@@ -645,16 +784,39 @@ export function evaluateBasketDiscounts(input: {
       }
     } else if (discount.type === 'buy-x-get-y') {
       // Expand units into distinct slots so a unit is NEVER both qualifier and reward
-      type UnitSlot = { slotId: string; lineId: string; unitValue: number; isQualifying: boolean; isReward: boolean };
+      type UnitSlot = {
+        slotId: string;
+        lineId: string;
+        unitValue: number;
+        isQualifying: boolean;
+        isReward: boolean;
+      };
       const slots: UnitSlot[] = [];
       input.lines.forEach(line => {
-        const isQual = lineMatchesBxgyGroup(input.catalogue, line, discount.bxgy.qualifyingScope, discount.bxgy.qualifyingIds);
-        const isRew = discount.bxgy.rewardScope === 'same'
-          ? isQual
-          : lineMatchesBxgyGroup(input.catalogue, line, discount.bxgy.rewardScope, discount.bxgy.rewardIds);
+        const isQual = lineMatchesBxgyGroup(
+          input.catalogue,
+          line,
+          discount.bxgy.qualifyingScope,
+          discount.bxgy.qualifyingIds,
+        );
+        const isRew =
+          discount.bxgy.rewardScope === 'same'
+            ? isQual
+            : lineMatchesBxgyGroup(
+                input.catalogue,
+                line,
+                discount.bxgy.rewardScope,
+                discount.bxgy.rewardIds,
+              );
         const val = lineUnitBase(line);
         for (let u = 0; u < line.quantity; u++) {
-          slots.push({ slotId: `${line.lineId}#${u}`, lineId: line.lineId, unitValue: val, isQualifying: isQual, isReward: isRew });
+          slots.push({
+            slotId: `${line.lineId}#${u}`,
+            lineId: line.lineId,
+            unitValue: val,
+            isQualifying: isQual,
+            isReward: isRew,
+          });
         }
       });
 
@@ -692,7 +854,9 @@ export function evaluateBasketDiscounts(input: {
 
       if (merchandiseAmount <= 0) {
         if (isEntered) {
-          const needTotal = discount.bxgy.qualifyingQuantity + (discount.bxgy.rewardScope === 'same' ? discount.bxgy.rewardQuantity : 0);
+          const needTotal =
+            discount.bxgy.qualifyingQuantity +
+            (discount.bxgy.rewardScope === 'same' ? discount.bxgy.rewardQuantity : 0);
           rejected.push({
             discountId: discount.id,
             code: discount.code,
@@ -705,17 +869,24 @@ export function evaluateBasketDiscounts(input: {
       }
       eligibleLineIds = [...rewardedLines];
     } else if (discount.type === 'percentage-order') {
-      const orderBase = merchandiseSubtotal + (discount.eligibility.includePersonalizationFees ? personalizationSubtotal : 0);
+      const orderBase =
+        merchandiseSubtotal +
+        (discount.eligibility.includePersonalizationFees ? personalizationSubtotal : 0);
       merchandiseAmount = Math.min(orderBase, Math.floor((orderBase * discount.value) / 100));
       eligibleLineIds = input.lines.map(l => l.lineId);
     } else if (discount.type === 'fixed-order') {
-      const orderBase = merchandiseSubtotal + (discount.eligibility.includePersonalizationFees ? personalizationSubtotal : 0);
+      const orderBase =
+        merchandiseSubtotal +
+        (discount.eligibility.includePersonalizationFees ? personalizationSubtotal : 0);
       merchandiseAmount = Math.min(orderBase, discount.value);
       eligibleLineIds = input.lines.map(l => l.lineId);
     } else if (discount.type === 'free-delivery') {
-      deliveryAmount = deliveryFee > 0
-        ? (discount.maxDeliveryFeeCovered !== null ? Math.min(deliveryFee, discount.maxDeliveryFeeCovered) : deliveryFee)
-        : 0;
+      deliveryAmount =
+        deliveryFee > 0
+          ? discount.maxDeliveryFeeCovered !== null
+            ? Math.min(deliveryFee, discount.maxDeliveryFeeCovered)
+            : deliveryFee
+          : 0;
       eligibleLineIds = input.lines.map(l => l.lineId);
       // Allow free-delivery code to attach in bag preview (where deliveryFee === 0) if minimum requirements passed
     }
@@ -753,9 +924,16 @@ export function evaluateBasketDiscounts(input: {
   }
 
   // Recompute exact sequential amounts: Product/BXGY -> Order -> Delivery
-  selected.sort((a, b) => classOrder[discountClass(a.discount.type)] - classOrder[discountClass(b.discount.type)]);
+  selected.sort(
+    (a, b) =>
+      classOrder[discountClass(a.discount.type)] - classOrder[discountClass(b.discount.type)],
+  );
 
-  const maxDiscountableMerch = merchandiseSubtotal + (selected.some(s => s.discount.eligibility.includePersonalizationFees) ? personalizationSubtotal : 0);
+  const maxDiscountableMerch =
+    merchandiseSubtotal +
+    (selected.some(s => s.discount.eligibility.includePersonalizationFees)
+      ? personalizationSubtotal
+      : 0);
   let remainingMerch = maxDiscountableMerch;
   let remainingDelivery = deliveryFee;
   let totalMerchDiscount = 0;
@@ -772,9 +950,10 @@ export function evaluateBasketDiscounts(input: {
       remainingMerch -= mAmt;
     } else if (cls === 'order') {
       const base = remainingMerch;
-      mAmt = item.discount.type === 'percentage-order'
-        ? Math.min(base, Math.floor((base * item.discount.value) / 100))
-        : Math.min(base, item.discount.value);
+      mAmt =
+        item.discount.type === 'percentage-order'
+          ? Math.min(base, Math.floor((base * item.discount.value) / 100))
+          : Math.min(base, item.discount.value);
       remainingMerch -= mAmt;
     } else if (cls === 'delivery') {
       dAmt = Math.min(
@@ -799,9 +978,12 @@ export function evaluateBasketDiscounts(input: {
       merchandiseDiscount: mAmt,
       deliveryDiscount: dAmt,
       eligibleLineIds: item.eligibleLineIds,
-      summary: item.discount.type === 'free-delivery'
-        ? (dAmt > 0 ? `Free delivery (−TZS ${dAmt.toLocaleString('en-TZ')})` : 'Free delivery eligible at checkout')
-        : `−TZS ${mAmt.toLocaleString('en-TZ')}`,
+      summary:
+        item.discount.type === 'free-delivery'
+          ? dAmt > 0
+            ? `Free delivery (−TZS ${dAmt.toLocaleString('en-TZ')})`
+            : 'Free delivery eligible at checkout'
+          : `−TZS ${mAmt.toLocaleString('en-TZ')}`,
     });
   }
 
@@ -830,10 +1012,12 @@ export function summarizeDiscounts(state: DiscountsState, nowIso = new Date().to
   const activeRedemptions = state.redemptions.filter(r => r.status === 'active');
   return {
     activeCount: nonArchived.filter(d => effectiveDiscountStatus(d, nowIso) === 'active').length,
-    scheduledCount: nonArchived.filter(d => effectiveDiscountStatus(d, nowIso) === 'scheduled').length,
+    scheduledCount: nonArchived.filter(d => effectiveDiscountStatus(d, nowIso) === 'scheduled')
+      .length,
     expiredCount: nonArchived.filter(d => effectiveDiscountStatus(d, nowIso) === 'expired').length,
     draftCount: nonArchived.filter(d => effectiveDiscountStatus(d, nowIso) === 'draft').length,
-    disabledCount: nonArchived.filter(d => effectiveDiscountStatus(d, nowIso) === 'disabled').length,
+    disabledCount: nonArchived.filter(d => effectiveDiscountStatus(d, nowIso) === 'disabled')
+      .length,
     redemptionCount: activeRedemptions.length,
     totalDiscountValue: activeRedemptions.reduce((s, r) => s + r.totalDiscount, 0),
   };

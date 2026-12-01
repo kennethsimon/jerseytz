@@ -6,13 +6,12 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Info, Shirt, Volleyball } from
 import { useMemo, useState } from 'react';
 import { formatPrice } from '../../lib/commerce';
 import type { FullAnalyticsReport } from '../../lib/analytics/engine';
-import { makeMetric, serializeAnalyticsFilters, type AnalyticsFilters } from '../../lib/analytics/metrics';
+import { makeMetric, serializeAnalyticsFilters } from '../../lib/analytics/metrics';
 import {
   AnalyticsControlsBar,
   AnalyticsDrilldownDrawer,
   AnalyticsSubnav,
   DistributionBar,
-  formatMetricValue,
   HorizontalBarList,
   MetricCard,
   PrintReportHeader,

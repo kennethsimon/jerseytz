@@ -11,7 +11,12 @@ export function clampPurchaseQuantity(
 ): number {
   const ceiling = Math.max(
     0,
-    Math.min(maxPerOrder, availableInventory === null || availableInventory === undefined ? maxPerOrder : availableInventory),
+    Math.min(
+      maxPerOrder,
+      availableInventory === null || availableInventory === undefined
+        ? maxPerOrder
+        : availableInventory,
+    ),
   );
   if (ceiling === 0) return 0;
   if (!Number.isSafeInteger(requested) || requested < 1) return 1;

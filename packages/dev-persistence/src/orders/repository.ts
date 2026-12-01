@@ -54,8 +54,10 @@ export function localOrdersRepository(directory: string): OrdersRepository {
     const lockFile = join(directory, 'orders.lock');
     let lock;
     for (let attempt = 0; attempt < 30; attempt++) {
-      try { lock = await open(lockFile, 'wx', 0o600); break; }
-      catch (error) {
+      try {
+        lock = await open(lockFile, 'wx', 0o600);
+        break;
+      } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
         const info = await stat(lockFile).catch(() => null);
         if (info && Date.now() - info.mtimeMs > 15_000) {
@@ -76,7 +78,11 @@ export function localOrdersRepository(directory: string): OrdersRepository {
       const invRepo = localInventoryRepository(directory);
       const currentInventory = await invRepo.read(catalogue);
 
-      const { orders: nextOrders, inventory: nextInventory, meta } = transform(currentOrders, currentInventory);
+      const {
+        orders: nextOrders,
+        inventory: nextInventory,
+        meta,
+      } = transform(currentOrders, currentInventory);
       if (nextOrders === currentOrders && nextInventory === currentInventory) {
         return { orders: currentOrders, inventory: currentInventory, meta };
       }
@@ -94,7 +100,9 @@ export function localOrdersRepository(directory: string): OrdersRepository {
     } finally {
       await lock.close();
       await unlink(lockFile).catch(() => undefined);
-      await unlink(temp).catch(error => { if (!missingFile(error)) throw error; });
+      await unlink(temp).catch(error => {
+        if (!missingFile(error)) throw error;
+      });
     }
   }
 

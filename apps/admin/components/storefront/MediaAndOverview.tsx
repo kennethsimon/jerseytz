@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   CheckCircle2, FileText, Globe, Grid, History, Image as ImageIcon, LayoutTemplate,
-  List, Megaphone, Navigation, Plus, Search, Settings, Trash2, Upload, X,
+  List, Megaphone, Navigation, Search, Settings, Trash2, Upload, X,
 } from 'lucide-react';
 import type { Catalogue } from '../../lib/catalogue/model';
 import { STORE_TIMEZONE } from '../../lib/discounts/model';

@@ -64,14 +64,20 @@ export type SaveCampaignInput = {
   utmContent?: string;
 };
 
-export function saveCampaign(current: MarketingState, input: SaveCampaignInput): { state: MarketingState; campaign: Campaign } {
+export function saveCampaign(
+  current: MarketingState,
+  input: SaveCampaignInput,
+): { state: MarketingState; campaign: Campaign } {
   const name = input.name?.trim() ?? '';
   if (!name) throw new MarketingError('Enter a campaign name.');
-  if (!campaignTypes.some(([id]) => id === input.type)) throw new MarketingError('Select a valid campaign type.');
-  if (!campaignStatuses.some(([id]) => id === input.status)) throw new MarketingError('Select a valid campaign status.');
+  if (!campaignTypes.some(([id]) => id === input.type))
+    throw new MarketingError('Select a valid campaign type.');
+  if (!campaignStatuses.some(([id]) => id === input.status))
+    throw new MarketingError('Select a valid campaign status.');
 
   const startMs = Date.parse(input.startAt);
-  if (!input.startAt || Number.isNaN(startMs)) throw new MarketingError('Enter a valid campaign start date.');
+  if (!input.startAt || Number.isNaN(startMs))
+    throw new MarketingError('Enter a valid campaign start date.');
   const endAt = input.endAt?.trim() ? input.endAt.trim() : null;
   if (endAt !== null) {
     const endMs = Date.parse(endAt);
@@ -80,7 +86,9 @@ export function saveCampaign(current: MarketingState, input: SaveCampaignInput):
     }
   }
 
-  const destinationUrl = validateSafeInternalOrHttpPath(input.destinationUrl ?? '/shop', 'Landing page destination') || '/shop';
+  const destinationUrl =
+    validateSafeInternalOrHttpPath(input.destinationUrl ?? '/shop', 'Landing page destination') ||
+    '/shop';
   const channels = (input.channels ?? ['storefront']).filter((ch): ch is CampaignChannel =>
     campaignChannels.some(([id]) => id === ch),
   );
@@ -119,7 +127,11 @@ export function saveCampaign(current: MarketingState, input: SaveCampaignInput):
   return { state, campaign };
 }
 
-export function setCampaignStatus(current: MarketingState, campaignId: string, status: CampaignStatus): MarketingState {
+export function setCampaignStatus(
+  current: MarketingState,
+  campaignId: string,
+  status: CampaignStatus,
+): MarketingState {
   const state = structuredClone(current);
   const campaign = state.campaigns.find(c => c.id === campaignId);
   if (!campaign) throw new MarketingError('Campaign not found.', 404);
@@ -145,19 +157,25 @@ export type SaveFlashSaleInput = {
   active?: boolean;
 };
 
-export function saveFlashSale(current: MarketingState, input: SaveFlashSaleInput): { state: MarketingState; flashSale: FlashSale } {
+export function saveFlashSale(
+  current: MarketingState,
+  input: SaveFlashSaleInput,
+): { state: MarketingState; flashSale: FlashSale } {
   const name = input.name?.trim() ?? '';
   if (!name) throw new MarketingError('Enter an internal flash sale name.');
   const startMs = Date.parse(input.startAt);
   const endMs = Date.parse(input.endAt);
-  if (!input.startAt || Number.isNaN(startMs)) throw new MarketingError('Enter a valid flash sale start date and time.');
+  if (!input.startAt || Number.isNaN(startMs))
+    throw new MarketingError('Enter a valid flash sale start date and time.');
   if (!input.endAt || Number.isNaN(endMs) || endMs <= startMs) {
     throw new MarketingError('Flash sale end date and time must be strictly after the start time.');
   }
   const productIds = [...new Set(input.productIds ?? [])];
   const collectionIds = [...new Set(input.collectionIds ?? [])];
   if (!productIds.length && !collectionIds.length) {
-    throw new MarketingError('Select at least one eligible product or collection for the flash sale.');
+    throw new MarketingError(
+      'Select at least one eligible product or collection for the flash sale.',
+    );
   }
 
   const maxQty = input.maxEligibleQuantity ?? null;
@@ -165,7 +183,9 @@ export function saveFlashSale(current: MarketingState, input: SaveFlashSaleInput
     throw new MarketingError('Maximum eligible quantity must be at least 1 or left blank.');
   }
 
-  const destinationUrl = validateSafeInternalOrHttpPath(input.destinationUrl ?? '/shop', 'Storefront destination') || '/shop';
+  const destinationUrl =
+    validateSafeInternalOrHttpPath(input.destinationUrl ?? '/shop', 'Storefront destination') ||
+    '/shop';
   const state = structuredClone(current);
   const now = new Date().toISOString();
   const idx = input.id ? state.flashSales.findIndex(f => f.id === input.id) : -1;
@@ -295,9 +315,19 @@ export function exportSubscribersCsv(state: MarketingState): string {
     const s = String(v ?? '');
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const header = ['id', 'email', 'customer_id', 'status', 'source', 'consented_at', 'updated_at'].join(',');
+  const header = [
+    'id',
+    'email',
+    'customer_id',
+    'status',
+    'source',
+    'consented_at',
+    'updated_at',
+  ].join(',');
   const rows = state.subscribers.map(s =>
-    [s.id, s.email, s.customerId ?? '', s.status, s.source, s.consentedAt, s.updatedAt].map(esc).join(','),
+    [s.id, s.email, s.customerId ?? '', s.status, s.source, s.consentedAt, s.updatedAt]
+      .map(esc)
+      .join(','),
   );
   return [header, ...rows].join('\n');
 }

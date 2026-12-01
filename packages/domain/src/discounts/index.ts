@@ -1,8 +1,4 @@
-import {
-  EAT_OFFSET,
-  type EffectiveFlashSaleStatus,
-  type FlashSale,
-} from '@jerseytz/contracts';
+import { EAT_OFFSET, type EffectiveFlashSaleStatus, type FlashSale } from '@jerseytz/contracts';
 
 export function normalizeDiscountCode(code: string): string {
   return code.trim().toUpperCase().replace(/\s+/g, '');

@@ -12,7 +12,8 @@ export function quoteDelivery(
   subtotal = 0,
 ): DeliveryQuote {
   if (!method) return { status: 'pending' };
-  if (method.kind === 'home' && (!address.region || !address.district)) return { status: 'pending' };
+  if (method.kind === 'home' && (!address.region || !address.district))
+    return { status: 'pending' };
   if (
     method.kind === 'home' &&
     method.supportedRegions &&
@@ -23,9 +24,9 @@ export function quoteDelivery(
   const rate =
     method.kind === 'pickup'
       ? method.rate
-      : method.districtRates?.[address.district] ??
+      : (method.districtRates?.[address.district] ??
         method.regionRates?.[address.region] ??
-        method.defaultRate;
+        method.defaultRate);
   if (!rate || !Number.isSafeInteger(rate.amount) || rate.amount < 0) return { status: 'pending' };
   const amount = rate.freeAbove !== undefined && subtotal >= rate.freeAbove ? 0 : rate.amount;
   return { status: 'quoted', amount, estimate: rate.estimate };

@@ -71,7 +71,10 @@ export function validateDeliveryAddress(
   if (!districtsFor(address.region).some(option => option.id === address.district)) {
     errors.district = 'Select a district in your region.';
   }
-  if (address.ward && !wardsFor(address.region, address.district).some(option => option.id === address.ward)) {
+  if (
+    address.ward &&
+    !wardsFor(address.region, address.district).some(option => option.id === address.ward)
+  ) {
     errors.ward = 'Select a ward in your district.';
   }
   if (!address.street.trim()) {

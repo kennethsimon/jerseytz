@@ -27,7 +27,7 @@ export function redactSensitiveValues(input: unknown): unknown {
 export function sanitizePlainText(input: string, maxLen = 4000): string {
   return input
     .replace(/<[^>]*>/g, '')
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/(?![\t\n\r])\p{Cc}/gu, '')
     .trim()
     .slice(0, maxLen);
 }

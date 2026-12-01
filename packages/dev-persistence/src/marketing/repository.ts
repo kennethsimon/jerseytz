@@ -9,8 +9,12 @@ export function localMarketingRepository(directory: string) {
   const file = join(directory, 'marketing.json');
 
   async function read(): Promise<MarketingState> {
-    try { return JSON.parse(await readFile(file, 'utf8')) as MarketingState; }
-    catch (error) { if (missingFile(error)) return initialMarketingState(); throw error; }
+    try {
+      return JSON.parse(await readFile(file, 'utf8')) as MarketingState;
+    } catch (error) {
+      if (missingFile(error)) return initialMarketingState();
+      throw error;
+    }
   }
 
   async function mutate(
@@ -21,11 +25,16 @@ export function localMarketingRepository(directory: string) {
     const lockFile = join(directory, 'marketing.lock');
     let lock;
     for (let attempt = 0; attempt < 30; attempt++) {
-      try { lock = await open(lockFile, 'wx', 0o600); break; }
-      catch (error) {
+      try {
+        lock = await open(lockFile, 'wx', 0o600);
+        break;
+      } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
         const info = await stat(lockFile).catch(() => null);
-        if (info && Date.now() - info.mtimeMs > 15_000) { await unlink(lockFile).catch(() => undefined); continue; }
+        if (info && Date.now() - info.mtimeMs > 15_000) {
+          await unlink(lockFile).catch(() => undefined);
+          continue;
+        }
         await new Promise(done => setTimeout(done, 40));
       }
     }
@@ -33,7 +42,11 @@ export function localMarketingRepository(directory: string) {
     const temp = join(directory, `marketing-${randomUUID()}.tmp`);
     try {
       const current = await read();
-      if (revision !== current.revision) throw new MarketingError('Marketing records changed in another tab. Reload before saving.', 409);
+      if (revision !== current.revision)
+        throw new MarketingError(
+          'Marketing records changed in another tab. Reload before saving.',
+          409,
+        );
       const { state: next, meta } = transform(current);
       if (next === current) return { marketing: current, meta };
       next.revision = current.revision + 1;
@@ -43,7 +56,9 @@ export function localMarketingRepository(directory: string) {
     } finally {
       await lock.close();
       await unlink(lockFile).catch(() => undefined);
-      await unlink(temp).catch(error => { if (!missingFile(error)) throw error; });
+      await unlink(temp).catch(error => {
+        if (!missingFile(error)) throw error;
+      });
     }
   }
 

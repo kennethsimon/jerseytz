@@ -9,7 +9,7 @@ export const bannerTypes = [
   ['campaign', 'Campaign banner'],
   ['flash-sale', 'Flash sale banner'],
 ] as const;
-export type BannerType = typeof bannerTypes[number][0];
+export type BannerType = (typeof bannerTypes)[number][0];
 
 export const mediaCategories = [
   ['products', 'Product photography'],
@@ -21,14 +21,14 @@ export const mediaCategories = [
   ['campaigns', 'Campaign assets'],
   ['general', 'General content'],
 ] as const;
-export type MediaCategory = typeof mediaCategories[number][0];
+export type MediaCategory = (typeof mediaCategories)[number][0];
 
 export const announcementTreatments = [
   ['dark', 'Editorial black'],
   ['neutral', 'Subtle warm surface'],
   ['accent', 'JerseyTZ red accent'],
 ] as const;
-export type AnnouncementTreatment = typeof announcementTreatments[number][0];
+export type AnnouncementTreatment = (typeof announcementTreatments)[number][0];
 
 export const navItemTypes = [
   ['page', 'Internal page'],
@@ -39,7 +39,7 @@ export const navItemTypes = [
   ['brand', 'Brand'],
   ['external', 'Approved external URL'],
 ] as const;
-export type NavItemType = typeof navItemTypes[number][0];
+export type NavItemType = (typeof navItemTypes)[number][0];
 
 export type FocalPoint = { x: number; y: number };
 
@@ -98,7 +98,11 @@ export type MediaAsset = {
 /** Provider-independent storage boundary prepared for Cloudflare R2 or compatible object storage. */
 export interface MediaStorageAdapter {
   readonly driver: 'local-dev' | 'cloudflare-r2';
-  putObject(input: { bytes: Uint8Array; mimeType: string; filename: string }): Promise<{ key: string; publicUrl: string }>;
+  putObject(input: {
+    bytes: Uint8Array;
+    mimeType: string;
+    filename: string;
+  }): Promise<{ key: string; publicUrl: string }>;
   deleteObject(key: string): Promise<void>;
 }
 
@@ -198,7 +202,12 @@ export type HomepageSection =
       type: 'store-benefits';
       visible: boolean;
       title: string;
-      items: { id: string; icon: 'truck' | 'wallet' | 'shirt' | 'help'; title: string; description: string }[];
+      items: {
+        id: string;
+        icon: 'truck' | 'wallet' | 'shirt' | 'help';
+        title: string;
+        description: string;
+      }[];
     }
   | {
       id: string;
@@ -393,21 +402,47 @@ export type StorefrontCmsState = {
 };
 
 export const RESERVED_PAGE_SLUGS = new Set([
-  'shop', 'products', 'bag', 'wishlist', 'checkout', 'search', 'login', 'register',
-  'verify', 'forgot-password', 'reset-password', 'account', 'admin', 'admin-api',
-  'api', 'track-order', 'order', 'order-confirmation', 'catalogue-media', 'dev',
-  'sitemap.xml', 'robots.txt', 'icon.svg', 'collections', 'new-arrivals', 'retro-jerseys',
+  'shop',
+  'products',
+  'bag',
+  'wishlist',
+  'checkout',
+  'search',
+  'login',
+  'register',
+  'verify',
+  'forgot-password',
+  'reset-password',
+  'account',
+  'admin',
+  'admin-api',
+  'api',
+  'track-order',
+  'order',
+  'order-confirmation',
+  'catalogue-media',
+  'dev',
+  'sitemap.xml',
+  'robots.txt',
+  'icon.svg',
+  'collections',
+  'new-arrivals',
+  'retro-jerseys',
 ]);
 
 export function sanitizePlainText(input: string, maxLen = 4000): string {
   return input
     .replace(/<[^>]*>/g, '')
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/(?![\t\n\r])\p{Cc}/gu, '')
     .trim()
     .slice(0, maxLen);
 }
 
-export function isScheduleActive(startAt: string | null | undefined, endAt: string | null | undefined, nowIso = new Date().toISOString()): boolean {
+export function isScheduleActive(
+  startAt: string | null | undefined,
+  endAt: string | null | undefined,
+  nowIso = new Date().toISOString(),
+): boolean {
   const now = Date.parse(nowIso);
   if (startAt) {
     const s = Date.parse(startAt);
@@ -420,9 +455,14 @@ export function isScheduleActive(startAt: string | null | undefined, endAt: stri
   return true;
 }
 
-export function resolveActiveAnnouncements(state: StorefrontCmsState, nowIso = new Date().toISOString()): Announcement[] {
+export function resolveActiveAnnouncements(
+  state: StorefrontCmsState,
+  nowIso = new Date().toISOString(),
+): Announcement[] {
   const eligible = state.announcements
-    .filter(a => a.active && a.message.trim().length > 0 && isScheduleActive(a.startAt, a.endAt, nowIso))
+    .filter(
+      a => a.active && a.message.trim().length > 0 && isScheduleActive(a.startAt, a.endAt, nowIso),
+    )
     .sort((a, b) => b.priority - a.priority || b.updatedAt.localeCompare(a.updatedAt));
   if (!eligible.length) return [];
   return state.settings.announcementMode === 'rotate' ? eligible : [eligible[0]];
@@ -518,8 +558,23 @@ export function defaultHomepageSections(): HomepageSection[] {
 }
 
 function defaultNavigation(now: string): NavigationConfig {
-  const item = (id: string, label: string, href: string, itemType: NavItemType, order: number, targetId = ''): NavigationItem => ({
-    id, label, itemType, targetId, href, parentId: '', order, visible: true, openInNewTab: false,
+  const item = (
+    id: string,
+    label: string,
+    href: string,
+    itemType: NavItemType,
+    order: number,
+    targetId = '',
+  ): NavigationItem => ({
+    id,
+    label,
+    itemType,
+    targetId,
+    href,
+    parentId: '',
+    order,
+    visible: true,
+    openInNewTab: false,
   });
   return {
     headerMain: [
@@ -541,7 +596,14 @@ function defaultNavigation(now: string): NavigationConfig {
       item('mob-delivery', 'Delivery', '/delivery', 'page', 3, 'delivery'),
       item('mob-returns', 'Returns and exchanges', '/returns', 'page', 4, 'returns'),
       item('mob-size', 'Size guide', '/size-guide', 'page', 5, 'size-guide'),
-      item('mob-payment', 'Payment information', '/payment-information', 'page', 6, 'payment-information'),
+      item(
+        'mob-payment',
+        'Payment information',
+        '/payment-information',
+        'page',
+        6,
+        'payment-information',
+      ),
       item('mob-account', 'Customer Account', '/account', 'page', 7, 'account'),
     ],
     footerColumns: [
@@ -583,7 +645,14 @@ function defaultNavigation(now: string): NavigationConfig {
           item('f-wish', 'Wishlist', '/wishlist', 'page', 0, 'wishlist'),
           item('f-acc', 'Account', '/account', 'page', 1, 'account'),
           item('f-track', 'Track an order', '/track-order', 'page', 2, 'track-order'),
-          item('f-pay', 'Payment information', '/payment-information', 'page', 3, 'payment-information'),
+          item(
+            'f-pay',
+            'Payment information',
+            '/payment-information',
+            'page',
+            3,
+            'payment-information',
+          ),
         ],
       },
     ],
@@ -592,7 +661,15 @@ function defaultNavigation(now: string): NavigationConfig {
 }
 
 function defaultBundledMedia(now: string): MediaAsset[] {
-  const row = (id: string, key: string, category: MediaCategory, alt: string, width: number | null = 1200, height: number | null = 900, bytes = 98000): MediaAsset => ({
+  const row = (
+    id: string,
+    key: string,
+    category: MediaCategory,
+    alt: string,
+    width: number | null = 1200,
+    height: number | null = 900,
+    bytes = 98000,
+  ): MediaAsset => ({
     id,
     key,
     filename: key.split('/').pop() ?? key,
@@ -608,29 +685,154 @@ function defaultBundledMedia(now: string): MediaAsset[] {
   });
 
   return [
-    row('med-hero-ed', '/images/campaign/hero-editorial.webp', 'banners', 'Galatasaray supporters wearing red and orange striped jerseys on a city street', 1600, 1000, 180000),
-    row('med-hero-ed-mob', '/images/campaign/hero-editorial-mobile.webp', 'banners', 'Mobile editorial hero photograph of football supporters', 900, 1200, 110000),
-    row('med-hero', '/images/campaign/hero.webp', 'banners', 'A footballer in an orange number 10 jersey lining up a shot on goal', 1600, 1000, 165000),
-    row('med-hero-mob', '/images/campaign/hero-mobile.webp', 'banners', 'Mobile hero photograph of footballer lining up a shot', 900, 1200, 96000),
-    row('med-promo', '/images/campaign/promo.webp', 'campaigns', 'A studio display of national team football jerseys in rows', 1400, 960, 134000),
-    row('med-sf-clubs', '/images/storefront/clubs.webp', 'collections', 'Club jerseys editorial photograph', 1200, 900, 363356),
-    row('med-sf-national', '/images/storefront/national.webp', 'collections', 'National teams editorial photograph', 1200, 900, 99328),
-    row('med-sf-retro', '/images/storefront/retro.webp', 'collections', 'Retro football jerseys photograph', 1200, 900, 73600),
-    row('med-sf-lifestyle', '/images/storefront/lifestyle.webp', 'collections', 'Football training & lifestyle photograph', 1200, 900, 155846),
-    row('med-sf-promo', '/images/storefront/promo.webp', 'campaigns', 'Argentina national team jerseys on display', 1200, 900, 133706),
-    ...['argentina', 'barcelona', 'bayern', 'chelsea', 'germany', 'portugal', 'real-madrid', 'spain'].map(slug =>
-      row(`med-prod-${slug}`, `/images/products/${slug}.webp`, 'products', `${slug.replace('-', ' ')} jersey product photo`, 900, 1125, 84000),
+    row(
+      'med-hero-ed',
+      '/images/campaign/hero-editorial.webp',
+      'banners',
+      'Galatasaray supporters wearing red and orange striped jerseys on a city street',
+      1600,
+      1000,
+      180000,
+    ),
+    row(
+      'med-hero-ed-mob',
+      '/images/campaign/hero-editorial-mobile.webp',
+      'banners',
+      'Mobile editorial hero photograph of football supporters',
+      900,
+      1200,
+      110000,
+    ),
+    row(
+      'med-hero',
+      '/images/campaign/hero.webp',
+      'banners',
+      'A footballer in an orange number 10 jersey lining up a shot on goal',
+      1600,
+      1000,
+      165000,
+    ),
+    row(
+      'med-hero-mob',
+      '/images/campaign/hero-mobile.webp',
+      'banners',
+      'Mobile hero photograph of footballer lining up a shot',
+      900,
+      1200,
+      96000,
+    ),
+    row(
+      'med-promo',
+      '/images/campaign/promo.webp',
+      'campaigns',
+      'A studio display of national team football jerseys in rows',
+      1400,
+      960,
+      134000,
+    ),
+    row(
+      'med-sf-clubs',
+      '/images/storefront/clubs.webp',
+      'collections',
+      'Club jerseys editorial photograph',
+      1200,
+      900,
+      363356,
+    ),
+    row(
+      'med-sf-national',
+      '/images/storefront/national.webp',
+      'collections',
+      'National teams editorial photograph',
+      1200,
+      900,
+      99328,
+    ),
+    row(
+      'med-sf-retro',
+      '/images/storefront/retro.webp',
+      'collections',
+      'Retro football jerseys photograph',
+      1200,
+      900,
+      73600,
+    ),
+    row(
+      'med-sf-lifestyle',
+      '/images/storefront/lifestyle.webp',
+      'collections',
+      'Football training & lifestyle photograph',
+      1200,
+      900,
+      155846,
+    ),
+    row(
+      'med-sf-promo',
+      '/images/storefront/promo.webp',
+      'campaigns',
+      'Argentina national team jerseys on display',
+      1200,
+      900,
+      133706,
+    ),
+    ...[
+      'argentina',
+      'barcelona',
+      'bayern',
+      'chelsea',
+      'germany',
+      'portugal',
+      'real-madrid',
+      'spain',
+    ].map(slug =>
+      row(
+        `med-prod-${slug}`,
+        `/images/products/${slug}.webp`,
+        'products',
+        `${slug.replace('-', ' ')} jersey product photo`,
+        900,
+        1125,
+        84000,
+      ),
     ),
     ...['argentina', 'germany', 'portugal', 'spain'].map(slug =>
-      row(`med-flag-${slug}`, `/images/catalogue/${slug}.webp`, 'flags', `${slug} national emblem`, 256, 256, 3200),
+      row(
+        `med-flag-${slug}`,
+        `/images/catalogue/${slug}.webp`,
+        'flags',
+        `${slug} national emblem`,
+        256,
+        256,
+        3200,
+      ),
     ),
-    ...['adidas', 'nike', 'puma', 'new-balance', 'umbro', 'macron', 'kappa', 'hummel', 'reebok'].map(slug =>
-      row(`med-brand-${slug}`, `/images/brands/${slug}.svg`, 'brands', `${slug} brand mark`, 160, 64, 2400),
+    ...[
+      'adidas',
+      'nike',
+      'puma',
+      'new-balance',
+      'umbro',
+      'macron',
+      'kappa',
+      'hummel',
+      'reebok',
+    ].map(slug =>
+      row(
+        `med-brand-${slug}`,
+        `/images/brands/${slug}.svg`,
+        'brands',
+        `${slug} brand mark`,
+        160,
+        64,
+        2400,
+      ),
     ),
   ];
 }
 
-function makeInfoBlocks(sections: { id: string; title: string; body: string[]; link?: { label: string; href: string } }[]): ContentBlock[] {
+function makeInfoBlocks(
+  sections: { id: string; title: string; body: string[]; link?: { label: string; href: string } }[],
+): ContentBlock[] {
   const blocks: ContentBlock[] = [];
   for (const sec of sections) {
     blocks.push({ id: `h-${sec.id}`, type: 'heading', sectionId: sec.id, text: sec.title });
@@ -638,7 +840,13 @@ function makeInfoBlocks(sections: { id: string; title: string; body: string[]; l
       blocks.push({ id: `p-${sec.id}-${i}`, type: 'paragraph', text: sec.body[i] });
     }
     if (sec.link) {
-      blocks.push({ id: `cta-${sec.id}`, type: 'cta', label: sec.link.label, href: sec.link.href, primary: false });
+      blocks.push({
+        id: `cta-${sec.id}`,
+        type: 'cta',
+        label: sec.link.label,
+        href: sec.link.href,
+        primary: false,
+      });
     }
   }
   return blocks;
@@ -683,11 +891,43 @@ function defaultPages(now: string): ContentPage[] {
       'Delivery rates are calculated at checkout by Tanzanian region and district.',
       'support',
       makeInfoBlocks([
-        { id: 'dar-es-salaam', title: 'Dar es Salaam', body: ['At checkout, choose Dar es Salaam and your district. Add the ward and a nearby landmark if they help identify the address.'] },
-        { id: 'other-regions', title: 'Other regions', body: ['Use the region and district selectors for addresses outside Dar es Salaam. Delivery rates depend on the destination zone and method selected.'] },
-        { id: 'zanzibar', title: 'Zanzibar', body: ['The address form includes Zanzibar regions, districts and shehia across Unguja and Pemba.'] },
-        { id: 'charges', title: 'Delivery charges', body: ['Checkout itemizes jerseys, selected printing, discounts and your destination delivery quote before payment.'], link: { label: 'Review your bag', href: '/bag' } },
-        { id: 'tracking', title: 'Tracking your order', body: ['Use your order reference and checkout phone or email on the tracking page to follow preparation and dispatch updates.'], link: { label: 'Track an order', href: '/track-order' } },
+        {
+          id: 'dar-es-salaam',
+          title: 'Dar es Salaam',
+          body: [
+            'At checkout, choose Dar es Salaam and your district. Add the ward and a nearby landmark if they help identify the address.',
+          ],
+        },
+        {
+          id: 'other-regions',
+          title: 'Other regions',
+          body: [
+            'Use the region and district selectors for addresses outside Dar es Salaam. Delivery rates depend on the destination zone and method selected.',
+          ],
+        },
+        {
+          id: 'zanzibar',
+          title: 'Zanzibar',
+          body: [
+            'The address form includes Zanzibar regions, districts and shehia across Unguja and Pemba.',
+          ],
+        },
+        {
+          id: 'charges',
+          title: 'Delivery charges',
+          body: [
+            'Checkout itemizes jerseys, selected printing, discounts and your destination delivery quote before payment.',
+          ],
+          link: { label: 'Review your bag', href: '/bag' },
+        },
+        {
+          id: 'tracking',
+          title: 'Tracking your order',
+          body: [
+            'Use your order reference and checkout phone or email on the tracking page to follow preparation and dispatch updates.',
+          ],
+          link: { label: 'Track an order', href: '/track-order' },
+        },
       ]),
     ),
     build(
@@ -698,10 +938,35 @@ function defaultPages(now: string): ContentPage[] {
       'Return and exchange terms, eligibility, deadlines and refund timing are pending business and legal review.',
       'policy',
       makeInfoBlocks([
-        { id: 'eligibility', title: 'Return and exchange eligibility', body: ['JerseyTZ will publish final eligibility criteria and request instructions before opening live commercial orders.'] },
-        { id: 'incorrect-or-damaged', title: 'Incorrect or damaged items', body: ['Keep your order reference and a description of the issue. Photos can help explain damage or show that the jersey differs from the order.'] },
-        { id: 'size', title: 'Size exchanges', body: ['Check the size and edition on your order. Measure a jersey you already wear comfortably and use the brand’s verified chart when available.'], link: { label: 'Read the size guide', href: '/size-guide' } },
-        { id: 'personalization', title: 'Personalized jerseys', body: ['Eligibility for personalized jerseys is pending review. Keep the requested name and number handy if reporting a print issue.'] },
+        {
+          id: 'eligibility',
+          title: 'Return and exchange eligibility',
+          body: [
+            'JerseyTZ will publish final eligibility criteria and request instructions before opening live commercial orders.',
+          ],
+        },
+        {
+          id: 'incorrect-or-damaged',
+          title: 'Incorrect or damaged items',
+          body: [
+            'Keep your order reference and a description of the issue. Photos can help explain damage or show that the jersey differs from the order.',
+          ],
+        },
+        {
+          id: 'size',
+          title: 'Size exchanges',
+          body: [
+            'Check the size and edition on your order. Measure a jersey you already wear comfortably and use the brand’s verified chart when available.',
+          ],
+          link: { label: 'Read the size guide', href: '/size-guide' },
+        },
+        {
+          id: 'personalization',
+          title: 'Personalized jerseys',
+          body: [
+            'Eligibility for personalized jerseys is pending review. Keep the requested name and number handy if reporting a print issue.',
+          ],
+        },
       ]),
     ),
     build(
@@ -712,9 +977,28 @@ function defaultPages(now: string): ContentPage[] {
       'Checkout currently operates in simulated sandbox payment mode until live gateway activation.',
       'support',
       makeInfoBlocks([
-        { id: 'prices', title: 'Prices in Tanzanian shillings', body: ['All prices are displayed in TZS. Printing fees, discounts and delivery charges are itemized clearly at checkout.'] },
-        { id: 'mobile-money', title: 'Mobile money', body: ['Supported mobile money options include M-Pesa, Airtel Money, Mixx by Yas and HaloPesa once live provider credentials are connected.'] },
-        { id: 'authorization', title: 'Payment authorization', body: ['Always authorize mobile money prompts on your own handset and keep your PIN and verification codes private.'], link: { label: 'Read checkout help', href: '/help#payments' } },
+        {
+          id: 'prices',
+          title: 'Prices in Tanzanian shillings',
+          body: [
+            'All prices are displayed in TZS. Printing fees, discounts and delivery charges are itemized clearly at checkout.',
+          ],
+        },
+        {
+          id: 'mobile-money',
+          title: 'Mobile money',
+          body: [
+            'Supported mobile money options include M-Pesa, Airtel Money, Mixx by Yas and HaloPesa once live provider credentials are connected.',
+          ],
+        },
+        {
+          id: 'authorization',
+          title: 'Payment authorization',
+          body: [
+            'Always authorize mobile money prompts on your own handset and keep your PIN and verification codes private.',
+          ],
+          link: { label: 'Read checkout help', href: '/help#payments' },
+        },
       ]),
     ),
     build(
@@ -725,9 +1009,28 @@ function defaultPages(now: string): ContentPage[] {
       'Draft for business and legal review. The approved privacy policy is pending.',
       'policy',
       makeInfoBlocks([
-        { id: 'browser-storage', title: 'What your browser keeps', body: ['The bag stores selected jerseys, sizes and printing details in local storage. The wishlist stores saved product identifiers.'] },
-        { id: 'checkout', title: 'Checkout and contact forms', body: ['Checkout keeps region, district and ward selections in session storage so delivery quotes stay accurate while you browse.'] },
-        { id: 'help', title: 'Privacy questions', body: ['The approved policy will identify the responsible business and explain how to make a privacy request.'], link: { label: 'Contact JerseyTZ', href: '/contact' } },
+        {
+          id: 'browser-storage',
+          title: 'What your browser keeps',
+          body: [
+            'The bag stores selected jerseys, sizes and printing details in local storage. The wishlist stores saved product identifiers.',
+          ],
+        },
+        {
+          id: 'checkout',
+          title: 'Checkout and contact forms',
+          body: [
+            'Checkout keeps region, district and ward selections in session storage so delivery quotes stay accurate while you browse.',
+          ],
+        },
+        {
+          id: 'help',
+          title: 'Privacy questions',
+          body: [
+            'The approved policy will identify the responsible business and explain how to make a privacy request.',
+          ],
+          link: { label: 'Contact JerseyTZ', href: '/contact' },
+        },
       ]),
     ),
     build(
@@ -738,8 +1041,21 @@ function defaultPages(now: string): ContentPage[] {
       'Draft for business and legal review. The approved terms of sale are pending.',
       'policy',
       makeInfoBlocks([
-        { id: 'catalogue', title: 'Catalogue and pricing', body: ['The catalogue lets you browse football jerseys and compare prices, sizes and printing options in TZS.'] },
-        { id: 'ordering', title: 'Orders and payment', body: ['The approved commercial purchase, cancellation and refund terms will be published before live gateway activation.'], link: { label: 'Read payment information', href: '/payment-information' } },
+        {
+          id: 'catalogue',
+          title: 'Catalogue and pricing',
+          body: [
+            'The catalogue lets you browse football jerseys and compare prices, sizes and printing options in TZS.',
+          ],
+        },
+        {
+          id: 'ordering',
+          title: 'Orders and payment',
+          body: [
+            'The approved commercial purchase, cancellation and refund terms will be published before live gateway activation.',
+          ],
+          link: { label: 'Read payment information', href: '/payment-information' },
+        },
       ]),
     ),
   ];
@@ -753,9 +1069,38 @@ function defaultFaqs(): FaqCategoryRecord[] {
       visible: true,
       order: 0,
       entries: [
-        { id: 'faq-1', question: 'How do I place an order?', answer: 'Choose a jersey and size, add it to your bag, review any discount codes, and proceed to checkout.', linkLabel: 'Open your bag', linkHref: '/bag', keywords: 'buy order bag', visible: true, order: 0 },
-        { id: 'faq-2', question: 'Can I change my order?', answer: 'You can edit quantities, sizes and printing in the bag before checkout. Changes to placed orders depend on fulfillment stage.', linkLabel: '', linkHref: '', keywords: 'edit modify', visible: true, order: 1 },
-        { id: 'faq-3', question: 'How can I track my order?', answer: 'Enter your order reference and phone or email on the order tracking page.', linkLabel: 'Track an order', linkHref: '/track-order', keywords: 'status tracking', visible: true, order: 2 },
+        {
+          id: 'faq-1',
+          question: 'How do I place an order?',
+          answer:
+            'Choose a jersey and size, add it to your bag, review any discount codes, and proceed to checkout.',
+          linkLabel: 'Open your bag',
+          linkHref: '/bag',
+          keywords: 'buy order bag',
+          visible: true,
+          order: 0,
+        },
+        {
+          id: 'faq-2',
+          question: 'Can I change my order?',
+          answer:
+            'You can edit quantities, sizes and printing in the bag before checkout. Changes to placed orders depend on fulfillment stage.',
+          linkLabel: '',
+          linkHref: '',
+          keywords: 'edit modify',
+          visible: true,
+          order: 1,
+        },
+        {
+          id: 'faq-3',
+          question: 'How can I track my order?',
+          answer: 'Enter your order reference and phone or email on the order tracking page.',
+          linkLabel: 'Track an order',
+          linkHref: '/track-order',
+          keywords: 'status tracking',
+          visible: true,
+          order: 2,
+        },
       ],
     },
     {
@@ -764,7 +1109,17 @@ function defaultFaqs(): FaqCategoryRecord[] {
       visible: true,
       order: 1,
       entries: [
-        { id: 'faq-4', question: 'How are delivery charges calculated?', answer: 'Charges depend on your Tanzanian region, district, order subtotal and chosen delivery speed.', linkLabel: 'Delivery information', linkHref: '/delivery', keywords: 'shipping cost Zanzibar Dar es Salaam', visible: true, order: 0 },
+        {
+          id: 'faq-4',
+          question: 'How are delivery charges calculated?',
+          answer:
+            'Charges depend on your Tanzanian region, district, order subtotal and chosen delivery speed.',
+          linkLabel: 'Delivery information',
+          linkHref: '/delivery',
+          keywords: 'shipping cost Zanzibar Dar es Salaam',
+          visible: true,
+          order: 0,
+        },
       ],
     },
     {
@@ -773,7 +1128,17 @@ function defaultFaqs(): FaqCategoryRecord[] {
       visible: true,
       order: 2,
       entries: [
-        { id: 'faq-5', question: 'Which payment methods are supported?', answer: 'Mobile money (M-Pesa, Airtel Money, Mixx by Yas, HaloPesa) and bank cards are configurable from the Payments settings.', linkLabel: 'Payment information', linkHref: '/payment-information', keywords: 'mpesa airtel card', visible: true, order: 0 },
+        {
+          id: 'faq-5',
+          question: 'Which payment methods are supported?',
+          answer:
+            'Mobile money (M-Pesa, Airtel Money, Mixx by Yas, HaloPesa) and bank cards are configurable from the Payments settings.',
+          linkLabel: 'Payment information',
+          linkHref: '/payment-information',
+          keywords: 'mpesa airtel card',
+          visible: true,
+          order: 0,
+        },
       ],
     },
     {
@@ -782,7 +1147,17 @@ function defaultFaqs(): FaqCategoryRecord[] {
       visible: true,
       order: 3,
       entries: [
-        { id: 'faq-6', question: 'How do I choose my jersey size?', answer: 'Measure your chest and waist, and compare with a verified manufacturer chart for the exact jersey edition on the Size Guide page.', linkLabel: 'Size guide', linkHref: '/size-guide', keywords: 'fit measurements adult youth', visible: true, order: 0 },
+        {
+          id: 'faq-6',
+          question: 'How do I choose my jersey size?',
+          answer:
+            'Measure your chest and waist, and compare with a verified manufacturer chart for the exact jersey edition on the Size Guide page.',
+          linkLabel: 'Size guide',
+          linkHref: '/size-guide',
+          keywords: 'fit measurements adult youth',
+          visible: true,
+          order: 0,
+        },
       ],
     },
     {
@@ -791,7 +1166,17 @@ function defaultFaqs(): FaqCategoryRecord[] {
       visible: true,
       order: 4,
       entries: [
-        { id: 'faq-7', question: 'Can I personalize my jersey?', answer: 'If a product offers printing, select custom or player printing on the product page. The bag displays the exact print details and fee.', linkLabel: '', linkHref: '', keywords: 'custom print name number', visible: true, order: 0 },
+        {
+          id: 'faq-7',
+          question: 'Can I personalize my jersey?',
+          answer:
+            'If a product offers printing, select custom or player printing on the product page. The bag displays the exact print details and fee.',
+          linkLabel: '',
+          linkHref: '',
+          keywords: 'custom print name number',
+          visible: true,
+          order: 0,
+        },
       ],
     },
   ];
@@ -920,13 +1305,19 @@ export type MediaUsageRef = {
   label: string;
 };
 
-export function findMediaUsages(key: string, catalogue: Catalogue, cms: StorefrontCmsState): MediaUsageRef[] {
+export function findMediaUsages(
+  key: string,
+  catalogue: Catalogue,
+  cms: StorefrontCmsState,
+): MediaUsageRef[] {
   const refs: MediaUsageRef[] = [];
   for (const p of catalogue.products) {
-    if (p.media.some(m => m.key === key)) refs.push({ entityType: 'Product', entityId: p.id, label: p.name });
+    if (p.media.some(m => m.key === key))
+      refs.push({ entityType: 'Product', entityId: p.id, label: p.name });
   }
   for (const c of catalogue.collections) {
-    if (c.image?.key === key) refs.push({ entityType: 'Collection', entityId: c.id, label: c.name });
+    if (c.image?.key === key)
+      refs.push({ entityType: 'Collection', entityId: c.id, label: c.name });
   }
   for (const t of catalogue.teams) {
     if (t.image?.key === key) refs.push({ entityType: 'Team', entityId: t.id, label: t.name });
@@ -940,20 +1331,33 @@ export function findMediaUsages(key: string, catalogue: Catalogue, cms: Storefro
     }
   }
   for (const sec of [...cms.homepagePublished.sections, ...cms.homepageDraft.sections]) {
-    if ((sec.type === 'hero' || sec.type === 'promo-banner') && (sec.desktopImage === key || sec.mobileImage === key)) {
+    if (
+      (sec.type === 'hero' || sec.type === 'promo-banner') &&
+      (sec.desktopImage === key || sec.mobileImage === key)
+    ) {
       if (!refs.some(r => r.entityType === 'Homepage section' && r.entityId === sec.id)) {
-        refs.push({ entityType: 'Homepage section', entityId: sec.id, label: `${sec.type} (${sec.id})` });
+        refs.push({
+          entityType: 'Homepage section',
+          entityId: sec.id,
+          label: `${sec.type} (${sec.id})`,
+        });
       }
     }
   }
   for (const page of cms.pages) {
-    const inBlocks = [...page.blocks, ...page.draftBlocks].some(b => b.type === 'image' && b.src === key);
+    const inBlocks = [...page.blocks, ...page.draftBlocks].some(
+      b => b.type === 'image' && b.src === key,
+    );
     if (page.featuredImage === key || inBlocks) {
       refs.push({ entityType: 'Page', entityId: page.id, label: page.title });
     }
   }
   if (cms.seo.defaultSocialImage === key || cms.settings.defaultSocialImage === key) {
-    refs.push({ entityType: 'SEO / Storefront Settings', entityId: 'seo', label: 'Default social sharing image' });
+    refs.push({
+      entityType: 'SEO / Storefront Settings',
+      entityId: 'seo',
+      label: 'Default social sharing image',
+    });
   }
   return refs;
 }
@@ -979,8 +1383,12 @@ export function diagnoseStorefrontIssues(
   ]);
 
   // 1. Scheduled content awaiting activation
-  const scheduledBanners = cms.banners.filter(b => b.status === 'published' && b.startAt && Date.parse(b.startAt) > Date.parse(nowIso)).length;
-  const scheduledAnnouncements = cms.announcements.filter(a => a.active && a.startAt && Date.parse(a.startAt) > Date.parse(nowIso)).length;
+  const scheduledBanners = cms.banners.filter(
+    b => b.status === 'published' && b.startAt && Date.parse(b.startAt) > Date.parse(nowIso),
+  ).length;
+  const scheduledAnnouncements = cms.announcements.filter(
+    a => a.active && a.startAt && Date.parse(a.startAt) > Date.parse(nowIso),
+  ).length;
   if (scheduledBanners + scheduledAnnouncements > 0) {
     issues.push({
       id: 'cms-scheduled-content',
@@ -993,7 +1401,11 @@ export function diagnoseStorefrontIssues(
 
   // 2. Invalid banner image references
   const brokenBanners = cms.banners.filter(
-    b => b.status === 'published' && b.desktopImage && !b.desktopImage.startsWith('/catalogue-media/') && !validAssetKeys.has(b.desktopImage),
+    b =>
+      b.status === 'published' &&
+      b.desktopImage &&
+      !b.desktopImage.startsWith('/catalogue-media/') &&
+      !validAssetKeys.has(b.desktopImage),
   );
   if (brokenBanners.length > 0) {
     issues.push({

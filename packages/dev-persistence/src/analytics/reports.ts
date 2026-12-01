@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { formatPrice } from '@jerseytz/domain';
 import { variantInventoryRow } from '../inventory/model.ts';
-import { lineEffectiveUnitPrice } from '../orders/model.ts';
 import { buildFullAnalyticsReport, isRecognizedOrder, type AnalyticsDataset } from './engine.ts';
 import {
   ANALYTICS_TIMEZONE,
@@ -32,7 +31,7 @@ export const reportCategories = [
   ['delivery', 'Delivery'],
   ['storefront', 'Storefront'],
 ] as const;
-export type ReportCategory = typeof reportCategories[number][0];
+export type ReportCategory = (typeof reportCategories)[number][0];
 
 export type PredefinedReportDef = {
   id: string;
@@ -45,24 +44,138 @@ export type PredefinedReportDef = {
 };
 
 export const PREDEFINED_REPORTS: readonly PredefinedReportDef[] = [
-  { id: 'daily-sales', name: 'Daily sales report', description: 'Day-by-day orders, units sold, gross sales, discounts, returns and net sales in TZS.', category: 'sales', defaultPreset: '30d', defaultGranularity: 'day' },
-  { id: 'weekly-sales', name: 'Weekly sales report', description: 'Weekly recognized sales, order volume and average order value trends.', category: 'sales', defaultPreset: '90d', defaultGranularity: 'week' },
-  { id: 'monthly-sales', name: 'Monthly sales report', description: 'Monthly revenue, discounts, returns and net sales across the year.', category: 'sales', defaultPreset: '365d', defaultGranularity: 'month' },
-  { id: 'financial-summary', name: 'Financial & margin summary', description: 'Recognized net sales, historical COGS coverage, known gross profit, collected payments and refunds.', category: 'finance', defaultPreset: '30d', defaultGranularity: 'day', sensitive: true },
-  { id: 'product-performance', name: 'Product performance report', description: 'Jersey-level units sold, net sales, average selling price, return rate and available stock.', category: 'products' },
-  { id: 'club-performance', name: 'Club performance report', description: 'Football club jersey demand ranked by net sales, units sold and unique buyers.', category: 'football' },
-  { id: 'league-performance', name: 'League performance report', description: 'Sales and unit volume aggregated across configured football leagues.', category: 'football' },
-  { id: 'size-demand', name: 'Size demand report', description: 'Jersey size distribution across recognized orders to guide size-curve replenishment.', category: 'football' },
-  { id: 'inventory-valuation', name: 'Inventory valuation report', description: 'Physical stock, available units and recorded unit-cost valuation by product and location.', category: 'inventory', sensitive: true },
-  { id: 'low-stock', name: 'Low-stock & out-of-stock report', description: 'Tracked variants at or below reorder threshold requiring replenishment review.', category: 'inventory' },
-  { id: 'stock-movements', name: 'Stock movement report', description: 'Chronological ledger of stock receipts, adjustments, reservations, transfers and fulfillments.', category: 'inventory' },
-  { id: 'customer-spending', name: 'Customer spending report', description: 'Authorized customer-level order count, observed net spending, AOV and purchase dates.', category: 'customers', sensitive: true },
-  { id: 'customer-retention', name: 'Customer retention cohort report', description: 'Monthly first-purchase cohorts and repeat purchasing across M+1 to M+3.', category: 'customers' },
-  { id: 'personalization-revenue', name: 'Personalization revenue report', description: 'Custom & player printing volume, printing fees, production times and jersey number demand.', category: 'personalization' },
-  { id: 'discount-performance', name: 'Discount performance report', description: 'Promo code and automatic promotion redemptions, discount value and associated order sales.', category: 'marketing' },
-  { id: 'payment-reconciliation', name: 'Payment reconciliation report', description: 'Payment method attempts, confirmed collections, provider fees and reconciliation statuses.', category: 'payments', sensitive: true },
-  { id: 'refund-report', name: 'Refund report', description: 'Requested, processing and completed refunds with reasons, methods and TZS amounts.', category: 'payments', sensitive: true },
-  { id: 'delivery-performance', name: 'Delivery performance report', description: 'Courier & dispatch provider completion rates, transit hours and delivery fees.', category: 'delivery' },
+  {
+    id: 'daily-sales',
+    name: 'Daily sales report',
+    description:
+      'Day-by-day orders, units sold, gross sales, discounts, returns and net sales in TZS.',
+    category: 'sales',
+    defaultPreset: '30d',
+    defaultGranularity: 'day',
+  },
+  {
+    id: 'weekly-sales',
+    name: 'Weekly sales report',
+    description: 'Weekly recognized sales, order volume and average order value trends.',
+    category: 'sales',
+    defaultPreset: '90d',
+    defaultGranularity: 'week',
+  },
+  {
+    id: 'monthly-sales',
+    name: 'Monthly sales report',
+    description: 'Monthly revenue, discounts, returns and net sales across the year.',
+    category: 'sales',
+    defaultPreset: '365d',
+    defaultGranularity: 'month',
+  },
+  {
+    id: 'financial-summary',
+    name: 'Financial & margin summary',
+    description:
+      'Recognized net sales, historical COGS coverage, known gross profit, collected payments and refunds.',
+    category: 'finance',
+    defaultPreset: '30d',
+    defaultGranularity: 'day',
+    sensitive: true,
+  },
+  {
+    id: 'product-performance',
+    name: 'Product performance report',
+    description:
+      'Jersey-level units sold, net sales, average selling price, return rate and available stock.',
+    category: 'products',
+  },
+  {
+    id: 'club-performance',
+    name: 'Club performance report',
+    description: 'Football club jersey demand ranked by net sales, units sold and unique buyers.',
+    category: 'football',
+  },
+  {
+    id: 'league-performance',
+    name: 'League performance report',
+    description: 'Sales and unit volume aggregated across configured football leagues.',
+    category: 'football',
+  },
+  {
+    id: 'size-demand',
+    name: 'Size demand report',
+    description:
+      'Jersey size distribution across recognized orders to guide size-curve replenishment.',
+    category: 'football',
+  },
+  {
+    id: 'inventory-valuation',
+    name: 'Inventory valuation report',
+    description:
+      'Physical stock, available units and recorded unit-cost valuation by product and location.',
+    category: 'inventory',
+    sensitive: true,
+  },
+  {
+    id: 'low-stock',
+    name: 'Low-stock & out-of-stock report',
+    description: 'Tracked variants at or below reorder threshold requiring replenishment review.',
+    category: 'inventory',
+  },
+  {
+    id: 'stock-movements',
+    name: 'Stock movement report',
+    description:
+      'Chronological ledger of stock receipts, adjustments, reservations, transfers and fulfillments.',
+    category: 'inventory',
+  },
+  {
+    id: 'customer-spending',
+    name: 'Customer spending report',
+    description:
+      'Authorized customer-level order count, observed net spending, AOV and purchase dates.',
+    category: 'customers',
+    sensitive: true,
+  },
+  {
+    id: 'customer-retention',
+    name: 'Customer retention cohort report',
+    description: 'Monthly first-purchase cohorts and repeat purchasing across M+1 to M+3.',
+    category: 'customers',
+  },
+  {
+    id: 'personalization-revenue',
+    name: 'Personalization revenue report',
+    description:
+      'Custom & player printing volume, printing fees, production times and jersey number demand.',
+    category: 'personalization',
+  },
+  {
+    id: 'discount-performance',
+    name: 'Discount performance report',
+    description:
+      'Promo code and automatic promotion redemptions, discount value and associated order sales.',
+    category: 'marketing',
+  },
+  {
+    id: 'payment-reconciliation',
+    name: 'Payment reconciliation report',
+    description:
+      'Payment method attempts, confirmed collections, provider fees and reconciliation statuses.',
+    category: 'payments',
+    sensitive: true,
+  },
+  {
+    id: 'refund-report',
+    name: 'Refund report',
+    description:
+      'Requested, processing and completed refunds with reasons, methods and TZS amounts.',
+    category: 'payments',
+    sensitive: true,
+  },
+  {
+    id: 'delivery-performance',
+    name: 'Delivery performance report',
+    description: 'Courier & dispatch provider completion rates, transit hours and delivery fees.',
+    category: 'delivery',
+  },
 ];
 
 export type ReportColumn = {
@@ -104,7 +217,10 @@ export function sanitizeSpreadsheetCell(value: string | number | null | undefine
   return safe;
 }
 
-export function serializeFormulaSafeCsv(columns: readonly ReportColumn[], rows: readonly Record<string, string | number | null>[]): string {
+export function serializeFormulaSafeCsv(
+  columns: readonly ReportColumn[],
+  rows: readonly Record<string, string | number | null>[],
+): string {
   const header = columns.map(c => sanitizeSpreadsheetCell(c.label)).join(',');
   const lines = rows.map(row => columns.map(c => sanitizeSpreadsheetCell(row[c.key])).join(','));
   return [header, ...lines].join('\n');
@@ -121,8 +237,12 @@ export function generatePredefinedReport(
 
   const effectiveFilters: AnalyticsFilters = {
     ...baseFilters,
-    preset: baseFilters.preset === '30d' && def.defaultPreset ? def.defaultPreset : baseFilters.preset,
-    granularity: baseFilters.granularity === 'auto' && def.defaultGranularity ? def.defaultGranularity : baseFilters.granularity,
+    preset:
+      baseFilters.preset === '30d' && def.defaultPreset ? def.defaultPreset : baseFilters.preset,
+    granularity:
+      baseFilters.granularity === 'auto' && def.defaultGranularity
+        ? def.defaultGranularity
+        : baseFilters.granularity,
   };
   const report = buildFullAnalyticsReport(data, effectiveFilters, { nowIso });
   const periodLabel = `${report.window.startYmd} to ${report.window.endYmd} (${ANALYTICS_TIMEZONE})`;
@@ -165,7 +285,9 @@ export function generatePredefinedReport(
           aov: pt.aov,
         })),
         chartSeries: report.timeSeries.map(pt => ({ label: pt.label, value: pt.netSales })),
-        completenessNotes: ['Sales attributed to order creation date using historical line snapshots.'],
+        completenessNotes: [
+          'Sales attributed to order creation date using historical line snapshots.',
+        ],
       };
     }
 
@@ -183,9 +305,21 @@ export function generatePredefinedReport(
         periodLabel,
         summary: [
           { label: 'Net sales', value: formatPrice(report.kpis.netSales.value ?? 0) },
-          { label: 'Collected payments', value: formatPrice(report.kpis.collectedPayments.value ?? 0) },
-          { label: 'Completed refunds', value: formatPrice(report.kpis.completedRefunds.value ?? 0) },
-          { label: 'Known gross profit', value: report.kpis.grossProfit.value !== null ? formatPrice(report.kpis.grossProfit.value) : 'Unavailable (missing unit costs)' },
+          {
+            label: 'Collected payments',
+            value: formatPrice(report.kpis.collectedPayments.value ?? 0),
+          },
+          {
+            label: 'Completed refunds',
+            value: formatPrice(report.kpis.completedRefunds.value ?? 0),
+          },
+          {
+            label: 'Known gross profit',
+            value:
+              report.kpis.grossProfit.value !== null
+                ? formatPrice(report.kpis.grossProfit.value)
+                : 'Unavailable (missing unit costs)',
+          },
         ],
         columns: [
           { key: 'period', label: 'Period' },
@@ -194,8 +328,18 @@ export function generatePredefinedReport(
           { key: 'returns', label: 'Returns (TZS)', align: 'right', format: 'currency' },
           { key: 'netSales', label: 'Net sales (TZS)', align: 'right', format: 'currency' },
           { key: 'cogs', label: 'Known COGS (TZS)', align: 'right', format: 'currency' },
-          { key: 'grossProfit', label: 'Known gross profit (TZS)', align: 'right', format: 'currency' },
-          { key: 'collected', label: 'Collected payments (TZS)', align: 'right', format: 'currency' },
+          {
+            key: 'grossProfit',
+            label: 'Known gross profit (TZS)',
+            align: 'right',
+            format: 'currency',
+          },
+          {
+            key: 'collected',
+            label: 'Collected payments (TZS)',
+            align: 'right',
+            format: 'currency',
+          },
           { key: 'refunds', label: 'Completed refunds (TZS)', align: 'right', format: 'currency' },
         ],
         rows: report.timeSeries.map(pt => ({
@@ -209,7 +353,10 @@ export function generatePredefinedReport(
           collected: pt.collectedPayments,
           refunds: pt.refunds,
         })),
-        chartSeries: report.timeSeries.map(pt => ({ label: pt.label, value: pt.collectedPayments })),
+        chartSeries: report.timeSeries.map(pt => ({
+          label: pt.label,
+          value: pt.collectedPayments,
+        })),
         completenessNotes: notes,
       };
     }
@@ -224,7 +371,10 @@ export function generatePredefinedReport(
         generatedAt: nowIso,
         periodLabel,
         summary: [
-          { label: 'Products with sales', value: String(sorted.filter(r => r.unitsSold > 0).length) },
+          {
+            label: 'Products with sales',
+            value: String(sorted.filter(r => r.unitsSold > 0).length),
+          },
           { label: 'Units sold', value: String(report.kpis.unitsSold.value ?? 0) },
           { label: 'Products without sales', value: String(report.products.withoutSalesCount) },
         ],
@@ -265,7 +415,10 @@ export function generatePredefinedReport(
         periodLabel,
         summary: [
           { label: 'Clubs tracked', value: String(report.football.clubs.length) },
-          { label: 'Club units sold', value: String(report.football.clubs.reduce((s, c) => s + c.unitsSold, 0)) },
+          {
+            label: 'Club units sold',
+            value: String(report.football.clubs.reduce((s, c) => s + c.unitsSold, 0)),
+          },
         ],
         columns: [
           { key: 'club', label: 'Club' },
@@ -286,7 +439,9 @@ export function generatePredefinedReport(
           stock: c.availableStock,
         })),
         chartSeries: report.football.clubs.map(c => ({ label: c.name, value: c.netSales })),
-        completenessNotes: ['Reflects merchandise purchasing activity, not verified supporter allegiance.'],
+        completenessNotes: [
+          'Reflects merchandise purchasing activity, not verified supporter allegiance.',
+        ],
       };
     }
 
@@ -332,7 +487,11 @@ export function generatePredefinedReport(
           { key: 'units', label: 'Units sold', align: 'right', format: 'number' },
           { key: 'netSales', label: 'Net sales (TZS)', align: 'right', format: 'currency' },
         ],
-        rows: report.products.bySize.map(s => ({ size: s.size, units: s.units, netSales: s.netSales })),
+        rows: report.products.bySize.map(s => ({
+          size: s.size,
+          units: s.units,
+          netSales: s.netSales,
+        })),
         chartSeries: report.products.bySize.map(s => ({ label: `Size ${s.size}`, value: s.units })),
         completenessNotes: [],
       };
@@ -341,12 +500,14 @@ export function generatePredefinedReport(
     case 'inventory-valuation':
     case 'low-stock': {
       const onlyLow = reportId === 'low-stock';
-      const vRows = data.catalogue.products.flatMap(p =>
-        p.variants.map(v => {
-          const r = variantInventoryRow(data.catalogue, data.inventory, p, v);
-          return { p, v, r };
-        }),
-      ).filter(({ r }) => !onlyLow || r.status === 'low-stock' || r.status === 'out-of-stock');
+      const vRows = data.catalogue.products
+        .flatMap(p =>
+          p.variants.map(v => {
+            const r = variantInventoryRow(data.catalogue, data.inventory, p, v);
+            return { p, v, r };
+          }),
+        )
+        .filter(({ r }) => !onlyLow || r.status === 'low-stock' || r.status === 'out-of-stock');
 
       return {
         id: def.id,
@@ -358,7 +519,13 @@ export function generatePredefinedReport(
         summary: [
           { label: 'Physical units', value: String(report.inventory.totalPhysicalUnits) },
           { label: 'Available units', value: String(report.inventory.totalAvailableUnits) },
-          { label: 'Known cost valuation', value: report.inventory.costCoveredVariantCount > 0 ? formatPrice(report.inventory.knownInventoryCostValue) : 'Unavailable (costs unconfigured)' },
+          {
+            label: 'Known cost valuation',
+            value:
+              report.inventory.costCoveredVariantCount > 0
+                ? formatPrice(report.inventory.knownInventoryCostValue)
+                : 'Unavailable (costs unconfigured)',
+          },
         ],
         columns: [
           { key: 'sku', label: 'SKU' },
@@ -435,13 +602,21 @@ export function generatePredefinedReport(
         periodLabel: 'All-time observed recognized purchases',
         summary: [
           { label: 'Purchasing customers', value: String(report.customers.topCustomers.length) },
-          { label: 'Repeat purchase rate', value: `${report.customers.repeatPurchaseRateAllTime.toFixed(1)}%` },
+          {
+            label: 'Repeat purchase rate',
+            value: `${report.customers.repeatPurchaseRateAllTime.toFixed(1)}%`,
+          },
           { label: 'Avg observed spend', value: formatPrice(report.customers.avgCustomerSpend) },
         ],
         columns: [
           { key: 'customer', label: 'Customer' },
           { key: 'orders', label: 'Orders', align: 'right', format: 'number' },
-          { key: 'netSpend', label: 'Observed net spending (TZS)', align: 'right', format: 'currency' },
+          {
+            key: 'netSpend',
+            label: 'Observed net spending (TZS)',
+            align: 'right',
+            format: 'currency',
+          },
           { key: 'aov', label: 'Avg order value (TZS)', align: 'right', format: 'currency' },
           { key: 'firstOrder', label: 'First purchase' },
           { key: 'lastOrder', label: 'Last purchase' },
@@ -454,7 +629,9 @@ export function generatePredefinedReport(
           firstOrder: c.firstOrderAt.slice(0, 10),
           lastOrder: c.lastOrderAt.slice(0, 10),
         })),
-        completenessNotes: ['Sensitive report: reflects historical observed spending, not a predictive lifetime value model.'],
+        completenessNotes: [
+          'Sensitive report: reflects historical observed spending, not a predictive lifetime value model.',
+        ],
       };
     }
 
@@ -483,12 +660,16 @@ export function generatePredefinedReport(
           m2: c.size > 0 ? Number(((c.activeByOffset[2] / c.size) * 100).toFixed(1)) : 0,
           m3: c.size > 0 ? Number(((c.activeByOffset[3] / c.size) * 100).toFixed(1)) : 0,
         })),
-        completenessNotes: ['Denominator is customers whose first recognized purchase occurred in the cohort month.'],
+        completenessNotes: [
+          'Denominator is customers whose first recognized purchase occurred in the cohort month.',
+        ],
       };
     }
 
     case 'personalization-revenue': {
-      const pRows = report.products.rows.filter(r => r.personalizationUnits > 0).sort((a, b) => b.personalizationRevenue - a.personalizationRevenue);
+      const pRows = report.products.rows
+        .filter(r => r.personalizationUnits > 0)
+        .sort((a, b) => b.personalizationRevenue - a.personalizationRevenue);
       return {
         id: def.id,
         title: def.name,
@@ -497,7 +678,10 @@ export function generatePredefinedReport(
         generatedAt: nowIso,
         periodLabel,
         summary: [
-          { label: 'Personalized jerseys', value: String(report.personalization.personalizedUnitsSold) },
+          {
+            label: 'Personalized jerseys',
+            value: String(report.personalization.personalizedUnitsSold),
+          },
           { label: 'Printing revenue', value: formatPrice(report.personalization.revenue) },
           { label: 'Attach rate', value: `${report.personalization.attachRatePct.toFixed(1)}%` },
         ],
@@ -513,7 +697,9 @@ export function generatePredefinedReport(
           units: r.personalizationUnits,
           revenue: r.personalizationRevenue,
         })),
-        completenessNotes: ['Custom personal names entered by customers are excluded from aggregate reporting for privacy.'],
+        completenessNotes: [
+          'Custom personal names entered by customers are excluded from aggregate reporting for privacy.',
+        ],
       };
     }
 
@@ -534,8 +720,18 @@ export function generatePredefinedReport(
           { key: 'code', label: 'Code' },
           { key: 'type', label: 'Type' },
           { key: 'redemptions', label: 'Redemptions', align: 'right', format: 'number' },
-          { key: 'discountValue', label: 'Discount value (TZS)', align: 'right', format: 'currency' },
-          { key: 'netSales', label: 'Associated net sales (TZS)', align: 'right', format: 'currency' },
+          {
+            key: 'discountValue',
+            label: 'Discount value (TZS)',
+            align: 'right',
+            format: 'currency',
+          },
+          {
+            key: 'netSales',
+            label: 'Associated net sales (TZS)',
+            align: 'right',
+            format: 'currency',
+          },
           { key: 'aov', label: 'AOV (TZS)', align: 'right', format: 'currency' },
         ],
         rows: report.marketing.discounts.map(d => ({
@@ -560,7 +756,10 @@ export function generatePredefinedReport(
         generatedAt: nowIso,
         periodLabel,
         summary: [
-          { label: 'Collected payments', value: formatPrice(report.kpis.collectedPayments.value ?? 0) },
+          {
+            label: 'Collected payments',
+            value: formatPrice(report.kpis.collectedPayments.value ?? 0),
+          },
           { label: 'Unreconciled', value: String(report.payments.unreconciledCount) },
         ],
         columns: [
@@ -583,7 +782,9 @@ export function generatePredefinedReport(
           refunds: m.refundAmount,
           fees: m.knownFees,
         })),
-        completenessNotes: ['Attempt success rate measures payment attempts, distinct from order-level completion.'],
+        completenessNotes: [
+          'Attempt success rate measures payment attempts, distinct from order-level completion.',
+        ],
       };
     }
 
@@ -601,7 +802,10 @@ export function generatePredefinedReport(
         periodLabel,
         summary: [
           { label: 'Refund records', value: String(rfds.length) },
-          { label: 'Completed refund total', value: formatPrice(report.kpis.completedRefunds.value ?? 0) },
+          {
+            label: 'Completed refund total',
+            value: formatPrice(report.kpis.completedRefunds.value ?? 0),
+          },
         ],
         columns: [
           { key: 'reference', label: 'Refund ref' },
@@ -658,7 +862,9 @@ export function generatePredefinedReport(
           avgHours: p.avgTransitHours !== null ? Number(p.avgTransitHours.toFixed(1)) : null,
           fees: p.recordedDeliveryFees,
         })),
-        completenessNotes: ['Average transit hours include only delivered shipments with recorded dispatch and delivery timestamps.'],
+        completenessNotes: [
+          'Average transit hours include only delivered shipments with recorded dispatch and delivery timestamps.',
+        ],
       };
     }
 
@@ -678,47 +884,109 @@ export const customDataSources = [
   ['shipments', 'Shipments'],
   ['discounts', 'Discounts'],
 ] as const;
-export type CustomDataSource = typeof customDataSources[number][0];
+export type CustomDataSource = (typeof customDataSources)[number][0];
 
-export const CUSTOM_SOURCE_SCHEMA: Record<CustomDataSource, {
-  dimensions: readonly [string, string][];
-  metrics: readonly [string, string, ReportColumn['format']][];
-}> = {
+export const CUSTOM_SOURCE_SCHEMA: Record<
+  CustomDataSource,
+  {
+    dimensions: readonly [string, string][];
+    metrics: readonly [string, string, ReportColumn['format']][];
+  }
+> = {
   orders: {
-    dimensions: [['date', 'Order date'], ['region', 'Region'], ['source', 'Order source']],
-    metrics: [['count', 'Order count', 'number'], ['units_sold', 'Units sold', 'number'], ['net_sales', 'Net sales (TZS)', 'currency'], ['aov', 'Average order value (TZS)', 'currency']],
+    dimensions: [
+      ['date', 'Order date'],
+      ['region', 'Region'],
+      ['source', 'Order source'],
+    ],
+    metrics: [
+      ['count', 'Order count', 'number'],
+      ['units_sold', 'Units sold', 'number'],
+      ['net_sales', 'Net sales (TZS)', 'currency'],
+      ['aov', 'Average order value (TZS)', 'currency'],
+    ],
   },
   products: {
-    dimensions: [['product', 'Product'], ['team', 'Team'], ['league', 'League'], ['brand', 'Brand'], ['size', 'Size']],
-    metrics: [['units_sold', 'Units sold', 'number'], ['net_sales', 'Net sales (TZS)', 'currency'], ['available_stock', 'Available stock', 'number']],
+    dimensions: [
+      ['product', 'Product'],
+      ['team', 'Team'],
+      ['league', 'League'],
+      ['brand', 'Brand'],
+      ['size', 'Size'],
+    ],
+    metrics: [
+      ['units_sold', 'Units sold', 'number'],
+      ['net_sales', 'Net sales (TZS)', 'currency'],
+      ['available_stock', 'Available stock', 'number'],
+    ],
   },
   inventory: {
-    dimensions: [['product', 'Product'], ['size', 'Size'], ['location', 'Inventory location']],
-    metrics: [['available_stock', 'Available stock', 'number'], ['on_hand', 'Physical on-hand', 'number'], ['cost_value', 'Known cost value (TZS)', 'currency']],
+    dimensions: [
+      ['product', 'Product'],
+      ['size', 'Size'],
+      ['location', 'Inventory location'],
+    ],
+    metrics: [
+      ['available_stock', 'Available stock', 'number'],
+      ['on_hand', 'Physical on-hand', 'number'],
+      ['cost_value', 'Known cost value (TZS)', 'currency'],
+    ],
   },
   customers: {
     dimensions: [['source', 'Acquisition order source']],
-    metrics: [['count', 'Customer count', 'number'], ['net_sales', 'Observed net spend (TZS)', 'currency'], ['aov', 'Avg spend per customer (TZS)', 'currency']],
+    metrics: [
+      ['count', 'Customer count', 'number'],
+      ['net_sales', 'Observed net spend (TZS)', 'currency'],
+      ['aov', 'Avg spend per customer (TZS)', 'currency'],
+    ],
   },
   payments: {
-    dimensions: [['payment_method', 'Payment method'], ['date', 'Confirmation date']],
-    metrics: [['count', 'Attempt count', 'number'], ['collected_payments', 'Collected payments (TZS)', 'currency']],
+    dimensions: [
+      ['payment_method', 'Payment method'],
+      ['date', 'Confirmation date'],
+    ],
+    metrics: [
+      ['count', 'Attempt count', 'number'],
+      ['collected_payments', 'Collected payments (TZS)', 'currency'],
+    ],
   },
   refunds: {
-    dimensions: [['payment_method', 'Refund method'], ['reason', 'Refund reason']],
-    metrics: [['count', 'Refund count', 'number'], ['refund_amount', 'Refund amount (TZS)', 'currency']],
+    dimensions: [
+      ['payment_method', 'Refund method'],
+      ['reason', 'Refund reason'],
+    ],
+    metrics: [
+      ['count', 'Refund count', 'number'],
+      ['refund_amount', 'Refund amount (TZS)', 'currency'],
+    ],
   },
   personalization: {
-    dimensions: [['product', 'Product'], ['team', 'Team']],
-    metrics: [['count', 'Printed units', 'number'], ['personalization_revenue', 'Personalization revenue (TZS)', 'currency']],
+    dimensions: [
+      ['product', 'Product'],
+      ['team', 'Team'],
+    ],
+    metrics: [
+      ['count', 'Printed units', 'number'],
+      ['personalization_revenue', 'Personalization revenue (TZS)', 'currency'],
+    ],
   },
   shipments: {
-    dimensions: [['provider', 'Delivery provider'], ['region', 'Destination region']],
-    metrics: [['count', 'Shipment count', 'number'], ['delivered_count', 'Delivered count', 'number']],
+    dimensions: [
+      ['provider', 'Delivery provider'],
+      ['region', 'Destination region'],
+    ],
+    metrics: [
+      ['count', 'Shipment count', 'number'],
+      ['delivered_count', 'Delivered count', 'number'],
+    ],
   },
   discounts: {
     dimensions: [['discount', 'Discount code / promotion']],
-    metrics: [['count', 'Redemptions', 'number'], ['discount_amount', 'Discount value (TZS)', 'currency'], ['net_sales', 'Associated net sales (TZS)', 'currency']],
+    metrics: [
+      ['count', 'Redemptions', 'number'],
+      ['discount_amount', 'Discount value (TZS)', 'currency'],
+      ['net_sales', 'Associated net sales (TZS)', 'currency'],
+    ],
   },
 };
 
@@ -736,7 +1004,9 @@ export type CustomReportConfig = {
   updatedAt: string;
 };
 
-export function validateCustomReportConfig(input: Partial<CustomReportConfig>): Omit<CustomReportConfig, 'id' | 'createdAt' | 'updatedAt'> {
+export function validateCustomReportConfig(
+  input: Partial<CustomReportConfig>,
+): Omit<CustomReportConfig, 'id' | 'createdAt' | 'updatedAt'> {
   const name = (input.name ?? '').trim().slice(0, 120);
   if (!name) throw new ReportError('Enter a name for the custom report.');
   const ds = input.dataSource as CustomDataSource;
@@ -744,7 +1014,9 @@ export function validateCustomReportConfig(input: Partial<CustomReportConfig>): 
   if (!schema) throw new ReportError('Select a valid report data source.');
 
   if (!schema.dimensions.some(([d]) => d === input.dimension)) {
-    throw new ReportError(`Dimension "${input.dimension}" is not compatible with data source "${ds}".`);
+    throw new ReportError(
+      `Dimension "${input.dimension}" is not compatible with data source "${ds}".`,
+    );
   }
   const metrics = (input.metrics ?? []).filter(m => schema.metrics.some(([id]) => id === m));
   if (!metrics.length) {
@@ -753,10 +1025,20 @@ export function validateCustomReportConfig(input: Partial<CustomReportConfig>): 
 
   const sortBy = metrics.includes(input.sortBy ?? '') ? input.sortBy! : metrics[0];
   const sortDir = input.sortDir === 'asc' ? 'asc' : 'desc';
-  const chartType = input.chartType === 'line' || input.chartType === 'table' ? input.chartType : 'bar';
+  const chartType =
+    input.chartType === 'line' || input.chartType === 'table' ? input.chartType : 'bar';
   const preset = input.preset ?? '30d';
 
-  return { name, dataSource: ds, dimension: input.dimension!, metrics, preset, sortBy, sortDir, chartType };
+  return {
+    name,
+    dataSource: ds,
+    dimension: input.dimension!,
+    metrics,
+    preset,
+    sortBy,
+    sortDir,
+    chartType,
+  };
 }
 
 export function executeCustomReport(
@@ -766,11 +1048,16 @@ export function executeCustomReport(
   overrideFilters?: Partial<AnalyticsFilters>,
 ): GeneratedReportResult {
   const validated = validateCustomReportConfig(config);
-  const filters: AnalyticsFilters = { ...defaultAnalyticsFilters(), preset: validated.preset, ...overrideFilters };
+  const filters: AnalyticsFilters = {
+    ...defaultAnalyticsFilters(),
+    preset: validated.preset,
+    ...overrideFilters,
+  };
   const win = resolveAnalyticsWindow(filters, nowIso);
   const full = buildFullAnalyticsReport(data, filters, { nowIso });
   const schema = CUSTOM_SOURCE_SCHEMA[validated.dataSource];
-  const dimLabel = schema.dimensions.find(([d]) => d === validated.dimension)?.[1] ?? validated.dimension;
+  const dimLabel =
+    schema.dimensions.find(([d]) => d === validated.dimension)?.[1] ?? validated.dimension;
 
   const grouped = new Map<string, Record<string, number>>();
   const add = (dimVal: string, vals: Record<string, number>) => {
@@ -785,31 +1072,56 @@ export function executeCustomReport(
       if (!isRecognizedOrder(o)) continue;
       const t = Date.parse(o.createdAt);
       if (t < win.startMs || t > win.endMs) continue;
-      const dim = validated.dimension === 'date' ? o.createdAt.slice(0, 10) : validated.dimension === 'region' ? o.address.region : o.source;
+      const dim =
+        validated.dimension === 'date'
+          ? o.createdAt.slice(0, 10)
+          : validated.dimension === 'region'
+            ? o.address.region
+            : o.source;
       const units = o.items.reduce((s, i) => s + i.quantity, 0);
       add(dim, { count: 1, units_sold: units, net_sales: o.total });
     }
   } else if (validated.dataSource === 'products') {
     if (validated.dimension === 'size') {
-      for (const s of full.products.bySize) add(s.size, { units_sold: s.units, net_sales: s.netSales, available_stock: 0 });
+      for (const s of full.products.bySize)
+        add(s.size, { units_sold: s.units, net_sales: s.netSales, available_stock: 0 });
     } else if (validated.dimension === 'league') {
-      for (const l of full.football.leagues) add(l.name, { units_sold: l.unitsSold, net_sales: l.netSales, available_stock: 0 });
+      for (const l of full.football.leagues)
+        add(l.name, { units_sold: l.unitsSold, net_sales: l.netSales, available_stock: 0 });
     } else {
       for (const r of full.products.rows) {
-        const dim = validated.dimension === 'team' ? r.teamName : validated.dimension === 'brand' ? r.brandName : r.name;
-        add(dim, { units_sold: r.unitsSold, net_sales: r.netSales, available_stock: r.availableStock });
+        const dim =
+          validated.dimension === 'team'
+            ? r.teamName
+            : validated.dimension === 'brand'
+              ? r.brandName
+              : r.name;
+        add(dim, {
+          units_sold: r.unitsSold,
+          net_sales: r.netSales,
+          available_stock: r.availableStock,
+        });
       }
     }
   } else if (validated.dataSource === 'inventory') {
     if (validated.dimension === 'location') {
-      for (const l of full.inventory.byLocation) add(l.name, { available_stock: l.available, on_hand: l.onHand, cost_value: l.knownCostValue });
+      for (const l of full.inventory.byLocation)
+        add(l.name, {
+          available_stock: l.available,
+          on_hand: l.onHand,
+          cost_value: l.knownCostValue,
+        });
     } else {
       for (const p of data.catalogue.products) {
         for (const v of p.variants) {
           const r = variantInventoryRow(data.catalogue, data.inventory, p, v);
           if (!r.verified) continue;
           const dim = validated.dimension === 'size' ? v.size : p.name;
-          add(dim, { available_stock: r.available, on_hand: r.onHand, cost_value: p.cost !== null ? r.onHand * p.cost : 0 });
+          add(dim, {
+            available_stock: r.available,
+            on_hand: r.onHand,
+            cost_value: p.cost !== null ? r.onHand * p.cost : 0,
+          });
         }
       }
     }
@@ -821,7 +1133,8 @@ export function executeCustomReport(
     for (const tx of data.payments.transactions) {
       const t = Date.parse(tx.confirmedAt ?? tx.createdAt);
       if (t < win.startMs || t > win.endMs) continue;
-      const dim = validated.dimension === 'date' ? (tx.confirmedAt ?? tx.createdAt).slice(0, 10) : tx.method;
+      const dim =
+        validated.dimension === 'date' ? (tx.confirmedAt ?? tx.createdAt).slice(0, 10) : tx.method;
       add(dim, { count: 1, collected_payments: tx.status === 'successful' ? tx.amount : 0 });
     }
   } else if (validated.dataSource === 'refunds') {
@@ -835,32 +1148,42 @@ export function executeCustomReport(
     for (const r of full.products.rows) {
       if (r.personalizationUnits === 0) continue;
       const dim = validated.dimension === 'team' ? r.teamName : r.name;
-      add(dim, { count: r.personalizationUnits, personalization_revenue: r.personalizationRevenue });
+      add(dim, {
+        count: r.personalizationUnits,
+        personalization_revenue: r.personalizationRevenue,
+      });
     }
   } else if (validated.dataSource === 'shipments') {
     for (const s of data.delivery.shipments) {
       const t = Date.parse(s.createdAt);
       if (t < win.startMs || t > win.endMs) continue;
-      const dim = validated.dimension === 'region' ? s.address.region : (s.providerName || 'Unassigned');
+      const dim =
+        validated.dimension === 'region' ? s.address.region : s.providerName || 'Unassigned';
       add(dim, { count: 1, delivered_count: s.status === 'delivered' ? 1 : 0 });
     }
   } else if (validated.dataSource === 'discounts') {
     for (const d of full.marketing.discounts) {
-      add(`${d.name} (${d.code})`, { count: d.redemptions, discount_amount: d.discountValue, net_sales: d.netSales });
+      add(`${d.name} (${d.code})`, {
+        count: d.redemptions,
+        discount_amount: d.discountValue,
+        net_sales: d.netSales,
+      });
     }
   }
 
-  const rows: Record<string, string | number | null>[] = [...grouped.entries()].map(([dimVal, agg]) => {
-    const row: Record<string, string | number | null> = { dimension: dimVal };
-    for (const m of validated.metrics) {
-      if (m === 'aov') {
-        row[m] = (agg.count ?? 0) > 0 ? Math.round((agg.net_sales ?? 0) / agg.count) : 0;
-      } else {
-        row[m] = agg[m] ?? 0;
+  const rows: Record<string, string | number | null>[] = [...grouped.entries()].map(
+    ([dimVal, agg]) => {
+      const row: Record<string, string | number | null> = { dimension: dimVal };
+      for (const m of validated.metrics) {
+        if (m === 'aov') {
+          row[m] = (agg.count ?? 0) > 0 ? Math.round((agg.net_sales ?? 0) / agg.count) : 0;
+        } else {
+          row[m] = agg[m] ?? 0;
+        }
       }
-    }
-    return row;
-  });
+      return row;
+    },
+  );
 
   rows.sort((a, b) => {
     const av = Number(a[validated.sortBy] ?? 0);
@@ -887,8 +1210,12 @@ export function executeCustomReport(
     summary: [{ label: 'Grouped rows', value: String(rows.length) }],
     columns,
     rows,
-    chartSeries: rows.slice(0, 10).map(r => ({ label: String(r.dimension ?? ''), value: Number(r[primaryMetric] ?? 0) })),
-    completenessNotes: ['Generated via controlled JerseyTZ domain report builder (no raw SQL or incompatible joins).'],
+    chartSeries: rows
+      .slice(0, 10)
+      .map(r => ({ label: String(r.dimension ?? ''), value: Number(r[primaryMetric] ?? 0) })),
+    completenessNotes: [
+      'Generated via controlled JerseyTZ domain report builder (no raw SQL or incompatible joins).',
+    ],
   };
 }
 
@@ -941,7 +1268,10 @@ export function saveCustomReportRecord(
   return { state, report: rec };
 }
 
-export function duplicateCustomReportRecord(current: ReportsState, reportId: string): { state: ReportsState; report: CustomReportConfig } {
+export function duplicateCustomReportRecord(
+  current: ReportsState,
+  reportId: string,
+): { state: ReportsState; report: CustomReportConfig } {
   const src = current.savedReports.find(r => r.id === reportId);
   if (!src) throw new ReportError('Saved report not found.', 404);
   const state = structuredClone(current);
