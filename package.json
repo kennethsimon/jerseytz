@@ -1,21 +1,35 @@
 {
   "name": "jerseytz",
+  "version": "0.12.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.18.0",
+    "pnpm": ">=10.0.0"
   },
-  "dependencies": {
-    "next": "^16.0.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "lucide-react": "^0.468.0"
+  "scripts": {
+    "dev": "node scripts/run-dev.mjs",
+    "dev:storefront": "pnpm --filter @jerseytz/storefront dev",
+    "dev:admin": "pnpm --filter @jerseytz/admin dev:preview",
+    "build": "pnpm --filter @jerseytz/contracts typecheck && pnpm --filter @jerseytz/domain typecheck && pnpm --filter @jerseytz/config typecheck && pnpm --filter @jerseytz/dev-persistence typecheck && pnpm build:storefront && pnpm build:admin",
+    "build:storefront": "pnpm --filter @jerseytz/storefront build",
+    "build:admin": "pnpm --filter @jerseytz/admin build",
+    "lint": "node scripts/check-boundaries.mjs && eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "pnpm --filter @jerseytz/contracts typecheck && pnpm --filter @jerseytz/domain typecheck && pnpm --filter @jerseytz/config typecheck && pnpm --filter @jerseytz/dev-persistence typecheck && pnpm --filter @jerseytz/storefront typecheck && pnpm --filter @jerseytz/admin typecheck",
+    "test": "pnpm --filter @jerseytz/contracts test && pnpm --filter @jerseytz/domain test && pnpm --filter @jerseytz/config test && pnpm --filter @jerseytz/dev-persistence test && pnpm test:storefront && pnpm test:admin",
+    "test:storefront": "pnpm --filter @jerseytz/storefront test",
+    "test:admin": "pnpm --filter @jerseytz/admin test",
+    "test:photos": "pnpm --filter @jerseytz/storefront test:photos",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "format": "prettier --write \"**/*.{ts,tsx,mts,mjs,json,md,yml,yaml,css}\"",
+    "format:check": "prettier --check \"packages/**/*.{ts,mts,json}\" \"tests/**/*.{ts,mts}\" \"scripts/**/*.{mjs,ts}\" \"*.{mjs,ts,json,yml,yaml}\"",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check": "pnpm check:boundaries && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
-    "typescript": "^5.9.0",
-    "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
   }
 }
