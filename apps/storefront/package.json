@@ -15,6 +15,7 @@
     "test:photos": "node scripts/check-published-photos.mjs"
   },
   "dependencies": {
+    "@jerseytz/api-client": "workspace:*",
     "@jerseytz/config": "workspace:*",
     "@jerseytz/contracts": "workspace:*",
     "@jerseytz/dev-persistence": "workspace:*",

@@ -16,6 +16,7 @@
     "preview:photos": "node scripts/sync-preview-photos.mjs"
   },
   "dependencies": {
+    "@jerseytz/api-client": "workspace:*",
     "@jerseytz/config": "workspace:*",
     "@jerseytz/contracts": "workspace:*",
     "@jerseytz/dev-persistence": "workspace:*",

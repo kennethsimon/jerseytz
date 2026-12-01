@@ -1,0 +1,26 @@
+{
+  "name": "@jerseytz/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts",
+    "./schema": "./src/generated/openapi.d.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate-client.mjs",
+    "check:drift": "node scripts/generate-client.mjs --check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@jerseytz/contracts": "workspace:*",
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
