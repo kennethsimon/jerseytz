@@ -120,7 +120,7 @@ export function requireAdminPreview(permission: StaffPermission): PreviewAccess 
     isOwner: true,
     permissions: [],
     locationAccessMode: 'all',
-    assignedLocationIds: ['loc-dar-main'],
-    primaryLocationId: 'loc-dar-main',
+    assignedLocationIds: ['dev-main'],
+    primaryLocationId: 'dev-main',
   };
 }

@@ -101,7 +101,7 @@ export function BagContents() {
                   {product && <button type="button" className="shopping-text" aria-label={`Edit ${description}`}
                     onClick={event => setEditing({ line: item, product, trigger: event.currentTarget })}>Edit</button>}
                   <button type="button" className="shopping-text" aria-label={`Remove ${description}`} onClick={() => removeLine(item)}>Remove</button>
-                  <button type="button" className="shopping-text" aria-label={`Move ${description} to wishlist`} onClick={() => removeLine(item, true)}>Move to Wishlist</button>
+                  <button type="button" className="shopping-text" aria-label={`Move to wishlist: ${description}`} onClick={() => removeLine(item, true)}>Move to Wishlist</button>
                 </div>
               </div>
             </li>;

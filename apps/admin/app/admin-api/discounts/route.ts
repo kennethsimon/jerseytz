@@ -11,7 +11,7 @@ import {
   type DiscountMethod,
   type DiscountType,
 } from '@jerseytz/contracts';
-import { authorizeStaffApi, parseAdminMutationEnvelope } from '../../../lib/api-guard';
+import { authorizeStaffApi, isSameOriginRequest, parseAdminMutationEnvelope } from '../../../lib/api-guard';
 import { catalogueDirectory, localRepository } from '../../../lib/catalogue/repository';
 import {
   discountRecordStatuses,
@@ -106,7 +106,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
   try {

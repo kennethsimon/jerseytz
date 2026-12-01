@@ -1,4 +1,4 @@
-import { isPaymentSimulationEnabled } from '@jerseytz/config';
+import { isPaymentSimulationEnabled, isSameOriginRequest } from '@jerseytz/config';
 import type { SubscriptionSource } from '@jerseytz/contracts';
 import {
   localCustomersRepository,
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
 

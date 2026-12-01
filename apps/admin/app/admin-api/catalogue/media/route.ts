@@ -1,4 +1,4 @@
-import { authorizeStaffApi } from '../../../../lib/api-guard';
+import { authorizeStaffApi, isSameOriginRequest } from '../../../../lib/api-guard';
 import {
   CatalogueError,
   catalogueDirectory,
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const guard = await authorizeStaffApi(['media.upload', 'products.create', 'products.update']);
   if (!guard.ok) return guard.response;
 
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'This write must originate from the admin app.' }, { status: 403 });
   }
   try {

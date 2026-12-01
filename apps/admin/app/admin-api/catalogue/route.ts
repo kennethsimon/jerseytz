@@ -1,4 +1,4 @@
-import { authorizeStaffApi } from '../../../lib/api-guard';
+import { authorizeStaffApi, isSameOriginRequest } from '../../../lib/api-guard';
 import type { Catalogue } from '../../../lib/catalogue/model';
 import { CatalogueError, catalogueDirectory } from '../../../lib/catalogue/repository';
 import { boundedBody } from '../../../lib/catalogue/request';
@@ -21,7 +21,7 @@ export async function PUT(request: Request) {
   if (!guard.ok) return guard.response;
 
   const repository = adminRepository('catalogue:write');
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'This write must originate from the admin app.' }, { status: 403 });
   }
   if (!request.headers.get('content-type')?.startsWith('application/json')) {

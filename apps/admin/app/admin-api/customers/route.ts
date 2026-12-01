@@ -1,5 +1,5 @@
 import type { GranularPermission } from '@jerseytz/contracts';
-import { authorizeStaffApi } from '../../../lib/api-guard';
+import { authorizeStaffApi, isSameOriginRequest } from '../../../lib/api-guard';
 import { boundedBody } from '../../../lib/catalogue/request';
 import {
   addCustomerNote,
@@ -49,7 +49,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'This write must originate from the admin app.' }, { status: 403 });
   }
   if (!request.headers.get('content-type')?.startsWith('application/json')) {

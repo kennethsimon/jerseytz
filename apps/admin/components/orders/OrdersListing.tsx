@@ -149,11 +149,11 @@ export function OrdersListing({ initialOrders, initialInventory, initialCatalogu
     {feedback}
 
     <dl className="inv-summary" aria-label="Order summary">
-      <div className="inv-stat"><dt>Total orders</dt><dd>{summary.total}</dd><small>{orders.drafts.length} drafts saved</small></div>
-      <div className="inv-stat"><dt>Awaiting payment</dt><dd>{summary.awaitingPayment}</dd><small>Pending or in review</small></div>
-      <div className="inv-stat"><dt>Awaiting processing</dt><dd>{summary.awaitingProcessing}</dd><small>Unfulfilled open orders</small></div>
-      <div className="inv-stat"><dt>Personalization pending</dt><dd>{summary.personalizationPending}</dd><small>{pendingJobs} active print jobs</small></div>
-      <div className="inv-stat"><dt>Ready to dispatch</dt><dd>{summary.readyToDispatch}</dd><small>{summary.outForDelivery} out for delivery</small></div>
+      <div className="inv-stat"><dt>Total orders</dt><dd>{summary.total}</dd><dd className="inv-stat-sub"><small>{orders.drafts.length} drafts saved</small></dd></div>
+      <div className="inv-stat"><dt>Awaiting payment</dt><dd>{summary.awaitingPayment}</dd><dd className="inv-stat-sub"><small>Pending or in review</small></dd></div>
+      <div className="inv-stat"><dt>Awaiting processing</dt><dd>{summary.awaitingProcessing}</dd><dd className="inv-stat-sub"><small>Unfulfilled open orders</small></dd></div>
+      <div className="inv-stat"><dt>Personalization pending</dt><dd>{summary.personalizationPending}</dd><dd className="inv-stat-sub"><small>{pendingJobs} active print jobs</small></dd></div>
+      <div className="inv-stat"><dt>Ready to dispatch</dt><dd>{summary.readyToDispatch}</dd><dd className="inv-stat-sub"><small>{summary.outForDelivery} out for delivery</small></dd></div>
     </dl>
 
     <section className="admin-panel catalog-table-panel" aria-busy={pending}>

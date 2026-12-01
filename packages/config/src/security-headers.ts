@@ -65,3 +65,27 @@ export function buildBaselineSecurityHeaders(options: {
 
   return headers;
 }
+
+/**
+ * Validates that a mutating HTTP request originates from the same origin as the target server,
+ * handling Next.js 16 dev-server `localhost` vs `127.0.0.1` URL normalization safely by verifying
+ * either exact `request.url` origin match or exact `Host` + protocol match.
+ */
+export function isSameOriginRequest(request: Pick<Request, 'url' | 'headers'>): boolean {
+  const originHeader = request.headers.get('origin');
+  if (!originHeader) return false;
+  try {
+    const originUrl = new URL(originHeader);
+    const reqUrl = new URL(request.url);
+    if (originUrl.origin === reqUrl.origin) {
+      return true;
+    }
+    const hostHeader = request.headers.get('host')?.trim();
+    if (hostHeader && originUrl.protocol === reqUrl.protocol && originUrl.host === hostHeader) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}

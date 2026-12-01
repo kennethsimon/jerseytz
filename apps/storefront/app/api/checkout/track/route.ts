@@ -1,4 +1,4 @@
-import { isPaymentSimulationEnabled } from '@jerseytz/config';
+import { isPaymentSimulationEnabled, isSameOriginRequest } from '@jerseytz/config';
 import { localOrdersRepository } from '@jerseytz/dev-persistence';
 import { normalizeTanzaniaPhone } from '../../../../lib/checkout/model';
 import { storefrontCatalogueDirectory } from '../../../../lib/local-catalogue';
@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   if (!isPaymentSimulationEnabled()) {
     return Response.json({ error: 'Order lookup is unavailable.' }, { status: 404 });
   }
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
 

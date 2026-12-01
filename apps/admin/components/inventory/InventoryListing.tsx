@@ -232,15 +232,15 @@ export function InventoryListing({ initialInventory, initialCatalogue, assets }:
     </div>}
 
     <dl className="inv-summary" aria-label="Inventory summary">
-      <div className="inv-stat"><dt>Units on hand</dt><dd>{summary.hasVerifiedStock ? summary.totalOnHand.toLocaleString('en-TZ') : '—'}</dd><small>{summary.trackedVariants} tracked variants</small></div>
-      <div className="inv-stat"><dt>Available units</dt><dd>{summary.hasVerifiedStock ? summary.availableUnits.toLocaleString('en-TZ') : '—'}</dd><small>Sellable stock</small></div>
-      <div className="inv-stat"><dt>Reserved units</dt><dd>{summary.hasVerifiedStock ? summary.reservedUnits.toLocaleString('en-TZ') : '—'}</dd><small>Pending fulfillment</small></div>
-      <div className="inv-stat"><dt>Low-stock variants</dt><dd>{summary.lowStockCount}</dd><small><Link href="/admin/inventory/low-stock" className="catalog-link">Review replenishment</Link></small></div>
-      <div className="inv-stat"><dt>Out-of-stock variants</dt><dd>{summary.outOfStockCount}</dd><small>Zero available</small></div>
+      <div className="inv-stat"><dt>Units on hand</dt><dd>{summary.hasVerifiedStock ? summary.totalOnHand.toLocaleString('en-TZ') : '—'}</dd><dd className="inv-stat-sub"><small>{summary.trackedVariants} tracked variants</small></dd></div>
+      <div className="inv-stat"><dt>Available units</dt><dd>{summary.hasVerifiedStock ? summary.availableUnits.toLocaleString('en-TZ') : '—'}</dd><dd className="inv-stat-sub"><small>Sellable stock</small></dd></div>
+      <div className="inv-stat"><dt>Reserved units</dt><dd>{summary.reservedUnits}</dd><dd className="inv-stat-sub"><small>Pending fulfillment</small></dd></div>
+      <div className="inv-stat"><dt>Low-stock variants</dt><dd>{summary.lowStockCount}</dd><dd className="inv-stat-sub"><small><Link href="/admin/inventory/low-stock" className="catalog-link">Review replenishment</Link></small></dd></div>
+      <div className="inv-stat"><dt>Out-of-stock variants</dt><dd>{summary.outOfStockCount}</dd><dd className="inv-stat-sub"><small>Zero available</small></dd></div>
       <div className="inv-stat">
         <dt>Inventory cost value</dt>
         <dd>{summary.valuedVariants > 0 ? formatPrice(summary.costValue) : '—'}</dd>
-        <small>{summary.valuedVariants === 0 ? 'Add product cost to calculate' : summary.costComplete ? 'Complete valuation' : `Partial (${summary.valuedVariants} variants with cost)`}</small>
+        <dd className="inv-stat-sub"><small>{summary.valuedVariants === 0 ? 'Add product cost to calculate' : summary.costComplete ? 'Complete valuation' : `Partial (${summary.valuedVariants} variants with cost)`}</small></dd>
       </div>
     </dl>
 

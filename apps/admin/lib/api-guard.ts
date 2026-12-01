@@ -1,4 +1,5 @@
 import 'server-only';
+import { isAdminPreviewEnabled, isSameOriginRequest } from '@jerseytz/config';
 import {
   assertPlainObject,
   isPlainObject,
@@ -7,6 +8,8 @@ import {
 } from '@jerseytz/contracts';
 import { canStaffAccessLocation } from './settings/model';
 import { resolveActiveStaffContext, type ResolvedStaffSessionContext } from './settings/server';
+
+export { isSameOriginRequest };
 
 export type StaffApiGuardResult =
   | { ok: true; ctx: ResolvedStaffSessionContext }
@@ -24,6 +27,9 @@ export async function authorizeStaffApi(
   requiredAnyOf: readonly GranularPermission[],
   options?: { locationIds?: readonly (string | undefined | null)[] },
 ): Promise<StaffApiGuardResult> {
+  if (!isAdminPreviewEnabled()) {
+    return { ok: false, response: new Response('Not Found', { status: 404 }) };
+  }
   const ctx = await resolveActiveStaffContext();
 
   const permitted = requiredAnyOf.some(perm => ctx.permissionsSet.has(perm));

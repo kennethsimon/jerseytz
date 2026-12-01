@@ -157,7 +157,7 @@ function Navigation({
 function Wordmark({ storeName = 'JerseyTZ', subtitle = 'Store management' }: { storeName?: string; subtitle?: string }) {
   const clean = storeName.replace(/\.$/, '');
   return (
-    <Link className="admin-brand" href="/admin" aria-label={`${clean} admin home`}>
+    <Link className="admin-brand" href="/admin">
       <span className="admin-brand-mark" aria-hidden="true">
         {clean.charAt(0).toUpperCase() || 'J'}
         <span>.</span>
@@ -339,13 +339,12 @@ export function AdminShell({
               <button
                 type="button"
                 className="admin-top-search"
-                aria-label="Search admin"
                 aria-haspopup="dialog"
                 onClick={() => search.current?.showModal()}
               >
-                <Search size={16} />
+                <Search size={16} aria-hidden="true" />
                 <span>Search admin</span>
-                <kbd>⌘ K</kbd>
+                <kbd aria-hidden="true">⌘ K</kbd>
               </button>
 
               <button

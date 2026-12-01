@@ -1,4 +1,4 @@
-import { isPaymentSimulationEnabled } from '@jerseytz/config';
+import { isPaymentSimulationEnabled, isSameOriginRequest } from '@jerseytz/config';
 import {
   activeFlashSaleIdSet,
   evaluateBasketDiscounts,
@@ -11,7 +11,7 @@ import {
 import { storefrontCatalogueDirectory } from '../../../../lib/local-catalogue';
 
 export async function POST(request: Request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
   try {

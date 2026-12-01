@@ -1,4 +1,6 @@
 import { cookies } from 'next/headers';
+import { unstable_rethrow } from 'next/navigation';
+import { isAdminPreviewEnabled, isSameOriginRequest } from '@jerseytz/config';
 import { serializeFormulaSafeCsv } from '../../../lib/analytics/reports';
 import { catalogueDirectory, localRepository } from '../../../lib/catalogue/repository';
 import { localCustomersRepository } from '../../../lib/customers/repository';
@@ -52,6 +54,9 @@ function ensurePerm(held: ReadonlySet<GranularPermission>, anyOf: readonly Granu
 }
 
 export async function GET(request: Request) {
+  if (!isAdminPreviewEnabled()) {
+    return new Response('Not Found', { status: 404 });
+  }
   try {
     const ctx = await resolveActiveStaffContext();
     const url = new URL(request.url);
@@ -233,6 +238,7 @@ export async function GET(request: Request) {
     ensurePerm(ctx.permissionsSet, ['settings.read', 'staff.read', 'roles.read', 'audit_logs.read']);
     return Response.json({ settings: ctx.settings, activeStaff: ctx.access });
   } catch (error) {
+    unstable_rethrow(error);
     if (error instanceof SettingsError) {
       return Response.json({ error: error.message }, { status: error.status });
     }
@@ -241,7 +247,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isAdminPreviewEnabled()) {
+    return new Response('Not Found', { status: 404 });
+  }
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
 
@@ -488,6 +497,7 @@ export async function POST(request: Request) {
 
     return Response.json(result);
   } catch (error) {
+    unstable_rethrow(error);
     if (error instanceof SettingsError || error instanceof InventoryError) {
       return Response.json({ error: error.message }, { status: error.status });
     }

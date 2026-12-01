@@ -82,16 +82,23 @@ export function readAdminOrigin(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 export function findMonorepoRoot(startDir: string = process.cwd()): string {
-  let current = resolve(startDir);
+  let current = resolve(/* turbopackIgnore: true */ startDir);
   for (let depth = 0; depth < 8; depth++) {
-    if (existsSync(join(current, 'pnpm-workspace.yaml'))) {
+    if (
+      existsSync(
+        /* turbopackIgnore: true */ join(
+          /* turbopackIgnore: true */ current,
+          'pnpm-workspace.yaml',
+        ),
+      )
+    ) {
       return current;
     }
     const parent = dirname(current);
     if (parent === current) break;
     current = parent;
   }
-  return resolve(startDir);
+  return resolve(/* turbopackIgnore: true */ startDir);
 }
 
 /**
@@ -118,11 +125,16 @@ export function resolveDevDataDirectory(
   }
 
   const root = findMonorepoRoot(startDir);
-  const canonical = join(root, '.dev-data');
-  if (existsSync(canonical)) return canonical;
+  const canonical = join(/* turbopackIgnore: true */ root, '.dev-data');
+  if (existsSync(/* turbopackIgnore: true */ canonical)) return canonical;
 
-  const legacyAdminCatalogue = join(root, 'apps', 'admin', '.catalogue');
-  if (existsSync(legacyAdminCatalogue)) return legacyAdminCatalogue;
+  const legacyAdminCatalogue = join(
+    /* turbopackIgnore: true */ root,
+    'apps',
+    'admin',
+    '.catalogue',
+  );
+  if (existsSync(/* turbopackIgnore: true */ legacyAdminCatalogue)) return legacyAdminCatalogue;
 
   return canonical;
 }
@@ -139,5 +151,5 @@ export function resolveStorefrontPublicDirectory(
     return configured;
   }
   const root = findMonorepoRoot(startDir);
-  return join(root, 'apps', 'storefront', 'public');
+  return join(/* turbopackIgnore: true */ root, 'apps', 'storefront', 'public');
 }

@@ -12,7 +12,8 @@ export function adminRepository(permission: 'catalogue:read' | 'catalogue:write'
 
 export const storefrontOrigin = () => readStorefrontOrigin();
 export const storefrontPublic = () => resolveStorefrontPublicDirectory();
-export const localAssetExists = (key: string) => existsSync(resolve(storefrontPublic(), '.' + key));
+export const localAssetExists = (key: string) =>
+  existsSync(/* turbopackIgnore: true */ resolve(/* turbopackIgnore: true */ storefrontPublic(), '.' + key));
 
 export async function localAssets() {
   const { readdir } = await import('node:fs/promises');

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { isPaymentSimulationEnabled } from '@jerseytz/config';
+import { isPaymentSimulationEnabled, isSameOriginRequest } from '@jerseytz/config';
 import {
   activeFlashSaleIdSet,
   calculateConfiguredTax,
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   if (!simulationEnabled()) {
     return Response.json({ error: 'Simulated payments are disabled in this environment.' }, { status: 404 });
   }
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
 

@@ -1,4 +1,7 @@
+import { unstable_rethrow } from 'next/navigation';
+import { isAdminPreviewEnabled } from '@jerseytz/config';
 import { requireAdminPreview } from '../../../lib/access';
+import { authorizeStaffApi, isSameOriginRequest } from '../../../lib/api-guard';
 import { buildFullAnalyticsReport } from '../../../lib/analytics/engine';
 import {
   ANALYTICS_TIMEZONE,
@@ -22,6 +25,9 @@ import { catalogueDirectory } from '../../../lib/catalogue/repository';
 import { resolveActiveStaffContext } from '../../../lib/settings/server';
 
 export async function GET(request: Request) {
+  if (!isAdminPreviewEnabled()) {
+    return new Response('Not Found', { status: 404 });
+  }
   const url = new URL(request.url);
   const queryObj = Object.fromEntries(url.searchParams.entries());
   const filters = parseAnalyticsFilters(queryObj);
@@ -218,14 +224,18 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!isAdminPreviewEnabled()) {
+    return new Response('Not Found', { status: 404 });
+  }
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
   try {
     const raw = await request.text();
     if (raw.length > 128_000) return Response.json({ error: 'Payload too large.' }, { status: 413 });
     const body = JSON.parse(raw) as { action?: string; revision?: number; payload?: Record<string, unknown> };
-    requireAdminPreview('reports:write');
+    const guard = await authorizeStaffApi(['reports.create', 'analytics.read']);
+    if (!guard.ok) return guard.response;
 
     const dir = catalogueDirectory(process.cwd());
     const repo = localReportsRepository(dir);
@@ -288,6 +298,7 @@ export async function POST(request: Request) {
 
     return Response.json(result);
   } catch (error) {
+    unstable_rethrow(error);
     if (error instanceof ReportError) {
       return Response.json({ error: error.message }, { status: error.status });
     }

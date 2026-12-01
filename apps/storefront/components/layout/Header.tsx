@@ -114,7 +114,7 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLang
           <span>{utilityTagline}</span>
           <div>
             {utilityLinks.map(([label, href]) => <Link href={href} key={`${label}-${href}`} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>)}
-            <button className="utility-language" aria-label="Language" onClick={onLanguage}>EN / SW <ChevronDown size={12} /></button>
+            <button className="utility-language" aria-label="EN / SW language" onClick={onLanguage}>EN / SW <ChevronDown size={12} aria-hidden="true" /></button>
             <span>{currency}</span>
           </div>
         </div>

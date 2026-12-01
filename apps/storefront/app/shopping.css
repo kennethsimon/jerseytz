@@ -109,7 +109,7 @@
 .shopping-summary dl { margin: 19px 0 17px; display: grid; gap: 10px; font-size: 13px; }
 .shopping-summary dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .shopping-summary dd { margin: 0; text-align: right; }
-.shopping-summary dl div:nth-last-child(2) dd { color: var(--muted); }
+.shopping-summary dl div:nth-last-child(2) dd { color: #626262; }
 .shopping-summary .shopping-estimate { margin-top: 5px; border-top: 1px solid #dedede; padding-top: 15px; font-size: 16px; font-weight: 780; }
 .shopping-summary .shopping-primary { width: 100%; justify-content: space-between; }
 .shopping-summary .shopping-text { display: flex; margin: 2px auto -7px; }

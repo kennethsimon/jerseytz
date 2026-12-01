@@ -6,6 +6,7 @@ out/
 coverage/
 playwright-report/
 test-results/
+/docs/implementation/screenshots/*.png
 *.tsbuildinfo
 next-env.d.ts
 
