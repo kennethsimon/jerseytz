@@ -19,6 +19,7 @@ export default tseslint.config(
       '**/.catalogue/**',
       '**/.preview/**',
       '**/next-env.d.ts',
+      'packages/api-client/src/generated/**',
     ],
   },
   js.configs.recommended,
@@ -181,6 +182,61 @@ export default tseslint.config(
                 'node:fs/*',
               ],
               message: '@jerseytz/domain may only depend on @jerseytz/contracts.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Enforce @jerseytz/api backend isolation from Next.js apps and dev-persistence
+  {
+    files: ['apps/api/**/*.{ts,mts,mjs}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@jerseytz/storefront',
+                '@jerseytz/storefront/*',
+                '@jerseytz/admin',
+                '@jerseytz/admin/*',
+                '@jerseytz/dev-persistence',
+                '@jerseytz/dev-persistence/*',
+                'react',
+                'react/*',
+                'next',
+                'next/*',
+              ],
+              message:
+                '@jerseytz/api must not import Next.js applications, React, or local dev-persistence.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Enforce @jerseytz/api-client transport purity
+  {
+    files: ['packages/api-client/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@jerseytz/storefront',
+                '@jerseytz/admin',
+                '@jerseytz/api',
+                '@jerseytz/dev-persistence',
+                '@nestjs/*',
+                '@prisma/*',
+                'node:fs',
+                'node:fs/*',
+              ],
+              message: '@jerseytz/api-client must remain an HTTP contract client.',
             },
           ],
         },

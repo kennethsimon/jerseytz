@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: workspaceRoot,
   poweredByHeader: false,
   transpilePackages: [
+    '@jerseytz/api-client',
     '@jerseytz/contracts',
     '@jerseytz/domain',
     '@jerseytz/config',

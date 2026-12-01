@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   transpilePackages: [
+    '@jerseytz/api-client',
     '@jerseytz/contracts',
     '@jerseytz/domain',
     '@jerseytz/config',
