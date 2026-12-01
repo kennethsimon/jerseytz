@@ -34,6 +34,19 @@ jobs:
       - name: Install workspace dependencies (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
+      - name: Build shared workspace packages
+        run: |
+          pnpm --filter @jerseytz/contracts build
+          pnpm --filter @jerseytz/domain build
+          pnpm --filter @jerseytz/config build
+
+      - name: Validate Prisma schema and generate Prisma Client
+        env:
+          DATABASE_URL: postgresql://jerseytz:ci_validate@127.0.0.1:5432/jerseytz?schema=public
+        run: |
+          pnpm db:validate
+          pnpm db:generate
+
       - name: Verify workspace architecture boundaries
         run: pnpm check:boundaries
 
@@ -46,14 +59,85 @@ jobs:
       - name: Run TypeScript typechecking across packages and apps
         run: pnpm typecheck
 
-      - name: Run shared-package, storefront, and 37 admin domain/RBAC tests
+      - name: Run shared-package, API client, API unit, storefront, and admin domain tests
         run: pnpm test
 
       - name: Run dependency security audit
         run: pnpm audit --audit-level=high
 
+  backend-integration-and-contracts:
+    name: Backend PostgreSQL, Redis, OpenAPI Drift & Docker Build
+    needs: quality-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.8-alpine
+        env:
+          POSTGRES_USER: jerseytz_ci
+          POSTGRES_PASSWORD: jerseytz_ci_password
+          POSTGRES_DB: jerseytz_ci
+          TZ: UTC
+          PGTZ: UTC
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd="pg_isready -U jerseytz_ci -d jerseytz_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 127.0.0.1:6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pinned pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js LTS with pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install workspace dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages and @jerseytz/api production bundle
+        run: |
+          pnpm --filter @jerseytz/contracts build
+          pnpm --filter @jerseytz/domain build
+          pnpm --filter @jerseytz/config build
+          pnpm build:api
+
+      - name: Verify OpenAPI specification and @jerseytz/api-client contract sync
+        run: pnpm api:client:check
+
+      - name: Run PostgreSQL 16 & Redis/BullMQ integration tests
+        env:
+          TEST_DATABASE_URL: postgresql://jerseytz_ci:jerseytz_ci_password@127.0.0.1:5432/jerseytz_ci?schema=public
+          TEST_REDIS_URL: redis://127.0.0.1:6379
+        run: pnpm test:api:integration
+
+      - name: Run @jerseytz/api HTTP E2E & live typed client tests
+        env:
+          TEST_DATABASE_URL: postgresql://jerseytz_ci:jerseytz_ci_password@127.0.0.1:5432/jerseytz_ci?schema=public
+          TEST_REDIS_URL: redis://127.0.0.1:6379
+        run: pnpm test:api:e2e
+
+      - name: Build production backend Docker image
+        run: docker build -f apps/api/Dockerfile -t jerseytz-api:ci .
+
   build-and-e2e:
-    name: Production Builds, Photo Verification & Playwright E2E
+    name: Frontend Production Builds, Photo Verification & Playwright E2E
     needs: quality-and-unit
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -72,6 +156,12 @@ jobs:
 
       - name: Install workspace dependencies (frozen lockfile)
         run: pnpm install --frozen-lockfile
+
+      - name: Build shared workspace packages
+        run: |
+          pnpm --filter @jerseytz/contracts build
+          pnpm --filter @jerseytz/domain build
+          pnpm --filter @jerseytz/config build
 
       - name: Build Storefront production bundle (no dev preview flags)
         env:
