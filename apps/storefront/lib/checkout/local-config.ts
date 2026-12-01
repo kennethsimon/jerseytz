@@ -1,8 +1,10 @@
 import 'server-only';
+import {
+  localDeliveryRepository,
+  localPaymentsRepository,
+  localSettingsRepository,
+} from '@jerseytz/dev-persistence';
 import { storefrontCatalogueDirectory } from '../local-catalogue';
-import { localDeliveryRepository } from '../../../admin/lib/delivery/repository';
-import { localPaymentsRepository } from '../../../admin/lib/payments/repository';
-import { localSettingsRepository } from '../../../admin/lib/settings/repository';
 import {
   checkoutConfiguration,
   type CheckoutConfiguration,
@@ -15,9 +17,13 @@ import { districtsFor, regions } from './tanzania';
 
 const norm = (value: string) => value.trim().toLowerCase();
 
-function buildDeliveryMethodsFromAdmin(deliveryState: Awaited<ReturnType<ReturnType<typeof localDeliveryRepository>['read']>>): DeliveryMethod[] {
+function buildDeliveryMethodsFromAdmin(
+  deliveryState: Awaited<ReturnType<ReturnType<typeof localDeliveryRepository>['read']>>,
+): DeliveryMethod[] {
   const activeZones = deliveryState.zones.filter(z => z.active);
-  const activeRates = deliveryState.rates.filter(r => r.active && activeZones.some(z => z.id === r.zoneId));
+  const activeRates = deliveryState.rates.filter(
+    r => r.active && activeZones.some(z => z.id === r.zoneId),
+  );
   if (!activeRates.length) return [...checkoutConfiguration.delivery];
 
   const regionIdByName = new Map(regions.map(r => [norm(r.label), r.id]));
@@ -30,17 +36,19 @@ function buildDeliveryMethodsFromAdmin(deliveryState: Awaited<ReturnType<ReturnT
     }
   }
 
-  const methodsByName = new Map<string, {
-    id: string;
-    label: string;
-    districtRates: Record<string, DeliveryRate>;
-    regionRates: Record<string, DeliveryRate>;
-    defaultRate?: DeliveryRate;
-    hasCountryFallback: boolean;
-    supportedRegions: Set<string>;
-  }>();
+  const methodsByName = new Map<
+    string,
+    {
+      id: string;
+      label: string;
+      districtRates: Record<string, DeliveryRate>;
+      regionRates: Record<string, DeliveryRate>;
+      defaultRate?: DeliveryRate;
+      hasCountryFallback: boolean;
+      supportedRegions: Set<string>;
+    }
+  >();
 
-  // Sort zones lowest-to-highest priority so higher priority zones overwrite lower ones
   const orderedZones = [...activeZones].sort((a, b) => a.priority - b.priority);
   for (const zone of orderedZones) {
     const zoneRates = activeRates.filter(r => r.zoneId === zone.id);
@@ -67,10 +75,13 @@ function buildDeliveryMethodsFromAdmin(deliveryState: Awaited<ReturnType<ReturnT
         methodsByName.set(methodKey, entry);
       }
 
-      const baseRate = rates.find(r => r.rateType !== 'free' && (r.minOrderValue === null || r.minOrderValue === 0))
-        ?? rates.find(r => r.rateType === 'free' && (r.minOrderValue === null || r.minOrderValue === 0))
-        ?? rates[0];
-      const freeTier = rates.find(r => r.rateType === 'free' && r.minOrderValue !== null && r.minOrderValue > 0);
+      const baseRate =
+        rates.find(r => r.rateType !== 'free' && (r.minOrderValue === null || r.minOrderValue === 0)) ??
+        rates.find(r => r.rateType === 'free' && (r.minOrderValue === null || r.minOrderValue === 0)) ??
+        rates[0];
+      const freeTier = rates.find(
+        r => r.rateType === 'free' && r.minOrderValue !== null && r.minOrderValue > 0,
+      );
       const mappedRate: DeliveryRate = {
         amount: baseRate.rateType === 'free' ? 0 : baseRate.amount,
         estimate: baseRate.estimate || undefined,
@@ -82,7 +93,8 @@ function buildDeliveryMethodsFromAdmin(deliveryState: Awaited<ReturnType<ReturnT
         entry.hasCountryFallback = true;
       } else if (zone.scope === 'regions') {
         for (const rName of zone.regions) {
-          const rId = regionIdByName.get(norm(rName)) ?? (regions.some(r => r.id === rName) ? rName : undefined);
+          const rId =
+            regionIdByName.get(norm(rName)) ?? (regions.some(r => r.id === rName) ? rName : undefined);
           if (rId) {
             entry.regionRates[rId] = mappedRate;
             entry.supportedRegions.add(rId);
@@ -109,7 +121,9 @@ function buildDeliveryMethodsFromAdmin(deliveryState: Awaited<ReturnType<ReturnT
       ...(Object.keys(entry.districtRates).length ? { districtRates: entry.districtRates } : {}),
       ...(Object.keys(entry.regionRates).length ? { regionRates: entry.regionRates } : {}),
       ...(entry.defaultRate ? { defaultRate: entry.defaultRate } : {}),
-      ...(!entry.hasCountryFallback && entry.supportedRegions.size ? { supportedRegions: [...entry.supportedRegions] } : {}),
+      ...(!entry.hasCountryFallback && entry.supportedRegions.size
+        ? { supportedRegions: [...entry.supportedRegions] }
+        : {}),
     });
   }
 
@@ -126,11 +140,6 @@ function buildDeliveryMethodsFromAdmin(deliveryState: Awaited<ReturnType<ReturnT
   return delivery.length ? delivery : [...checkoutConfiguration.delivery];
 }
 
-/**
- * Reads shared admin delivery & payment configuration in development mode
- * so storefront checkout reflects enabled methods and configured rates,
- * falling back to the default Tanzania configuration in static/preview builds.
- */
 export async function readLocalCheckoutConfiguration(): Promise<CheckoutConfiguration> {
   if (process.env.NODE_ENV !== 'development') return checkoutConfiguration;
   const dir = storefrontCatalogueDirectory();
@@ -141,7 +150,8 @@ export async function readLocalCheckoutConfiguration(): Promise<CheckoutConfigur
   ]);
 
   const rawDelivery = buildDeliveryMethodsFromAdmin(deliveryState);
-  const pickupAllowed = sysSettings.features.customerPickup && sysSettings.checkout.customerPickupEnabled;
+  const pickupAllowed =
+    sysSettings.features.customerPickup && sysSettings.checkout.customerPickupEnabled;
   const delivery = pickupAllowed ? rawDelivery : rawDelivery.filter(d => d.kind !== 'pickup');
 
   const payments: PaymentMethod[] = [];
@@ -162,13 +172,15 @@ export async function readLocalCheckoutConfiguration(): Promise<CheckoutConfigur
     policy: {
       availabilityMode: sysSettings.maintenance.availabilityMode,
       availabilityMessage: sysSettings.maintenance.message,
-      guestCheckoutEnabled: sysSettings.features.guestCheckout && sysSettings.checkout.guestCheckoutEnabled,
+      guestCheckoutEnabled:
+        sysSettings.features.guestCheckout && sysSettings.checkout.guestCheckoutEnabled,
       requireEmail: sysSettings.checkout.requireEmail,
       requireWard: sysSettings.checkout.requireWard,
       allowOrderNotes: sysSettings.checkout.allowOrderNotes,
       requireTermsAcceptance: sysSettings.checkout.requireTermsAcceptance,
       showMarketingConsent: sysSettings.checkout.showMarketingConsent,
-      discountCodesEnabled: sysSettings.features.discountCodes && sysSettings.checkout.discountCodesEnabled,
+      discountCodesEnabled:
+        sysSettings.features.discountCodes && sysSettings.checkout.discountCodesEnabled,
     },
   };
 }

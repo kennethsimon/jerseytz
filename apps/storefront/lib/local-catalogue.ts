@@ -1,12 +1,14 @@
 import { cache } from 'react';
-import { join } from 'node:path';
 import { connection } from 'next/server';
-import { catalogueDirectory, localRepository } from '../../admin/lib/catalogue/repository';
-import { publishedCatalogue } from '../../admin/lib/catalogue/public';
-import { localInventoryRepository } from '../../admin/lib/inventory/repository';
-import { localSettingsRepository } from '../../admin/lib/settings/repository';
+import {
+  localInventoryRepository,
+  localRepository,
+  localSettingsRepository,
+  publishedCatalogue,
+  resolveDevDataDirectory,
+} from '@jerseytz/dev-persistence';
 
-export const storefrontCatalogueDirectory = () => catalogueDirectory(join(process.cwd(), '..', 'admin'));
+export const storefrontCatalogueDirectory = () => resolveDevDataDirectory();
 
 export const readStoreCatalogue = cache(async () => {
   if (process.env.NODE_ENV !== 'development') return undefined;

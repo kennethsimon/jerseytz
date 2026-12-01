@@ -1,27 +1,39 @@
+import { isPaymentSimulationEnabled } from '@jerseytz/config';
+import type { SubscriptionSource } from '@jerseytz/contracts';
+import {
+  localCustomersRepository,
+  localMarketingRepository,
+  MarketingError,
+  subscribeNewsletter,
+} from '@jerseytz/dev-persistence';
 import { storefrontCatalogueDirectory } from '../../../../lib/local-catalogue';
-import { localCustomersRepository } from '../../../../../admin/lib/customers/repository';
-import { MarketingError, subscribeNewsletter } from '../../../../../admin/lib/marketing/operations';
-import { localMarketingRepository } from '../../../../../admin/lib/marketing/repository';
-import type { SubscriptionSource } from '../../../../../admin/lib/marketing/model';
 
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV !== 'development' && process.env.JERSEYTZ_SIMULATE_PAYMENTS !== 'true') {
-    return Response.json({
-      error: 'Newsletter subscriptions require production marketing persistence to be connected.',
-    }, { status: 503 });
+  if (!isPaymentSimulationEnabled()) {
+    return Response.json(
+      {
+        error: 'Newsletter subscriptions require production marketing persistence to be connected.',
+      },
+      { status: 503 },
+    );
   }
   if (request.headers.get('origin') !== new URL(request.url).origin) {
     return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
 
   try {
-    const body = await request.json() as { email?: string; explicitConsent?: boolean; source?: string };
+    const body = (await request.json()) as {
+      email?: string;
+      explicitConsent?: boolean;
+      source?: string;
+    };
     const dir = storefrontCatalogueDirectory();
     const mktRepo = localMarketingRepository(dir);
     const custRepo = localCustomersRepository(dir);
     const [current, customers] = await Promise.all([mktRepo.read(), custRepo.read()]);
 
-    const source: SubscriptionSource = body.source === 'storefront-footer' ? 'storefront-footer' : 'homepage-newsletter';
+    const source: SubscriptionSource =
+      body.source === 'storefront-footer' ? 'storefront-footer' : 'homepage-newsletter';
     const result = await mktRepo.mutate(current.revision, state => {
       const sub = subscribeNewsletter(state, {
         email: String(body.email ?? ''),

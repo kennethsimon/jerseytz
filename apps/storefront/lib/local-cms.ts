@@ -1,42 +1,20 @@
 import 'server-only';
 import { cache } from 'react';
 import { connection } from 'next/server';
-import { storefrontCatalogueDirectory } from './local-catalogue';
-import { localStorefrontRepository } from '../../admin/lib/storefront/repository';
-import { localMarketingRepository } from '../../admin/lib/marketing/repository';
-import { localOrdersRepository } from '../../admin/lib/orders/repository';
+import type { PublicStorefrontCms } from '@jerseytz/contracts';
 import {
+  effectiveFlashSaleStatus,
   isScheduleActive,
+  localMarketingRepository,
+  localOrdersRepository,
+  localSettingsRepository,
+  localStorefrontRepository,
   resolveActiveAnnouncements,
-  type Announcement,
-  type ContentPage,
-  type FaqCategoryRecord,
-  type HomepageSection,
-  type NavigationConfig,
-  type PageRedirect,
-  type SeoConfig,
-  type SizeChartRecord,
-  type StorefrontSettings,
-} from '../../admin/lib/storefront/model';
-import { effectiveFlashSaleStatus, type FlashSale } from '../../admin/lib/marketing/model';
-import { toPublicStoreConfiguration, type PublicStoreConfiguration } from '../../admin/lib/settings/model';
-import { localSettingsRepository } from '../../admin/lib/settings/repository';
+  toPublicStoreConfiguration,
+} from '@jerseytz/dev-persistence';
+import { storefrontCatalogueDirectory } from './local-catalogue';
 
-export type PublicStorefrontCms = {
-  sections: HomepageSection[];
-  announcements: Announcement[];
-  navigation: NavigationConfig;
-  settings: StorefrontSettings;
-  seo: SeoConfig;
-  pages: ContentPage[];
-  redirects: PageRedirect[];
-  faqs: FaqCategoryRecord[];
-  sizeGuides: SizeChartRecord[];
-  activeFlashSales: FlashSale[];
-  bestSellerProductIds: string[];
-  uploadedMediaKeys: string[];
-  storeConfig?: PublicStoreConfiguration;
-};
+export type { PublicStorefrontCms } from '@jerseytz/contracts';
 
 /**
  * Server-side published storefront CMS reader.
@@ -65,12 +43,14 @@ export const readPublicStorefrontCms = cache(async (): Promise<PublicStorefrontC
     return true;
   });
 
-  // Compute verified best-selling product IDs from actual paid non-cancelled orders
   const salesByProduct = new Map<string, number>();
   for (const order of orders.orders) {
     if (order.status !== 'cancelled' && order.paymentStatus === 'paid') {
       for (const item of order.items) {
-        salesByProduct.set(item.snapshot.productId, (salesByProduct.get(item.snapshot.productId) ?? 0) + item.quantity);
+        salesByProduct.set(
+          item.snapshot.productId,
+          (salesByProduct.get(item.snapshot.productId) ?? 0) + item.quantity,
+        );
       }
     }
   }

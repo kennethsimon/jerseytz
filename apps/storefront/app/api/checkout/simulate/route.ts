@@ -1,23 +1,26 @@
 import { randomUUID } from 'node:crypto';
-import { storefrontCatalogueDirectory } from '../../../../lib/local-catalogue';
-import { localRepository } from '../../../../../admin/lib/catalogue/repository';
-import { DEFAULT_LOCATION_ID } from '../../../../../admin/lib/inventory/model';
-import { localOrdersRepository } from '../../../../../admin/lib/orders/repository';
-import { createOrder, OrderError } from '../../../../../admin/lib/orders/operations';
-import { localDiscountsRepository } from '../../../../../admin/lib/discounts/repository';
-import { evaluateBasketDiscounts, type EvaluableBasketLine } from '../../../../../admin/lib/discounts/model';
-import { recordOrderDiscountRedemptions } from '../../../../../admin/lib/discounts/operations';
-import { localMarketingRepository } from '../../../../../admin/lib/marketing/repository';
-import { activeFlashSaleIdSet } from '../../../../../admin/lib/marketing/model';
-import { calculateConfiguredTax } from '../../../../../admin/lib/settings/model';
-import { localSettingsRepository } from '../../../../../admin/lib/settings/repository';
-import { localPaymentsRepository } from '../../../../../admin/lib/payments/repository';
+import { isPaymentSimulationEnabled } from '@jerseytz/config';
 import {
+  activeFlashSaleIdSet,
+  calculateConfiguredTax,
+  createOrder,
   createPaymentTransaction,
+  DEFAULT_LOCATION_ID,
+  evaluateBasketDiscounts,
+  localDiscountsRepository,
+  localMarketingRepository,
+  localOrdersRepository,
+  localPaymentsRepository,
+  localRepository,
+  localSettingsRepository,
+  OrderError,
   PaymentError,
+  recordOrderDiscountRedemptions,
   transitionPaymentStatus,
-} from '../../../../../admin/lib/payments/operations';
-import type { PaymentMethodId } from '../../../../../admin/lib/payments/model';
+  type EvaluableBasketLine,
+  type PaymentMethodId,
+} from '@jerseytz/dev-persistence';
+import { storefrontCatalogueDirectory } from '../../../../lib/local-catalogue';
 import { readLocalCheckoutConfiguration } from '../../../../lib/checkout/local-config';
 import {
   normalizeMobileMoneyPhone,
@@ -29,8 +32,7 @@ import {
 } from '../../../../lib/checkout/model';
 import { districtsFor, regions, wardsFor } from '../../../../lib/checkout/tanzania';
 
-const simulationEnabled = () =>
-  process.env.NODE_ENV === 'development' || process.env.JERSEYTZ_SIMULATE_PAYMENTS === 'true';
+const simulationEnabled = () => isPaymentSimulationEnabled();
 
 type IncomingItem = {
   productId: string;
