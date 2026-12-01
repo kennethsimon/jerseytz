@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ProductGrid } from '../../../components/products/ProductGrid';
 import { PurchasePanel } from '../../../components/products/PurchasePanel';
+import { serializeSafeJsonLd } from '@jerseytz/domain';
 import { brands, formatPrice, jerseyTypes, products, type Product } from '../../../lib/catalogue';
 import { readStoreCatalogue } from '../../../lib/local-catalogue';
 import { readPublicStorefrontCms } from '../../../lib/local-cms';
@@ -99,8 +100,8 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="shell pdp-page">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSafeJsonLd(productJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSafeJsonLd(breadcrumbJsonLd) }} />
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link><ChevronRight size={12} aria-hidden="true" />
         <Link href="/shop">Shop</Link><ChevronRight size={12} aria-hidden="true" />

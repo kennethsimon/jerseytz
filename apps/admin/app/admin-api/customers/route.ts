@@ -1,3 +1,5 @@
+import type { GranularPermission } from '@jerseytz/contracts';
+import { authorizeStaffApi } from '../../../lib/api-guard';
 import { boundedBody } from '../../../lib/catalogue/request';
 import {
   addCustomerNote,
@@ -19,14 +21,34 @@ import {
 } from '../../../lib/customers/operations';
 import { adminCustomersRepository } from '../../../lib/customers/server';
 
+const ACTION_PERMISSIONS: Record<string, readonly GranularPermission[]> = {
+  'customer-save': ['customers.create', 'customers.update'],
+  'customer-archive': ['customers.update'],
+  'address-save': ['customers.update'],
+  'address-delete': ['customers.update'],
+  'address-default': ['customers.update'],
+  'customer-note': ['customers.update'],
+  'customer-tags': ['customers.update'],
+  'customer-prefs': ['customers.manage_consent', 'customers.update'],
+  'segment-save': ['customers.manage_segments'],
+  'segment-delete': ['customers.manage_segments'],
+  'ticket-create': ['support.create'],
+  'ticket-message': ['support.respond'],
+  'ticket-update': ['support.respond', 'support.assign', 'support.close'],
+  'template-save': ['support.respond'],
+  'template-delete': ['support.respond'],
+};
+
 export async function GET() {
+  const guard = await authorizeStaffApi(['customers.read', 'support.read']);
+  if (!guard.ok) return guard.response;
+
   const { customers: custRepo, orders: ordRepo } = adminCustomersRepository('customers:read');
   const [customers, orders] = await Promise.all([custRepo.read(), ordRepo.read()]);
   return Response.json({ customers, orders });
 }
 
 export async function POST(request: Request) {
-  const { customers: custRepo } = adminCustomersRepository('customers:write');
   if (request.headers.get('origin') !== new URL(request.url).origin) {
     return Response.json({ error: 'This write must originate from the admin app.' }, { status: 403 });
   }
@@ -37,12 +59,23 @@ export async function POST(request: Request) {
   try {
     const raw = await boundedBody(request, 4 * 1024 * 1024);
     let body;
-    try { body = JSON.parse(new TextDecoder().decode(raw)); }
-    catch { throw new CustomerError('Invalid JSON payload.'); }
+    try {
+      body = JSON.parse(new TextDecoder().decode(raw));
+    } catch {
+      throw new CustomerError('Invalid JSON payload.');
+    }
     if (!body || typeof body.revision !== 'number' || typeof body.action !== 'string') {
       throw new CustomerError('Missing revision or action.');
     }
 
+    const perms = ACTION_PERMISSIONS[body.action];
+    if (!perms) {
+      throw new CustomerError(`Unsupported customer/support action: ${body.action}`);
+    }
+    const guard = await authorizeStaffApi(perms);
+    if (!guard.ok) return guard.response;
+
+    const { customers: custRepo } = adminCustomersRepository('customers:write');
     const result = await custRepo.mutate(body.revision, current => {
       switch (body.action) {
         case 'customer-save': {
@@ -52,17 +85,41 @@ export async function POST(request: Request) {
         case 'customer-archive':
           return { state: archiveCustomer(current, body.payload.customerId) };
         case 'address-save':
-          return { state: saveCustomerAddress(current, body.payload.customerId, body.payload.address) };
+          return {
+            state: saveCustomerAddress(current, body.payload.customerId, body.payload.address),
+          };
         case 'address-delete':
-          return { state: deleteCustomerAddress(current, body.payload.customerId, body.payload.addressId) };
+          return {
+            state: deleteCustomerAddress(current, body.payload.customerId, body.payload.addressId),
+          };
         case 'address-default':
-          return { state: setDefaultCustomerAddress(current, body.payload.customerId, body.payload.addressId) };
+          return {
+            state: setDefaultCustomerAddress(
+              current,
+              body.payload.customerId,
+              body.payload.addressId,
+            ),
+          };
         case 'customer-note':
           return { state: addCustomerNote(current, body.payload.customerId, body.payload.text) };
         case 'customer-tags':
-          return { state: updateCustomerTags(current, body.payload.customerIds, body.payload.mode, body.payload.tags) };
+          return {
+            state: updateCustomerTags(
+              current,
+              body.payload.customerIds,
+              body.payload.mode,
+              body.payload.tags,
+            ),
+          };
         case 'customer-prefs':
-          return { state: updateCustomerPreferencesAndConsent(current, body.payload.customerId, body.payload.preferences, body.payload.consent) };
+          return {
+            state: updateCustomerPreferencesAndConsent(
+              current,
+              body.payload.customerId,
+              body.payload.preferences,
+              body.payload.consent,
+            ),
+          };
         case 'segment-save': {
           const res = saveSegment(current, body.payload);
           return { state: res.state, meta: { segmentId: res.segment.id } };
@@ -95,6 +152,9 @@ export async function POST(request: Request) {
       );
     }
     console.error(error);
-    return Response.json({ error: 'The local customer repository could not save your changes.' }, { status: 500 });
+    return Response.json(
+      { error: 'The local customer repository could not save your changes.' },
+      { status: 500 },
+    );
   }
 }

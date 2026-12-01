@@ -1,22 +1,50 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
+import { isAdminPreviewEnabled } from '@jerseytz/config';
 import type { GranularPermission } from './settings/permissions';
 
 export type LegacyStaffPermission =
-  | 'dashboard:read' | 'catalogue:read' | 'catalogue:write'
-  | 'inventory:read' | 'inventory:write' | 'orders:read' | 'orders:write'
-  | 'customers:read' | 'customers:write' | 'payments:read' | 'payments:write'
-  | 'delivery:read' | 'delivery:write'
-  | 'marketing:read' | 'marketing:write' | 'subscribers:export'
-  | 'cms:read' | 'cms:write' | 'cms:publish' | 'media:write' | 'seo:write'
-  | 'analytics:read' | 'finance:read' | 'customers:analytics' | 'reports:read' | 'reports:write'
-  | 'settings:read' | 'settings:write' | 'staff:read' | 'staff:write';
+  | 'dashboard:read'
+  | 'catalogue:read'
+  | 'catalogue:write'
+  | 'inventory:read'
+  | 'inventory:write'
+  | 'orders:read'
+  | 'orders:write'
+  | 'customers:read'
+  | 'customers:write'
+  | 'payments:read'
+  | 'payments:write'
+  | 'delivery:read'
+  | 'delivery:write'
+  | 'marketing:read'
+  | 'marketing:write'
+  | 'subscribers:export'
+  | 'cms:read'
+  | 'cms:write'
+  | 'cms:publish'
+  | 'media:write'
+  | 'seo:write'
+  | 'analytics:read'
+  | 'finance:read'
+  | 'customers:analytics'
+  | 'reports:read'
+  | 'reports:write'
+  | 'settings:read'
+  | 'settings:write'
+  | 'staff:read'
+  | 'staff:write';
 
 export type StaffPermission = LegacyStaffPermission | GranularPermission;
-export type StaffSession = Readonly<{ id: string; name: string; roleLabel: string; permissions: readonly StaffPermission[]; expiresAt: string }>;
+export type StaffSession = Readonly<{
+  id: string;
+  name: string;
+  roleLabel: string;
+  permissions: readonly StaffPermission[];
+  expiresAt: string;
+}>;
 
 export interface StaffAuthentication {
-  // Resolve the session and permissions using the staff service on the server.
   readStaffSession(): Promise<StaffSession | null>;
 }
 
@@ -35,22 +63,44 @@ export type PreviewAccess = Readonly<{
 }>;
 
 const legacySet = new Set<string>([
-  'dashboard:read', 'catalogue:read', 'catalogue:write',
-  'inventory:read', 'inventory:write', 'orders:read', 'orders:write',
-  'customers:read', 'customers:write', 'payments:read', 'payments:write',
-  'delivery:read', 'delivery:write',
-  'marketing:read', 'marketing:write', 'subscribers:export',
-  'cms:read', 'cms:write', 'cms:publish', 'media:write', 'seo:write',
-  'analytics:read', 'finance:read', 'customers:analytics', 'reports:read', 'reports:write',
-  'settings:read', 'settings:write', 'staff:read', 'staff:write',
+  'dashboard:read',
+  'catalogue:read',
+  'catalogue:write',
+  'inventory:read',
+  'inventory:write',
+  'orders:read',
+  'orders:write',
+  'customers:read',
+  'customers:write',
+  'payments:read',
+  'payments:write',
+  'delivery:read',
+  'delivery:write',
+  'marketing:read',
+  'marketing:write',
+  'subscribers:export',
+  'cms:read',
+  'cms:write',
+  'cms:publish',
+  'media:write',
+  'seo:write',
+  'analytics:read',
+  'finance:read',
+  'customers:analytics',
+  'reports:read',
+  'reports:write',
+  'settings:read',
+  'settings:write',
+  'staff:read',
+  'staff:write',
 ]);
 
 /**
- * Fails closed whenever NODE_ENV !== 'development' or JERSEYTZ_ADMIN_PREVIEW !== '1'.
- * Never grants production access through development preview fixtures.
+ * Fails closed (`notFound()`) whenever `NODE_ENV !== 'development'` or `JERSEYTZ_ADMIN_PREVIEW !== '1'`,
+ * and throws a fatal startup configuration error if mock flags are present in staging/production.
  */
 export function assertDevelopmentPreviewEnabled(): void {
-  if (process.env.NODE_ENV !== 'development' || process.env.JERSEYTZ_ADMIN_PREVIEW !== '1') {
+  if (!isAdminPreviewEnabled()) {
     notFound();
   }
 }

@@ -1,3 +1,5 @@
+import type { GranularPermission } from '@jerseytz/contracts';
+import { authorizeStaffApi } from '../../../lib/api-guard';
 import { boundedBody } from '../../../lib/catalogue/request';
 import {
   createShipment,
@@ -15,14 +17,30 @@ import {
 } from '../../../lib/delivery/operations';
 import { adminDeliveryRepository } from '../../../lib/delivery/server';
 
+const ACTION_PERMISSIONS: Record<string, readonly GranularPermission[]> = {
+  'zone-save': ['settings.manage', 'fulfillment.prepare'],
+  'zone-duplicate': ['settings.manage', 'fulfillment.prepare'],
+  'zone-delete': ['settings.manage'],
+  'rate-save': ['settings.manage', 'fulfillment.prepare'],
+  'rate-delete': ['settings.manage'],
+  'provider-save': ['settings.manage', 'integrations.manage'],
+  'provider-delete': ['settings.manage', 'integrations.manage'],
+  'shipment-create': ['fulfillment.dispatch'],
+  'shipment-transition': ['fulfillment.update_tracking', 'fulfillment.dispatch'],
+  'shipment-exception': ['fulfillment.manage_exceptions'],
+  'settings-save': ['settings.manage'],
+};
+
 export async function GET() {
+  const guard = await authorizeStaffApi(['fulfillment.read', 'settings.read']);
+  if (!guard.ok) return guard.response;
+
   const { delivery: delRepo, orders: ordRepo } = adminDeliveryRepository('delivery:read');
   const [delivery, orders] = await Promise.all([delRepo.read(), ordRepo.read()]);
   return Response.json({ delivery, orders });
 }
 
 export async function POST(request: Request) {
-  const { delivery: delRepo, orders: ordRepo } = adminDeliveryRepository('delivery:write');
   if (request.headers.get('origin') !== new URL(request.url).origin) {
     return Response.json({ error: 'This write must originate from the admin app.' }, { status: 403 });
   }
@@ -32,12 +50,23 @@ export async function POST(request: Request) {
   try {
     const raw = await boundedBody(request, 4 * 1024 * 1024);
     let body;
-    try { body = JSON.parse(new TextDecoder().decode(raw)); }
-    catch { throw new DeliveryError('Invalid JSON payload.'); }
+    try {
+      body = JSON.parse(new TextDecoder().decode(raw));
+    } catch {
+      throw new DeliveryError('Invalid JSON payload.');
+    }
     if (!body || typeof body.revision !== 'number' || typeof body.action !== 'string') {
       throw new DeliveryError('Missing delivery revision or action.');
     }
 
+    const perms = ACTION_PERMISSIONS[body.action];
+    if (!perms) {
+      throw new DeliveryError(`Unsupported delivery action: ${body.action}`);
+    }
+    const guard = await authorizeStaffApi(perms);
+    if (!guard.ok) return guard.response;
+
+    const { delivery: delRepo, orders: ordRepo } = adminDeliveryRepository('delivery:write');
     const orders = await ordRepo.read();
     const result = await delRepo.mutate(body.revision, current => {
       switch (body.action) {
@@ -73,8 +102,13 @@ export async function POST(request: Request) {
     });
     return Response.json(result);
   } catch (error) {
-    if (error instanceof DeliveryError) return Response.json({ error: error.message }, { status: error.status });
+    if (error instanceof DeliveryError) {
+      return Response.json({ error: error.message }, { status: error.status });
+    }
     console.error(error);
-    return Response.json({ error: 'The local delivery repository could not save your changes.' }, { status: 500 });
+    return Response.json(
+      { error: 'The local delivery repository could not save your changes.' },
+      { status: 500 },
+    );
   }
 }

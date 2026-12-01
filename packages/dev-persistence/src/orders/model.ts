@@ -1,3 +1,5 @@
+import type { AppliedOrderDiscountSnapshot } from '@jerseytz/contracts';
+
 export const orderStatuses = [
   ['open', 'Open'],
   ['completed', 'Completed'],
@@ -322,17 +324,7 @@ export type AdminOrder = {
     amount: number;
   } | null;
   total: number;
-  appliedDiscounts?: {
-    discountId: string;
-    code: string;
-    title: string;
-    method: string;
-    type: string;
-    merchandiseDiscount: number;
-    deliveryDiscount: number;
-    eligibleLineIds: string[];
-    summary: string;
-  }[];
+  appliedDiscounts?: AppliedOrderDiscountSnapshot[];
   packingChecklist: PackingChecklist;
   fulfillments: FulfillmentRecord[];
   notes: OrderNote[];
