@@ -1,6 +1,6 @@
 'use client';
 
-import type { PublishedCatalogue } from '../../../admin/lib/catalogue/public';
+import type { PublishedCatalogue } from '@jerseytz/contracts';
 import type { Product } from '../../lib/catalogue';
 import type { PublicStorefrontCms } from '../../lib/local-cms';
 import { createContext, useContext } from 'react';

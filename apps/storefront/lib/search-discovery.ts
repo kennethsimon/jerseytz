@@ -1,4 +1,4 @@
-import type { PublishedCatalogue } from '../../admin/lib/catalogue/public';
+import type { PublishedCatalogue } from '@jerseytz/contracts';
 import { brands, collections, leagues, products, type Product } from './catalogue';
 import { normalizeSearch, searchHref, searchProducts } from './search';
 

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import type { PublishedCatalogue } from '../../../admin/lib/catalogue/public';
+import type { PublishedCatalogue } from '@jerseytz/contracts';
 import { defaultLocale, locales, products as seedProducts, type Product } from '../../lib/catalogue';
 import type { PublicStorefrontCms } from '../../lib/local-cms';
 import { authRoutes } from '../../lib/auth/routes';

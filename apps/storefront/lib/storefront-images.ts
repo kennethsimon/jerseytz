@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PublishedCatalogue } from '../../admin/lib/catalogue/public';
+import type { PublishedCatalogue } from '@jerseytz/contracts';
 import { brands, collections, products } from './catalogue';
 
 import {

@@ -1,6 +1,6 @@
 'use client';
 
-import { defaultHomepageSections } from '../../../admin/lib/storefront/model';
+import { defaultHomepageSections } from '@jerseytz/contracts';
 import { useStorefront } from '../layout/StorefrontContext';
 import { ProductSection } from '../products/ProductGrid';
 import {

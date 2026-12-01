@@ -1,4 +1,4 @@
-import type { PublishedCatalogue } from '../../admin/lib/catalogue/public';
+import type { PublishedCatalogue } from '@jerseytz/contracts';
 import { brands, categories, jerseyTypes, leagues, products, sizes, type Product } from './catalogue';
 import { cleanSearch } from './search';
 import { editorialRoutes, storefrontConfig } from './storefront-config';

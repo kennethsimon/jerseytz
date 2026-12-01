@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import type { PublishedCatalogue } from '../../../admin/lib/catalogue/public';
+import type { PublishedCatalogue } from '@jerseytz/contracts';
 import { products } from '../../lib/catalogue';
 import { collections, editorialPhotos, story } from '../../lib/support/editorial';
 import { storefrontConfig } from '../../lib/storefront-config';

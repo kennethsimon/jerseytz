@@ -9,9 +9,7 @@ import nationalPhoto from '../../public/images/storefront/national.webp';
 import retroPhoto from '../../public/images/storefront/retro.webp';
 import lifestylePhoto from '../../public/images/storefront/lifestyle.webp';
 import campaignPhoto from '../../public/images/storefront/promo.webp';
-import type { PublishedCatalogue } from '../../../admin/lib/catalogue/public';
-import type { FlashSale } from '../../../admin/lib/marketing/model';
-import type { HomepageSection } from '../../../admin/lib/storefront/model';
+import type { FlashSale, HomepageSection, PublishedCatalogue } from '@jerseytz/contracts';
 import { brands, collections, type Collection, type Product } from '../../lib/catalogue';
 import {
   brandImage, collectionImage, editorialHeroImage, heroImage, mobileEditorialHeroImage, mobileHeroImage, promoImage,

@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
-import type { ContentPage } from '../../../../admin/lib/storefront/model';
+import type { ContentPage } from '@jerseytz/contracts';
 import { Catalogue } from '../../../components/shop/Catalogue';
 import { ContactPage } from '../../../components/support/ContactPage';
 import { CollectionsPage, NewArrivalsPage, RetroPage, StoryPage } from '../../../components/support/EditorialPages';

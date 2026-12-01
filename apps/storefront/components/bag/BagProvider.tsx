@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { BasketDiscountEvaluation } from '../../../admin/lib/discounts/model';
+import type { BasketDiscountEvaluation } from '@jerseytz/contracts';
 import type { Product } from '../../lib/catalogue';
 import { bagItemKey, readBagSnapshot, updateBag, type BagItem } from '../../lib/bag';
 

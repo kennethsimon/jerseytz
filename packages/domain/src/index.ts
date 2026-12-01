@@ -1,1 +1,9 @@
-export const DOMAIN_PACKAGE_VERSION = '0.1.0';
+export * from './money/index.ts';
+export * from './geography/index.ts';
+export * from './personalization/index.ts';
+export * from './catalogue/index.ts';
+export * from './inventory/index.ts';
+export * from './delivery/index.ts';
+export * from './discounts/index.ts';
+export * from './orders/index.ts';
+export * from './validation/index.ts';
