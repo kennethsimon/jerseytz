@@ -9,3 +9,5 @@ pnpm-lock.yaml
 apps/**/.catalogue/
 apps/**/.preview/
 packages/domain/src/geography/tanzania-locations.json
+apps/api/openapi.json
+packages/api-client/src/generated/
