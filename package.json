@@ -24,7 +24,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "format": "prettier --no-error-on-unmatched-pattern --write \"**/*.{ts,tsx,mts,mjs,json,md,yml,yaml,css}\"",
-    "format:check": "prettier --no-error-on-unmatched-pattern --check \"packages/**/*.{ts,mts,json}\" \"tests/**/*.{ts,mts}\" \"scripts/**/*.{mjs,ts}\" \"*.{mjs,ts,json,yml,yaml}\"",
+    "format:check": "prettier --no-error-on-unmatched-pattern --check \"packages/**/*.{ts,mts,json}\" \"tests/**/*.{ts,mts}\" \"scripts/**/*.{mjs,ts}\" \".github/workflows/*.{yml,yaml}\" \"*.{mjs,ts,json,yml,yaml}\"",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check": "pnpm check:boundaries && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },

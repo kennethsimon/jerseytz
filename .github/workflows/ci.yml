@@ -1,0 +1,119 @@
+name: CI Quality Gates
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  quality-and-unit:
+    name: Boundaries, Lint, Typecheck, Unit Tests & Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pinned pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js LTS with pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install workspace dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify workspace architecture boundaries
+        run: pnpm check:boundaries
+
+      - name: Run ESLint across workspace
+        run: pnpm lint
+
+      - name: Check Prettier formatting
+        run: pnpm format:check
+
+      - name: Run TypeScript typechecking across packages and apps
+        run: pnpm typecheck
+
+      - name: Run shared-package, storefront, and 37 admin domain/RBAC tests
+        run: pnpm test
+
+      - name: Run dependency security audit
+        run: pnpm audit --audit-level=high
+
+  build-and-e2e:
+    name: Production Builds, Photo Verification & Playwright E2E
+    needs: quality-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pinned pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js LTS with pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install workspace dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Storefront production bundle (no dev preview flags)
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3102
+        run: |
+          unset JERSEYTZ_ADMIN_PREVIEW JERSEYTZ_SIMULATE_PAYMENTS
+          pnpm build:storefront
+
+      - name: Build Admin production bundle (fail-closed)
+        env:
+          NODE_ENV: production
+        run: |
+          unset JERSEYTZ_ADMIN_PREVIEW JERSEYTZ_SIMULATE_PAYMENTS
+          pnpm build:admin
+
+      - name: Verify published collection and campaign photos in production mode
+        run: |
+          NODE_ENV=production PORT=3104 NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3104 pnpm --filter @jerseytz/storefront start >/tmp/ci-storefront-prod.log 2>&1 &
+          PROD_PID=$!
+          trap "kill $PROD_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3104 >/dev/null; then break; fi
+            sleep 0.5
+          done
+          STOREFRONT_TEST_URL=http://127.0.0.1:3104 STOREFRONT_TEST_MODE=production pnpm test:photos
+
+      - name: Install Playwright Chromium browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E, responsive, accessibility, sync & fail-closed suites
+        env:
+          CI: 'true'
+        run: pnpm test:e2e
+
+      - name: Upload Playwright reports, screenshots, traces, and logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+            /tmp/ci-storefront-prod.log
+          retention-days: 14
