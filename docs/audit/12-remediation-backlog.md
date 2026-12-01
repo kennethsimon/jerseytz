@@ -2,11 +2,14 @@
 
 Machine-readable companion backlog: [remediation-backlog.json](file:///Users/kennethsimon/Documents/ChatGPT/jerseytz/docs/audit/remediation-backlog.json).
 
+> **Phase 12.0 Update (`2026-12-01`):** Status column and annotations updated after executing Phase 12.0 (`chore/phase-12-monorepo-foundation`). All `P0` backend/database/IAM/payment items (`REM-001`–`REM-005`) remain honestly marked **`Pending`** for Phases 12.1–12.5.
+
 ### Sequencing Phases
-1. **Phase A — Fix Before Backend (`Pre-Backend Hygiene`):** Fast workspace, lockfile, `.gitignore`, and test script fixes (`~0.5 day`).
-2. **Phase B — Fix During Backend (`Core NestJS + PostgreSQL Build`):** Database, IAM, API transport, RBAC enforcement, R2 media, and payment gateway integration.
-3. **Phase C — Fix Before Staging:** Security headers, URL token hardening, storefront unit/Playwright tests, dynamic sitemap.
-4. **Phase D — Fix Before Launch:** Licensed photography/crests clearance, removal of pre-launch sample copy on PDP/Auth, production SMS/Email/PostHog credentials.
+
+1. **Phase A — Fix Before Backend (`Pre-Backend Hygiene`):** Completed in Phase 12.0 (`pnpm` workspace monorepo, lockfile, shared packages, ESLint 9, Prettier, boundary checks, baseline security hardening, Vitest + Playwright CI).
+2. **Phase B — Fix During Backend (`Core NestJS + PostgreSQL Build`):** Database, IAM, API transport, RBAC enforcement in NestJS, R2 media, and payment gateway integration (`Phases 12.1–12.8`).
+3. **Phase C — Fix Before Staging:** Redis rate limiting, HttpOnly guest order cookie, dynamic API-backed sitemap (`Phase 12.9`).
+4. **Phase D — Fix Before Launch:** Licensed photography/crests clearance, removal of pre-launch sample copy on PDP/Auth, production SMS/Email/PostHog credentials (`Phase 12.10`).
 5. **Phase E — Post-Launch Optimization:** Splitting monolithic `1,800`-line admin client files, PostgreSQL materialized analytics rollups, shared CSS cleanup.
 
 ---
@@ -14,72 +17,63 @@ Machine-readable companion backlog: [remediation-backlog.json](file:///Users/ken
 ## P0 — Critical Blockers (Cannot Run Production E-Commerce Without These)
 
 ### REM-001: Replace `NODE_ENV === 'development'` Cross-App File Readers with NestJS HTTP APIs
-- **Priority / Severity:** `P0` / `Critical` | **Category:** Architecture & Data Persistence | **Sequencing:** `During backend`
-- **Affected Modules & Files:** Storefront Catalogue, CMS & Checkout (`lib/local-catalogue.ts`, `lib/local-cms.ts`, `lib/checkout/local-config.ts`, `components/home/Storefront.tsx`)
-- **Evidence:** `lib/local-catalogue.ts:12` and `lib/local-cms.ts:46` return `undefined` whenever `process.env.NODE_ENV !== 'development'`; `Storefront.tsx:3` imports `../../admin/lib/storefront/model`.
-- **User / Business Impact:** In `NODE_ENV=production`, zero admin product updates, stock levels, CMS homepage changes, discounts, or maintenance settings appear on the live storefront.
-- **Technical Root Cause:** Local MVP phase bridged two standalone Next.js apps by reading `admin/.catalogue/*.json` directly from disk in development.
-- **Recommended Fix:** Extract shared DTOs to `packages/contracts` and update `lib/local-catalogue.ts`, `lib/local-cms.ts`, and `lib/checkout/local-config.ts` into HTTP API adapters against NestJS `/api/v1/*` with `next: { tags: ['catalogue', 'cms-shell'] }`.
-- **Dependencies:** `REM-002` | **Effort:** `3 days` | **Verification:** Run `next build && next start` on storefront; publish product in admin; confirm product appears on storefront without rebuild.
 
-### REM-002: Migrate `admin/.catalogue/*.json` Persistence to PostgreSQL 16 + Prisma Transactions
+- **Phase 12.0 Status:** **Partially resolved** _(Cross-app imports eliminated — `55 -> 0`; shared DTOs extracted to `@jerseytz/contracts`; NestJS HTTP API transport still **Pending** for Phase 12.1–12.4)_
+- **Priority / Severity:** `P0` / `Critical` | **Category:** Architecture & Data Persistence | **Sequencing:** `During backend`
+- **Affected Modules & Files:** Storefront Catalogue, CMS & Checkout (`apps/storefront/lib/local-catalogue.ts`, `apps/storefront/lib/local-cms.ts`, `apps/storefront/lib/checkout/local-config.ts`, `apps/storefront/components/home/Storefront.tsx`)
+- **Evidence:** Direct `../../admin/lib/*` imports have been 100% eliminated; in `NODE_ENV=production`, storefront still returns static fallbacks until `apps/api` is connected.
+- **Recommended Next Step:** Introduce `@jerseytz/api-client` against NestJS `/api/v1/*` with `next: { tags: ['catalogue', 'cms-shell'] }` in Phases 12.1–12.3.
+
+### REM-002: Migrate Local JSON Persistence to PostgreSQL 16 + Prisma Transactions
+
+- **Phase 12.0 Status:** **Pending** _(Isolated into `@jerseytz/dev-persistence` behind `'server-only'` in Phase 12.0; PostgreSQL 16 migration scheduled for Phase 12.1)_
 - **Priority / Severity:** `P0` / `Critical` | **Category:** Database & Concurrency | **Sequencing:** `During backend`
-- **Affected Modules & Files:** All `11` repositories in `admin/lib/*/repository.ts` and `/admin-api/*/route.ts`
-- **Evidence:** All operational state is stored in `admin/.catalogue/*.json` using local `.lock` files (`50 × 15ms` retries) and full-file `JSON.stringify` rewrites.
-- **User / Business Impact:** Ephemeral container disks lose data on redeploy; concurrent checkouts across multiple instances risk overselling and lock contention.
-- **Technical Root Cause:** Pre-backend local JSON persistence layer.
-- **Recommended Fix:** Implement the `44`-table PostgreSQL 16 schema and atomic SQL reservation queries specified in `09-backend-blueprint.md`.
-- **Dependencies:** Monorepo setup (`REM-006`) | **Effort:** `12–15 days` | **Verification:** Testcontainers PostgreSQL suite (`20` parallel checkouts for `3` remaining jerseys -> `0` oversells).
+- **Affected Modules & Files:** All `11` repositories in `packages/dev-persistence/src/*/repository.ts`
+- **Recommended Fix:** Implement the PostgreSQL 16 schema and atomic SQL reservation queries specified in `09-backend-blueprint.md`.
 
 ### REM-003: Implement Production Staff Authentication, TOTP MFA & Session Management
+
+- **Phase 12.0 Status:** **Pending** _(Fail-closed production startup guards added in `@jerseytz/config`; real Argon2id + TOTP MFA scheduled for Phase 12.2)_
 - **Priority / Severity:** `P0` / `Critical` | **Category:** Security & IAM | **Sequencing:** `During backend`
-- **Affected Modules & Files:** `admin/lib/access.ts`, `admin/lib/settings/server.ts`, missing `/admin/login`, `/admin/mfa`, `/admin/accept-invite` screens
-- **Evidence:** `admin/lib/access.ts:53` blocks all access unless `NODE_ENV === 'development' && JERSEYTZ_ADMIN_PREVIEW === '1'` and switches roles via unauthenticated dev cookie `jerseytz_dev_staff_id`.
-- **User / Business Impact:** Staff cannot log in to `/admin` in staging or production.
-- **Technical Root Cause:** Staff auth UI and backend session service were deferred to the production backend phase.
-- **Recommended Fix:** Build NestJS `IamStaffModule` (`Argon2id`, TOTP MFA, `HttpOnly; Secure; SameSite=Strict` cookie `jtz_staff_sid`, invitation token emails) + `/admin/login`, `/admin/mfa`, and `/admin/accept-invite` pages; add CI check rejecting `JERSEYTZ_ADMIN_PREVIEW` in prod configs.
-- **Dependencies:** `REM-002` | **Effort:** `4 days` | **Verification:** Supertest auth/MFA/lockout tests + Playwright staff login flow.
+- **Affected Modules & Files:** `apps/admin/lib/access.ts`, `apps/admin/lib/settings/server.ts`
+- **Recommended Fix:** Build NestJS `IamStaffModule` (`Argon2id`, TOTP MFA, `HttpOnly; Secure; SameSite=Strict` cookie `jtz_staff_sid`) + `/admin/login`, `/admin/mfa`, and `/admin/accept-invite`.
 
 ### REM-004: Implement Customer Authentication (`AuthenticationService`) & Live Account Portal (`AccountService`)
+
+- **Phase 12.0 Status:** **Pending** _(Scheduled for Phase 12.4)_
 - **Priority / Severity:** `P0` / `Critical` | **Category:** Customer Auth & Account | **Sequencing:** `During backend`
-- **Affected Modules & Files:** `lib/auth/service.ts` (`line 49`), `lib/account/service.ts` (`line 23`), `components/auth/AuthScreen.tsx` (`line 125`), `app/(account)/account/[[...segments]]/page.tsx`
-- **Evidence:** Both service adapters are `undefined`; `/login` & `/register` show `"currently unavailable"`, and `GET /account` returns `307` -> `/login`.
-- **User / Business Impact:** Customers cannot register, sign in, save addresses, track account order history, or open account support/return requests outside `/dev/account`.
-- **Technical Root Cause:** Frontend interfaces were cleanly typed first awaiting backend auth transport.
-- **Recommended Fix:** Implement NestJS `IamCustomerModule` + `CustomerAccountModule` (`GuestShoppingMerge` included) and bind concrete HTTP adapters in `lib/auth/service.ts` and `lib/account/service.ts`.
-- **Dependencies:** `REM-002` | **Effort:** `4 days` | **Verification:** Playwright E2E registration -> OTP -> login -> guest bag merge -> `/account/orders`.
+- **Affected Modules & Files:** `apps/storefront/lib/auth/service.ts`, `apps/storefront/lib/account/service.ts`, `apps/storefront/components/auth/AuthScreen.tsx`
+- **Recommended Fix:** Implement NestJS `IamCustomerModule` + `CustomerAccountModule` (`GuestShoppingMerge` included).
 
 ### REM-005: Integrate Live Tanzania Payment Gateway Adapter & Signed Webhook Pipeline
+
+- **Phase 12.0 Status:** **Pending** _(Scheduled for Phase 12.5)_
 - **Priority / Severity:** `P0` / `Critical` | **Category:** Payments & Webhooks | **Sequencing:** `During backend`
-- **Affected Modules & Files:** `app/api/checkout/simulate/route.ts`, `lib/checkout/payment-provider.ts`
-- **Evidence:** Checkout posts to `/api/checkout/simulate`, generating `SIM-*` IDs (`404` in prod).
-- **User / Business Impact:** Cannot collect real M-Pesa, Mixx by Yas, Airtel Money, HaloPesa, or Card payments.
-- **Technical Root Cause:** Payment provider interface defined without live aggregator implementation.
-- **Recommended Fix:** Implement `PaymentGatewayPort` for Selcom / Snippe / AzamPay + `POST /api/v1/webhooks/payments/:provider` with raw-body HMAC verification, timestamp replay window, `payment_webhook_events` deduplication, and BullMQ status fallback poller.
-- **Dependencies:** `REM-002` | **Effort:** `5 days` | **Verification:** Sandbox STK push + signed webhook replay/tamper tests.
+- **Affected Modules & Files:** `apps/storefront/app/api/checkout/simulate/route.ts`, `apps/storefront/lib/checkout/payment-provider.ts`
+- **Recommended Fix:** Implement `PaymentGatewayPort` for Selcom / Snippe / AzamPay + signed HMAC webhook pipeline.
 
 ---
 
-## P1 — High-Priority Blockers (Must Fix Before Staging / Launch)
+## P1 — High-Priority Blockers
 
-| ID | Title | Category | Sequencing | Affected Files | Evidence & Root Cause | Recommended Fix | Effort |
-| --- | --- | --- | --- | --- | --- | --- | :---: |
-| **REM-006** | Unify workspace into `pnpm` monorepo, commit lockfile & `.gitignore` `*.tsbuildinfo` | Build & Hygiene | **Before backend** | `package.json`, `.gitignore`, `admin/package.json` | `npm audit` in `/` fails with `ENOLOCK`; `npx tsc` leaves untracked `tsconfig.tsbuildinfo`; Next/React versions drift (`^16.0.0` vs `16.4.6`) | Add `pnpm-workspace.yaml` (`apps/*`, `packages/contracts`), pin matching Next `16.4.6` / React `19.3.1`, commit `pnpm-lock.yaml`, add `*.tsbuildinfo` to `.gitignore` | `0.5d` |
-| **REM-007** | Enforce granular `@RequirePermissions` + `@LocationScope` on every Admin API endpoint | Security (RBAC) | **During backend** | `admin/app/admin-api/{catalogue,inventory,orders,customers,payments,delivery,discounts,storefront}/route.ts` | Live `curl` showed `staff-support` cookie bypassed coarse `requireAdminPreview` on `/admin-api/discounts` (`400` instead of `403`) | Enforce `PermissionsGuard` + `LocationScopeGuard` on 100% of NestJS `/api/v1/admin/*` controllers | `2d` |
-| **REM-008** | Migrate uploaded media to Cloudflare R2 + CDN & enforce `license_status = 'cleared'` | Media & Legal | **Before launch** | `public/images/README.md`, `app/catalogue-media/[key]/route.ts`, `admin/lib/catalogue/repository.ts` | Reference jersey WebPs & brand SVGs lack verified commercial rights; local disk uploads fail in serverless | Provision R2 + CDN, configure `next.config.ts` `images.remotePatterns`, replace reference photos/marks with licensed/own-shot assets | `3d` (+ content ops) |
-| **REM-009** | Remove pre-launch sample/pending disclaimers from PDP & Auth templates | Storefront UX / Copy | **Before launch** | `components/products/PurchasePanel.tsx:106,170,203`, `app/products/[slug]/page.tsx:139,143`, `components/auth/AuthScreen.tsx:156,175` | Displays `"Product preview · Sample prices and sizes · Stock unverified"`, `"Return terms are pending"`, `"Terms and Privacy Policy are pending"` | Bind PDP stock badge, delivery summary, and return window dynamically from published API data; link `/terms` and `/privacy` on registration | `1d` |
-| **REM-010** | Add Redis-backed API rate limiting (`@nestjs/throttler`) | Security | **Before staging** | Public auth, `/orders/track`, `/discounts/evaluate`, `/newsletter/subscribe`, `/support/contact` | Zero rate limiting on order lookup, promo evaluation, or auth forms | Configure per-IP and per-identifier Redis throttling + Cloudflare WAF | `1d` |
-| **REM-011** | Configure HTTP Security Headers (`CSP`, `HSTS`, `X-Frame-Options`, `Referrer-Policy`) & root `next.config.ts` | Security | **Before staging** | Missing `next.config.ts` in `/`; `admin/next.config.ts` | Root exposes `X-Powered-By` and lacks security headers and `/faq -> /help` redirect | Create `next.config.ts` in storefront (`poweredByHeader: false`, security headers, `/faq -> /help` permanent redirect) and harden `admin/next.config.ts` (`frame-ancestors 'none'`) | `0.5d` |
-| **REM-012** | Make `app/sitemap.ts` dynamic & enforce `NEXT_PUBLIC_SITE_URL` | SEO | **Before staging** | `app/sitemap.ts`, `app/layout.tsx` | `sitemap.ts` reads static `lib/catalogue.ts` and returns `[]` if `NEXT_PUBLIC_SITE_URL` is unset | Fetch `/api/v1/catalogue/sitemap-entries` (products, collections, teams, brands, CMS pages) and validate `NEXT_PUBLIC_SITE_URL` at build/startup | `0.5d` |
-| **REM-013** | Wire `/contact` page `ContactService` to NestJS Support Desk | Functional | **During backend** | `lib/support/contact-service.ts`, `app/(support)/[page]/page.tsx` | `ContactService` is an unimplemented TypeScript interface | Connect `/contact` form to `POST /api/v1/support/contact` creating a real `SupportTicket` | `0.5d` |
-| **REM-014** | Fix `scripts/check-published-photos.mjs` dev vs prod assertion & add Storefront + Playwright test suites | QA & CI | **Before backend / Before staging** | `scripts/check-published-photos.mjs` | Fails against `next dev` (`Missing bundled clubs photo`) because CMS mode renders `/images/collections/clubs.webp` | Align photo check with production build or both URL formats; add Vitest storefront unit tests + Playwright E2E suite | `3d` |
+| ID          |   Phase 12.0 Status    | Title                                                                                                               | Sequencing         | Notes & Verification Evidence                                                                                                                                                                                                                                                             |
+| ----------- | :--------------------: | ------------------------------------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **REM-006** |      **Resolved**      | Unify workspace into `pnpm` monorepo, commit lockfile & `.gitignore` `*.tsbuildinfo`                                | **Before backend** | `pnpm-workspace.yaml`, committed `pnpm-lock.yaml`, unified `next@16.4.6` & `react@19.3.1`, `.gitignore` updated; `pnpm install --frozen-lockfile` & `pnpm audit` (`0` vulnerabilities) pass                                                                                               |
+| **REM-007** | **Partially resolved** | Enforce granular RBAC + location scope on every Admin API endpoint                                                  | **During backend** | Enforced across all `12` `/admin-api/*` handlers in `apps/admin` via `authorizeStaffApi()` (`apps/admin/lib/api-guard.ts`) + verified by `admin-api-rbac.test.mjs` & Playwright (`403`); NestJS controller guards pending Phase 12.2                                                      |
+| **REM-008** |      **Pending**       | Migrate uploaded media to Cloudflare R2 + CDN & clear commercial image rights                                       | **Before launch**  | Scheduled for Phase 12.6 + commercial licensing sign-off                                                                                                                                                                                                                                  |
+| **REM-009** |      **Pending**       | Remove pre-launch sample/pending disclaimers from PDP & Auth templates                                              | **Before launch**  | Scheduled for Phase 12.10 once real stock & policies are live                                                                                                                                                                                                                             |
+| **REM-010** |      **Pending**       | Add Redis-backed API rate limiting (`@nestjs/throttler`)                                                            | **Before staging** | Scheduled for Phase 12.1 / 12.9 with Redis 7                                                                                                                                                                                                                                              |
+| **REM-011** |      **Resolved**      | Configure HTTP Security Headers (`CSP`, `HSTS`, `X-Frame-Options`, `Referrer-Policy`) & storefront `next.config.ts` | **Before staging** | Implemented via `buildBaselineSecurityHeaders` (`@jerseytz/config`) in both `apps/storefront/next.config.ts` (`/faq -> /help` redirect, `poweredByHeader: false`, `no-referrer` on order token routes) and `apps/admin/next.config.ts`; verified in Playwright `prod-fail-closed.spec.ts` |
+| **REM-012** |      **Pending**       | Make `app/sitemap.ts` dynamic against backend API & enforce `NEXT_PUBLIC_SITE_URL`                                  | **Before staging** | Scheduled for Phase 12.7 / 12.9                                                                                                                                                                                                                                                           |
+| **REM-013** |      **Pending**       | Wire `/contact` page `ContactService` to NestJS Support Desk                                                        | **During backend** | Scheduled for Phase 12.4 / 12.8                                                                                                                                                                                                                                                           |
+| **REM-014** |      **Resolved**      | Fix `check-published-photos.mjs` dev vs prod assertion & add Storefront + Playwright test suites                    | **Before backend** | `check-published-photos.mjs` passes in both `production` and `development` modes; `56` unit/domain/RBAC tests + `11` Playwright E2E/responsive/Axe tests + `.github/workflows/ci.yml` operational                                                                                         |
 
 ---
 
 ## P2 & P3 — Medium / Low-Priority Improvements
 
-- **REM-015 (`P2`, Before staging):** Replace `?token=...` query string on `/order-confirmation/[ref]` and `/track-order/[ref]` with short-lived `HttpOnly` signed order-access cookie + `303` clean-URL redirect; escape `<` as `\u003c` in PDP JSON-LD `dangerouslySetInnerHTML`.
-- **REM-016 (`P2`, Before backend):** Configure ESLint (`eslint.config.mjs` with `@next/eslint-plugin-next` and `typescript-eslint`) across workspace packages.
-- **REM-017 (`P2`, During backend):** Replace all `11` `body.payload as unknown` casts in admin mutation handlers with strict Zod / `class-validator` DTO validation pipes.
-- **REM-018 (`P2`, Before staging):** Consolidate duplicate `/order/confirmation/[reference]/page.tsx` into a `redirect('/order-confirmation/' + reference)` alias and auto-collapse admin sidebar on `/admin/storefront/homepage` below `1440px`.
-- **REM-019 (`P3`, Post-launch):** Split monolithic admin client files (`SpecialtyAndReportsWorkspaces.tsx` `1,856`L, `StaffRolesActivityViews.tsx` `1,841`L, `OperationalWorkspaces.tsx` `1,195`L) into per-tab dynamic chunks and add global `@media (prefers-reduced-motion: reduce)` rule to `admin/app/admin.css`.
+- **REM-015 (`Partially resolved`):** PDP JSON-LD `<script>` escaping is **Resolved** via `serializeSafeJsonLd` (`@jerseytz/domain`) + `Referrer-Policy: no-referrer` added on `/order-confirmation/*` and `/track-order/*`; moving `?token=...` into an `HttpOnly` signed order-access cookie remains **Pending** for Phase 12.4.
+- **REM-016 (`Resolved`):** Root ESLint 9 flat config (`eslint.config.mjs`) with `@next/eslint-plugin-next`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, and `no-restricted-imports` + Prettier (`.prettierrc.json`) configured and passing (`0` errors).
+- **REM-017 (`Partially resolved`):** All `11` `body.payload as unknown` casts in `apps/admin/app/admin-api/{discounts,marketing,storefront}/route.ts` replaced with typed runtime boundary parsers (`0` `as unknown` casts remaining, enforced by `pnpm check:boundaries`); NestJS DTO validation pipes remain **Pending** for Phase 12.1.
+- **REM-018 (`Partially resolved`):** Duplicate `apps/storefront/app/(orders)/order/confirmation/[reference]/page.tsx` replaced with `permanentRedirect` to `/order-confirmation/[reference]`; optional auto-collapse of admin sidebar below `1440px` on `/admin/storefront/homepage` remains **Pending**.
+- **REM-019 (`Partially resolved`):** Global `@media (prefers-reduced-motion: reduce)` rule added to `apps/admin/app/admin.css` and WCAG AA issues fixed across Storefront & Admin; dynamic chunk-splitting of `>1,000`-line admin components remains **Pending** post-launch.

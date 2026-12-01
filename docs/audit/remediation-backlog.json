@@ -1,25 +1,270 @@
 {
   "generatedAt": "2026-12-01T06:28:00+03:00",
-  "commit": "557c16c",
+  "updatedAt": "2026-12-01T11:33:00+03:00",
+  "auditBaselineCommit": "51fdc07",
+  "phase12Branch": "chore/phase-12-monorepo-foundation",
   "items": [
-    { "id": "REM-001", "priority": "P0", "severity": "Critical", "category": "Architecture", "phase": "During backend", "title": "Replace NODE_ENV === 'development' cross-app file readers with NestJS HTTP APIs", "files": ["lib/local-catalogue.ts", "lib/local-cms.ts", "lib/checkout/local-config.ts", "components/home/Storefront.tsx"], "effortDays": 3 },
-    { "id": "REM-002", "priority": "P0", "severity": "Critical", "category": "Database", "phase": "During backend", "title": "Migrate admin/.catalogue/*.json persistence to PostgreSQL 16 + Prisma ACID transactions", "files": ["admin/lib/*/repository.ts"], "effortDays": 14 },
-    { "id": "REM-003", "priority": "P0", "severity": "Critical", "category": "Security & IAM", "phase": "During backend", "title": "Implement production Staff Authentication, Argon2id, TOTP MFA, and HttpOnly sessions", "files": ["admin/lib/access.ts", "admin/lib/settings/server.ts"], "effortDays": 4 },
-    { "id": "REM-004", "priority": "P0", "severity": "Critical", "category": "Customer IAM", "phase": "During backend", "title": "Implement Customer AuthenticationService, OTP verification, GuestShoppingMerge, and AccountService", "files": ["lib/auth/service.ts", "lib/account/service.ts", "components/auth/AuthScreen.tsx"], "effortDays": 4 },
-    { "id": "REM-005", "priority": "P0", "severity": "Critical", "category": "Payments", "phase": "During backend", "title": "Integrate Tanzania payment gateway adapter (Selcom/Snippe/AzamPay) and signed HMAC webhook pipeline", "files": ["lib/checkout/payment-provider.ts", "app/api/checkout/simulate/route.ts"], "effortDays": 5 },
-    { "id": "REM-006", "priority": "P1", "severity": "High", "category": "Build & Hygiene", "phase": "Fix before backend", "title": "Convert to pnpm workspace monorepo, generate root lockfile, pin Next/React versions, ignore *.tsbuildinfo", "files": ["package.json", "admin/package.json", ".gitignore"], "effortDays": 0.5 },
-    { "id": "REM-007", "priority": "P1", "severity": "High", "category": "Security (RBAC)", "phase": "During backend", "title": "Enforce granular PermissionsGuard and LocationScopeGuard on 100% of admin API routes", "files": ["admin/app/admin-api/*/route.ts"], "effortDays": 2 },
-    { "id": "REM-008", "priority": "P1", "severity": "High", "category": "Media & Legal", "phase": "Before launch", "title": "Migrate media uploads to Cloudflare R2 + CDN and clear commercial jersey/brand image rights", "files": ["public/images/README.md", "app/catalogue-media/[key]/route.ts"], "effortDays": 3 },
-    { "id": "REM-009", "priority": "P1", "severity": "High", "category": "Storefront Copy", "phase": "Before launch", "title": "Remove pre-launch sample/pending disclaimers on PDP and Auth screens", "files": ["components/products/PurchasePanel.tsx", "app/products/[slug]/page.tsx", "components/auth/AuthScreen.tsx"], "effortDays": 1 },
-    { "id": "REM-010", "priority": "P1", "severity": "High", "category": "Security", "phase": "Before staging", "title": "Add Redis-backed rate limiting on auth, order tracking, promo evaluation, and public forms", "files": ["apps/api"], "effortDays": 1 },
-    { "id": "REM-011", "priority": "P1", "severity": "High", "category": "Security & Routing", "phase": "Before staging", "title": "Add storefront next.config.ts, CSP/HSTS/X-Frame-Options headers, and /faq -> /help redirect", "files": ["next.config.ts", "admin/next.config.ts"], "effortDays": 0.5 },
-    { "id": "REM-012", "priority": "P1", "severity": "High", "category": "SEO", "phase": "Before staging", "title": "Connect app/sitemap.ts to dynamic published catalogue/CMS and require NEXT_PUBLIC_SITE_URL", "files": ["app/sitemap.ts", "app/layout.tsx"], "effortDays": 0.5 },
-    { "id": "REM-013", "priority": "P1", "severity": "Medium", "category": "Support", "phase": "During backend", "title": "Implement live ContactService posting /contact submissions into Support Desk tickets", "files": ["lib/support/contact-service.ts"], "effortDays": 0.5 },
-    { "id": "REM-014", "priority": "P1", "severity": "High", "category": "Testing", "phase": "Before staging", "title": "Align check-published-photos.mjs with CMS/prod builds and add Vitest storefront + Playwright E2E suites", "files": ["scripts/check-published-photos.mjs"], "effortDays": 3 },
-    { "id": "REM-015", "priority": "P2", "severity": "Medium", "category": "Security", "phase": "Before staging", "title": "Move guest order access token from URL query parameter to HttpOnly cookie and escape '<' in JSON-LD", "files": ["app/(orders)/order-confirmation/[reference]/page.tsx", "app/products/[slug]/page.tsx"], "effortDays": 1 },
-    { "id": "REM-016", "priority": "P2", "severity": "Medium", "category": "Tooling", "phase": "Fix before backend", "title": "Configure ESLint across storefront, admin, api, and contracts packages", "files": ["eslint.config.mjs"], "effortDays": 0.5 },
-    { "id": "REM-017", "priority": "P2", "severity": "Medium", "category": "Validation", "phase": "During backend", "title": "Replace as unknown payload casts with strict Zod / class-validator DTO validation", "files": ["admin/app/admin-api/storefront/route.ts", "admin/app/admin-api/discounts/route.ts", "admin/app/admin-api/marketing/route.ts"], "effortDays": 1 },
-    { "id": "REM-018", "priority": "P2", "severity": "Low", "category": "UX & Routing", "phase": "Before staging", "title": "Redirect duplicate /order/confirmation/[ref] route and auto-collapse sidebar on Homepage Visual Editor <1440px", "files": ["app/(orders)/order/confirmation/[reference]/page.tsx", "admin/components/storefront/HomepageEditor.tsx"], "effortDays": 0.5 },
-    { "id": "REM-019", "priority": "P3", "severity": "Low", "category": "Performance & A11y", "phase": "Post-launch", "title": "Code-split >1,000-line admin workspace components and add global prefers-reduced-motion rule to admin.css", "files": ["admin/components/analytics/SpecialtyAndReportsWorkspaces.tsx", "admin/components/settings/StaffRolesActivityViews.tsx", "admin/app/admin.css"], "effortDays": 1.5 }
+    {
+      "id": "REM-001",
+      "status": "partially_resolved",
+      "statusNotes": "All 55 cross-app imports eliminated and shared DTOs extracted to @jerseytz/contracts; NestJS HTTP API transport pending Phase 12.1-12.4.",
+      "priority": "P0",
+      "severity": "Critical",
+      "category": "Architecture",
+      "phase": "During backend",
+      "title": "Replace NODE_ENV === 'development' cross-app file readers with NestJS HTTP APIs",
+      "files": [
+        "apps/storefront/lib/local-catalogue.ts",
+        "apps/storefront/lib/local-cms.ts",
+        "apps/storefront/lib/checkout/local-config.ts"
+      ],
+      "effortDays": 3
+    },
+    {
+      "id": "REM-002",
+      "status": "pending",
+      "statusNotes": "Local repositories isolated in @jerseytz/dev-persistence behind server-only; PostgreSQL 16 + Prisma migration scheduled for Phase 12.1.",
+      "priority": "P0",
+      "severity": "Critical",
+      "category": "Database",
+      "phase": "During backend",
+      "title": "Migrate local JSON persistence to PostgreSQL 16 + Prisma ACID transactions",
+      "files": ["packages/dev-persistence/src/*/repository.ts"],
+      "effortDays": 14
+    },
+    {
+      "id": "REM-003",
+      "status": "pending",
+      "statusNotes": "Fail-closed production startup guards added in @jerseytz/config; real Argon2id + TOTP MFA + HttpOnly sessions scheduled for Phase 12.2.",
+      "priority": "P0",
+      "severity": "Critical",
+      "category": "Security & IAM",
+      "phase": "During backend",
+      "title": "Implement production Staff Authentication, Argon2id, TOTP MFA, and HttpOnly sessions",
+      "files": ["apps/admin/lib/access.ts", "apps/admin/lib/settings/server.ts"],
+      "effortDays": 4
+    },
+    {
+      "id": "REM-004",
+      "status": "pending",
+      "statusNotes": "Scheduled for Phase 12.4.",
+      "priority": "P0",
+      "severity": "Critical",
+      "category": "Customer IAM",
+      "phase": "During backend",
+      "title": "Implement Customer AuthenticationService, OTP verification, GuestShoppingMerge, and AccountService",
+      "files": [
+        "apps/storefront/lib/auth/service.ts",
+        "apps/storefront/lib/account/service.ts",
+        "apps/storefront/components/auth/AuthScreen.tsx"
+      ],
+      "effortDays": 4
+    },
+    {
+      "id": "REM-005",
+      "status": "pending",
+      "statusNotes": "Scheduled for Phase 12.5.",
+      "priority": "P0",
+      "severity": "Critical",
+      "category": "Payments",
+      "phase": "During backend",
+      "title": "Integrate Tanzania payment gateway adapter (Selcom/Snippe/AzamPay) and signed HMAC webhook pipeline",
+      "files": [
+        "apps/storefront/lib/checkout/payment-provider.ts",
+        "apps/storefront/app/api/checkout/simulate/route.ts"
+      ],
+      "effortDays": 5
+    },
+    {
+      "id": "REM-006",
+      "status": "resolved",
+      "statusNotes": "Resolved in Phase 12.0: pnpm-workspace.yaml, single pnpm-lock.yaml, pinned next@16.4.6 & react@19.3.1, updated .gitignore, 0 audit vulnerabilities.",
+      "priority": "P1",
+      "severity": "High",
+      "category": "Build & Hygiene",
+      "phase": "Fix before backend",
+      "title": "Convert to pnpm workspace monorepo, generate root lockfile, pin Next/React versions, ignore *.tsbuildinfo",
+      "files": ["pnpm-workspace.yaml", "package.json", "pnpm-lock.yaml", ".gitignore"],
+      "effortDays": 0.5
+    },
+    {
+      "id": "REM-007",
+      "status": "partially_resolved",
+      "statusNotes": "Granular RBAC + location scoping enforced on all 12 /admin-api/* handlers via authorizeStaffApi; NestJS controller guards pending Phase 12.2.",
+      "priority": "P1",
+      "severity": "High",
+      "category": "Security (RBAC)",
+      "phase": "During backend",
+      "title": "Enforce granular PermissionsGuard and LocationScopeGuard on 100% of admin API routes",
+      "files": ["apps/admin/lib/api-guard.ts", "apps/admin/app/admin-api/*/route.ts"],
+      "effortDays": 2
+    },
+    {
+      "id": "REM-008",
+      "status": "pending",
+      "statusNotes": "Scheduled for Phase 12.6 and pre-launch commercial asset clearance.",
+      "priority": "P1",
+      "severity": "High",
+      "category": "Media & Legal",
+      "phase": "Before launch",
+      "title": "Migrate media uploads to Cloudflare R2 + CDN and clear commercial jersey/brand image rights",
+      "files": [
+        "apps/storefront/public/images/README.md",
+        "apps/storefront/app/catalogue-media/[key]/route.ts"
+      ],
+      "effortDays": 3
+    },
+    {
+      "id": "REM-009",
+      "status": "pending",
+      "statusNotes": "Scheduled for Phase 12.10 pre-launch cutover.",
+      "priority": "P1",
+      "severity": "High",
+      "category": "Storefront Copy",
+      "phase": "Before launch",
+      "title": "Remove pre-launch sample/pending disclaimers on PDP and Auth screens",
+      "files": [
+        "apps/storefront/components/products/PurchasePanel.tsx",
+        "apps/storefront/app/products/[slug]/page.tsx",
+        "apps/storefront/components/auth/AuthScreen.tsx"
+      ],
+      "effortDays": 1
+    },
+    {
+      "id": "REM-010",
+      "status": "pending",
+      "statusNotes": "Scheduled for Phase 12.1 / 12.9 with Redis 7.",
+      "priority": "P1",
+      "severity": "High",
+      "category": "Security",
+      "phase": "Before staging",
+      "title": "Add Redis-backed rate limiting on auth, order tracking, promo evaluation, and public forms",
+      "files": ["apps/api"],
+      "effortDays": 1
+    },
+    {
+      "id": "REM-011",
+      "status": "resolved",
+      "statusNotes": "Resolved in Phase 12.0: apps/storefront/next.config.ts + apps/admin/next.config.ts configured with buildBaselineSecurityHeaders, /faq -> /help redirect, and poweredByHeader: false.",
+      "priority": "P1",
+      "severity": "High",
+      "category": "Security & Routing",
+      "phase": "Before staging",
+      "title": "Add storefront next.config.ts, CSP/HSTS/X-Frame-Options headers, and /faq -> /help redirect",
+      "files": [
+        "apps/storefront/next.config.ts",
+        "apps/admin/next.config.ts",
+        "packages/config/src/security-headers.ts"
+      ],
+      "effortDays": 0.5
+    },
+    {
+      "id": "REM-012",
+      "status": "pending",
+      "statusNotes": "Scheduled for Phase 12.7 / 12.9 once NestJS catalogue/CMS APIs are online.",
+      "priority": "P1",
+      "severity": "High",
+      "category": "SEO",
+      "phase": "Before staging",
+      "title": "Connect app/sitemap.ts to dynamic published catalogue/CMS and require NEXT_PUBLIC_SITE_URL",
+      "files": ["apps/storefront/app/sitemap.ts", "apps/storefront/app/layout.tsx"],
+      "effortDays": 0.5
+    },
+    {
+      "id": "REM-013",
+      "status": "pending",
+      "statusNotes": "Scheduled for Phase 12.4 / 12.8.",
+      "priority": "P1",
+      "severity": "Medium",
+      "category": "Support",
+      "phase": "During backend",
+      "title": "Implement live ContactService posting /contact submissions into Support Desk tickets",
+      "files": ["apps/storefront/lib/support/contact-service.ts"],
+      "effortDays": 0.5
+    },
+    {
+      "id": "REM-014",
+      "status": "resolved",
+      "statusNotes": "Resolved in Phase 12.0: check-published-photos.mjs supports explicit production & development modes; added Vitest suites (19 tests), Admin RBAC tests (+2 = 37), Playwright E2E/responsive/Axe suite (11 tests), and GitHub Actions CI.",
+      "priority": "P1",
+      "severity": "High",
+      "category": "Testing",
+      "phase": "Before staging",
+      "title": "Align check-published-photos.mjs with CMS/prod builds and add Vitest storefront + Playwright E2E suites",
+      "files": [
+        "apps/storefront/scripts/check-published-photos.mjs",
+        "playwright.config.ts",
+        "tests/e2e",
+        ".github/workflows/ci.yml"
+      ],
+      "effortDays": 3
+    },
+    {
+      "id": "REM-015",
+      "status": "partially_resolved",
+      "statusNotes": "JSON-LD script escaping resolved via serializeSafeJsonLd (@jerseytz/domain) and Referrer-Policy: no-referrer set on order token routes; HttpOnly guest order cookie pending Phase 12.4.",
+      "priority": "P2",
+      "severity": "Medium",
+      "category": "Security",
+      "phase": "Before staging",
+      "title": "Move guest order access token from URL query parameter to HttpOnly cookie and escape '<' in JSON-LD",
+      "files": [
+        "apps/storefront/app/(orders)/order-confirmation/[reference]/page.tsx",
+        "apps/storefront/app/products/[slug]/page.tsx"
+      ],
+      "effortDays": 1
+    },
+    {
+      "id": "REM-016",
+      "status": "resolved",
+      "statusNotes": "Resolved in Phase 12.0: eslint.config.mjs (ESLint 9 + Next 16 + typescript-eslint + jsx-a11y + no-restricted-imports) and Prettier configured and passing with 0 errors.",
+      "priority": "P2",
+      "severity": "Medium",
+      "category": "Tooling",
+      "phase": "Fix before backend",
+      "title": "Configure ESLint across storefront, admin, api, and contracts packages",
+      "files": ["eslint.config.mjs", ".prettierrc.json"],
+      "effortDays": 0.5
+    },
+    {
+      "id": "REM-017",
+      "status": "partially_resolved",
+      "statusNotes": "All 11 as unknown payload casts eliminated in admin-api route handlers and replaced with typed runtime validators (enforced by check-boundaries.mjs); NestJS DTO pipes pending Phase 12.1.",
+      "priority": "P2",
+      "severity": "Medium",
+      "category": "Validation",
+      "phase": "During backend",
+      "title": "Replace as unknown payload casts with strict Zod / class-validator DTO validation",
+      "files": [
+        "apps/admin/app/admin-api/storefront/route.ts",
+        "apps/admin/app/admin-api/discounts/route.ts",
+        "apps/admin/app/admin-api/marketing/route.ts"
+      ],
+      "effortDays": 1
+    },
+    {
+      "id": "REM-018",
+      "status": "partially_resolved",
+      "statusNotes": "Duplicate /order/confirmation/[reference] route consolidated into permanentRedirect to /order-confirmation/[reference]; <1440px sidebar auto-collapse remains optional UX polish.",
+      "priority": "P2",
+      "severity": "Low",
+      "category": "UX & Routing",
+      "phase": "Before staging",
+      "title": "Redirect duplicate /order/confirmation/[ref] route and auto-collapse sidebar on Homepage Visual Editor <1440px",
+      "files": ["apps/storefront/app/(orders)/order/confirmation/[reference]/page.tsx"],
+      "effortDays": 0.5
+    },
+    {
+      "id": "REM-019",
+      "status": "partially_resolved",
+      "statusNotes": "Global @media (prefers-reduced-motion: reduce) added to apps/admin/app/admin.css; dynamic chunk-splitting of >1,000-line admin components deferred post-launch.",
+      "priority": "P3",
+      "severity": "Low",
+      "category": "Performance & A11y",
+      "phase": "Post-launch",
+      "title": "Code-split >1,000-line admin workspace components and add global prefers-reduced-motion rule to admin.css",
+      "files": ["apps/admin/app/admin.css"],
+      "effortDays": 1.5
+    }
   ]
 }
