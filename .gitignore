@@ -1,12 +1,50 @@
-node_modules
-.next
-.env*
+# Dependencies & build outputs
+node_modules/
+.next/
+dist/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
 next-env.d.ts
-.gstack/
 
-# Development reference photography and marks pending publication clearance.
+# Environment files (preserve .env.example templates)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+!.env.example
+
+# Temporary & local development persistence data (never commit PII or runtime JSON)
+.dev-data/
+.catalogue/
+.preview/
+apps/**/.catalogue/
+apps/**/.preview/
+*.lock
+*.tmp
+*.sqlite
+*.sqlite-journal
+*.db
+
+# Tooling & OS metadata
+.gstack/
+.DS_Store
+Thumbs.db
+npm-debug.log*
+pnpm-debug.log*
+
+# Development reference photography and marks pending commercial publication clearance
 /public/images/campaign/hero-editorial*.webp
 /public/images/campaign/promo.webp
 /public/images/collections/*.webp
 /public/images/products/*.webp
 /public/images/brands/*.svg
+/apps/storefront/public/images/campaign/hero-editorial*.webp
+/apps/storefront/public/images/campaign/promo.webp
+/apps/storefront/public/images/collections/*.webp
+/apps/storefront/public/images/products/*.webp
+/apps/storefront/public/images/brands/*.svg
