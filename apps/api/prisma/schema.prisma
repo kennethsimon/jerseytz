@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Durable infrastructure metadata record for environment initialization,
+/// schema readiness probes, and controlled operational state tracking.
+/// Business domain tables (IAM, Catalogue, Inventory, Orders, Payments, etc.)
+/// are introduced incrementally alongside their modules in Phases 12.2+.
+model SystemMetadata {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique @db.VarChar(120)
+  value       Json     @db.JsonB
+  description String?  @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("system_metadata")
+}
