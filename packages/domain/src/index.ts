@@ -7,3 +7,5 @@ export * from './delivery/index.ts';
 export * from './discounts/index.ts';
 export * from './orders/index.ts';
 export * from './validation/index.ts';
+export * from './rbac/index.ts';
+export * from './identity/index.ts';
