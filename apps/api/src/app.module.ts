@@ -31,8 +31,17 @@ import { RequestTimingInterceptor } from './infrastructure/observability/request
 import { QueuesModule } from './infrastructure/queues/queues.module.js';
 import { RedisThrottlerStorage } from './infrastructure/redis/redis-throttler.storage.js';
 import { RedisModule } from './infrastructure/redis/redis.module.js';
+import { CustomerAuthModule } from './modules/customer-auth/customer-auth.module.js';
+import { CustomerIdentityModule } from './modules/customer-identity/customer-identity.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { PermissionsModule } from './modules/permissions/permissions.module.js';
+import { RolesModule } from './modules/roles/roles.module.js';
+import { SecurityAuditModule } from './modules/security-audit/security-audit.module.js';
+import { SessionsModule } from './modules/sessions/sessions.module.js';
+import { StaffAuthModule } from './modules/staff-auth/staff-auth.module.js';
+import { StaffIdentityModule } from './modules/staff-identity/staff-identity.module.js';
 import { SystemModule } from './modules/system/system.module.js';
+import { VerificationModule } from './modules/verification/verification.module.js';
 
 export interface AppModuleOptions {
   env?: Record<string, unknown>;
@@ -81,11 +90,29 @@ export class AppModule implements NestModule {
     );
 
     const secCfg: SecurityRuntimeConfig = {
+      stage: validated.stage,
+      storefrontUrl: validated.storefrontUrl,
+      adminUrl: validated.adminUrl,
       corsAllowedOrigins: validated.corsAllowedOrigins,
       rateLimitWindowMs: validated.rateLimitWindowMs,
       rateLimitMaxRequests: validated.rateLimitMaxRequests,
       bodyLimitBytes: validated.bodyLimitBytes,
       trustProxy: validated.trustProxy,
+      mfaEncryptionKeyHex: validated.mfaEncryptionKeyHex,
+      challengeHmacSecret: validated.challengeHmacSecret,
+      customerSessionIdleMinutes: validated.customerSessionIdleMinutes,
+      customerSessionAbsoluteHours: validated.customerSessionAbsoluteHours,
+      staffSessionIdleMinutes: validated.staffSessionIdleMinutes,
+      staffSessionAbsoluteHours: validated.staffSessionAbsoluteHours,
+      staffMfaPolicy: validated.staffMfaPolicy,
+      smtpHost: validated.smtpHost,
+      smtpPort: validated.smtpPort,
+      smtpSecure: validated.smtpSecure,
+      smtpUser: validated.smtpUser,
+      smtpPass: validated.smtpPass,
+      smtpFrom: validated.smtpFrom,
+      smsProviderMode: validated.smsProviderMode,
+      enableDevAuthSandbox: validated.enableDevAuthSandbox,
     };
 
     return {
@@ -123,6 +150,15 @@ export class AppModule implements NestModule {
         }),
         HealthModule,
         SystemModule,
+        SecurityAuditModule,
+        SessionsModule,
+        VerificationModule,
+        PermissionsModule,
+        RolesModule,
+        CustomerAuthModule,
+        CustomerIdentityModule,
+        StaffAuthModule,
+        StaffIdentityModule,
       ],
       providers: [
         {
