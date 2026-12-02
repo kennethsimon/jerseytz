@@ -1,3 +1,4 @@
+import { AdminFeedback } from '../../../components/AdminFeedback';
 import { AdminShell } from '../../../components/AdminShell';
 import { readAdminShellContext } from '../../../lib/settings/server';
 
@@ -17,6 +18,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       storefrontUrl={storefrontUrl}
     >
       {children}
+      <AdminFeedback />
     </AdminShell>
   );
 }

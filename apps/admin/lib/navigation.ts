@@ -16,10 +16,10 @@ export const navigation: readonly NavGroup[] = [
     { label: 'Collections', icon: Layers3, href: '/admin/collections' }, { label: 'Clubs & teams', icon: Volleyball, href: '/admin/teams' },
     { label: 'Leagues', icon: Trophy, href: '/admin/leagues' }, { label: 'Brands', icon: Tag, href: '/admin/brands' },
   ] },
-  { label: 'Operations', items: [
+  { label: 'Commerce', items: [
     { label: 'Personalization', icon: Paintbrush, href: '/admin/personalization' }, { label: 'Delivery', icon: Truck, href: '/admin/delivery' }, { label: 'Payments', icon: CreditCard, href: '/admin/payments' },
   ] },
-  { label: 'Marketing', items: [
+  { label: 'Growth', items: [
     { label: 'Discounts', icon: Percent, href: '/admin/discounts' },
     { label: 'Campaigns', icon: Megaphone, href: '/admin/marketing' },
     { label: 'Storefront content', icon: Layers3, href: '/admin/storefront' },
@@ -29,7 +29,7 @@ export const navigation: readonly NavGroup[] = [
     { label: 'Analytics', icon: BarChart3, href: '/admin/analytics' },
     { label: 'Reports', icon: FileChartColumn, href: '/admin/reports' },
   ] },
-  { label: 'System', items: [
+  { label: 'Administration', items: [
     { label: 'Customer support', icon: CircleHelp, href: '/admin/support' },
     { label: 'Staff & permissions', icon: ShieldCheck, href: '/admin/settings/staff' },
     { label: 'Activity logs', icon: ListChecks, href: '/admin/settings/activity' },

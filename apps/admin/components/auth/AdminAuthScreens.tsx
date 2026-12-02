@@ -31,6 +31,7 @@ function AdminAuthChrome({
 }) {
   return (
     <main
+      className="admin-auth"
       style={{
         minHeight: '100vh',
         background: 'var(--admin-surface, #f7f7f8)',
@@ -49,11 +50,11 @@ function AdminAuthChrome({
               <strong>
                 JerseyTZ<span>.</span>
               </strong>
-              <small>Administrative control plane</small>
+              <small>Store management</small>
             </span>
           </div>
           <div>
-            <h1 style={{ fontSize: 22, fontWeight: 760, margin: 0, color: 'var(--admin-ink)' }}>
+            <h1>
               {title}
             </h1>
             <p style={{ fontSize: 13, color: 'var(--admin-secondary)', marginTop: 4 }}>
@@ -126,7 +127,7 @@ export function AdminLoginView({ returnTo }: { returnTo?: string }) {
       subtitle="Sign in with your authorized JerseyTZ employee credentials."
     >
       {error && (
-        <div className="catalog-alert" role="alert" style={{ display: 'flex', gap: 8 }}>
+        <div id="staff-login-error" className="catalog-alert" role="alert" style={{ display: 'flex', gap: 8 }}>
           <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>{error}</span>
         </div>
@@ -139,6 +140,7 @@ export function AdminLoginView({ returnTo }: { returnTo?: string }) {
             id="staff-email"
             type="email"
             autoComplete="username"
+            aria-describedby={error ? 'staff-login-error' : undefined}
             required
             value={email}
             onChange={e => setEmail(e.target.value)}
@@ -152,6 +154,7 @@ export function AdminLoginView({ returnTo }: { returnTo?: string }) {
             id="staff-password"
             type="password"
             autoComplete="current-password"
+            aria-describedby={error ? 'staff-login-error' : undefined}
             required
             value={password}
             onChange={e => setPassword(e.target.value)}

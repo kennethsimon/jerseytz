@@ -2,6 +2,7 @@
 
 import { useState, type KeyboardEvent } from 'react';
 import type { Range, RevenuePoint } from '../lib/dashboard';
+import { DataTable } from './Tables';
 import { formatDate, formatMoney, formatMonth, formatPeriod } from '../lib/format';
 
 const width = 1000;
@@ -47,7 +48,7 @@ export function RevenueChart({ series, aggregation }: { series: readonly Revenue
     event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus();
   }
 
-  return <div className="admin-chart" role="group" aria-label="Revenue over time in Tanzanian shillings">
+  return <><div className="admin-chart" role="group" aria-label="Revenue over time in Tanzanian shillings">
     <div className="admin-chart-y" aria-hidden="true">{[4, 3, 2, 1, 0].map(tick => <span key={tick}>{axisLabel(ceiling * tick / 4)}</span>)}</div>
     <div className="admin-chart-plot">
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
@@ -74,5 +75,15 @@ export function RevenueChart({ series, aggregation }: { series: readonly Revenue
         className={index === 0 ? 'admin-axis-first' : index === series.length - 1 ? 'admin-axis-last' : undefined}
         style={{ left: `${points[index].x / width * 100}%` }}>{label(series[index])}</span>)}</div>
     </div>
-  </div>;
+  </div>
+    <details className="admin-chart-data">
+      <summary>View revenue data</summary>
+      <DataTable label="Revenue data" columns={['Period', 'Revenue (TZS)']}>
+        {series.map(point => <tr key={point.start}>
+          <th scope="row">{formatPeriod(point.start, point.end)}</th>
+          <td>{formatMoney(point.revenue)}</td>
+        </tr>)}
+      </DataTable>
+    </details>
+  </>;
 }

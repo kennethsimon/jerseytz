@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useModalDialog } from '../useModalDialog';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
@@ -121,7 +122,10 @@ export function Drawer({ title, onClose, footer, children }: {
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  return <dialog className="inv-drawer" open aria-label={title}>
+  const dialog = useModalDialog();
+
+  return <dialog className="inv-drawer" ref={dialog} aria-label={title}
+    onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="inv-drawer-inner">
       <header className="inv-drawer-header">
         <h2>{title}</h2>

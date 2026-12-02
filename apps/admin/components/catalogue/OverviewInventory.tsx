@@ -40,7 +40,7 @@ export async function OverviewInventory() {
       description="Inventory covers locations in your staff scope."
     >
       {metrics ? (
-        <dl className="catalog-three">
+        <dl className="catalog-three admin-stock-kpis">
           {(Object.keys(labels) as (keyof Metrics)[]).map(key => (
             <div key={key}>
               <dt>{labels[key]}</dt>

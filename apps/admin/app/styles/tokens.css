@@ -1,0 +1,55 @@
+:root {
+  --admin-white: #fff;
+  --admin-surface: #fafafa;
+  --admin-background: #fff;
+  --admin-ink: #101010;
+  --admin-secondary: #545459;
+  --admin-muted: #646469;
+  --admin-line: #e5e5e8;
+  --admin-line-strong: #c9c9cf;
+  --admin-dim: #f1f1f3;
+  --admin-red: #e60032;
+  --admin-green: #166746;
+  --admin-green-bg: #edf7f1;
+  --admin-amber: #795400;
+  --admin-amber-bg: #fff4e5;
+  --admin-red-text: #a7212a;
+  --admin-blue-text: #2457a6;
+  --admin-blue-bg: #edf2ff;
+  --admin-focus: 2px solid #285da9;
+  --admin-shadow: 0 12px 36px #14141c1c;
+
+  --admin-type-caption: .75rem;
+  --admin-type-label: .8125rem;
+  --admin-type-body: .875rem;
+  --admin-type-card: 1rem;
+  --admin-type-section: 1.125rem;
+  --admin-type-title: clamp(1.625rem, 2.3vw, 2rem);
+  --admin-type-kpi: clamp(1.375rem, 2vw, 2rem);
+  --admin-weight-medium: 500;
+  --admin-weight-action: 600;
+  --admin-weight-heading: 650;
+  --admin-sidebar-width: 252px;
+  --admin-sidebar-compact: 64px;
+  --admin-header-height: 64px;
+  --admin-control: 38px;
+  --admin-radius-control: 7px;
+  --admin-radius: 10px;
+  --admin-space-1: 4px;
+  --admin-space-2: 8px;
+  --admin-space-3: 12px;
+  --admin-space-4: 16px;
+  --admin-space-5: 20px;
+  --admin-space-6: 24px;
+  --admin-space-8: 32px;
+  --admin-page-gutter: clamp(18px, 2.6vw, 40px);
+  --admin-gap: var(--admin-space-5);
+
+  --admin-motion-press: 90ms;
+  --admin-motion-fast: 150ms;
+  --admin-motion-normal: 220ms;
+  --admin-motion-panel: 260ms;
+  --admin-ease: cubic-bezier(.2, .8, .2, 1);
+  --admin-ease-enter: cubic-bezier(.16, 1, .3, 1);
+  --admin-layer-overlay: 15;
+}

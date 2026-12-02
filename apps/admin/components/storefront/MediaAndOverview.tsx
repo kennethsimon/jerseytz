@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useModalDialog } from '../useModalDialog';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -184,6 +185,7 @@ export function MediaPickerDialog({
   onClose: () => void;
   defaultCategory?: MediaCategory;
 }) {
+  const dialog = useModalDialog();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('');
   const [selectedId, setSelectedId] = useState<string>(cms.media[0]?.id ?? '');
@@ -224,7 +226,7 @@ export function MediaPickerDialog({
     }
   }
 
-  return <dialog open className="admin-dialog catalog-dialog" style={{ width: 'min(92vw, 880px)', padding: 0 }} aria-labelledby="media-picker-title">
+  return <dialog ref={dialog} onCancel={event => { event.preventDefault(); if (!uploading) onClose(); }} className="admin-dialog catalog-dialog" style={{ width: 'min(92vw, 880px)', padding: 0 }} aria-labelledby="media-picker-title">
     <div className="admin-dialog-body" style={{ display: 'grid', gap: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 id="media-picker-title">Select or upload media</h2>

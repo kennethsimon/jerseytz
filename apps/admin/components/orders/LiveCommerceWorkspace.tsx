@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PageHeading } from '../catalogue/Controls';
 import { callStaffApi } from '../../lib/auth/browser-client';
+import { adminFeedback } from '../../lib/feedback';
 import { formatPrice } from '../../lib/commerce';
 
 type Item = {
@@ -81,7 +82,7 @@ export function LiveCommerceWorkspace({
     setFeedback('');
     const result = await callStaffApi(path, { method: 'POST', body });
     if (result.ok) {
-      setFeedback('Saved.');
+      adminFeedback.success('Changes saved', { id: `commerce-${area}` });
       setPicked([]);
       router.refresh();
     } else setFeedback(result.errorMessage || 'The update could not be saved.');
@@ -135,7 +136,7 @@ export function LiveCommerceWorkspace({
         </p>
       )}
       {feedback && (
-        <p className="catalog-feedback" role="status">
+        <p className="catalog-feedback catalog-alert" role="alert">
           {feedback}
         </p>
       )}

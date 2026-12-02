@@ -1,29 +1,5 @@
-:root {
-  --admin-white: #fff;
-  --admin-surface: #fafafa;
-  --admin-background: #f7f7f8;
-  --admin-ink: #171717;
-  --admin-secondary: #59595e;
-  --admin-muted: #68686f;
-  --admin-line: #e5e5e8;
-  --admin-dim: #f1f1f3;
-  --admin-red: #e60032;
-  --admin-green: #16734b;
-  --admin-green-bg: #edf7f1;
-  --admin-amber: #8b541a;
-  --admin-amber-bg: #fff4e5;
-  --admin-red-text: #ad1535;
-  --admin-blue-text: #355597;
-  --admin-blue-bg: #edf2ff;
-  --admin-sidebar-width: 238px;
-  --admin-sidebar-compact: 64px;
-  --admin-header-height: 62px;
-  --admin-radius: 8px;
-  --admin-page-gutter: clamp(18px, 2.3vw, 38px);
-  --admin-gap: 16px;
-}
 * { box-sizing: border-box; }
-body { margin: 0; color: var(--admin-ink); background: var(--admin-background); font: 13px/1.45 var(--font-inter), Arial, sans-serif; }
+body { margin: 0; color: var(--admin-ink); background: var(--admin-background); font: var(--admin-type-body)/1.5 var(--font-admin), system-ui, sans-serif; }
 body:has(dialog[open]) { overflow: hidden; }
 a { color: inherit; text-decoration: none; }
 button, select { color: inherit; font: inherit; }
@@ -31,7 +7,7 @@ button { border: 0; background: transparent; padding: 0; cursor: pointer; }
 svg { flex: none; vertical-align: middle; }
 :where(h1,h2,p,ul,dl,dd) { margin: 0; }
 :where(ul) { list-style: none; padding: 0; }
-:focus-visible { outline: 2px solid #285da9; outline-offset: 3px; }
+:focus-visible { outline: var(--admin-focus); outline-offset: 3px; }
 .admin-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .admin-skip { position: fixed; top: 10px; left: 12px; z-index: 8; transform: translateY(-175%); color: white; background: var(--admin-ink); padding: 10px 14px; }
 .admin-skip:focus { transform: none; }

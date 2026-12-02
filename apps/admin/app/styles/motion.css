@@ -1,0 +1,40 @@
+:is(.admin-nav-link, .admin-icon, .catalog-button, .admin-top-search, .admin-workflow-links a) {
+  transition: background-color var(--admin-motion-fast) var(--admin-ease), border-color var(--admin-motion-fast) var(--admin-ease);
+}
+.admin-nav-heading svg { transition: transform var(--admin-motion-normal) var(--admin-ease); }
+@media (min-width: 901px) {
+  .admin-shell { transition: grid-template-columns var(--admin-motion-normal) var(--admin-ease); }
+}
+:is(.admin-dialog, .admin-drawer, .catalog-dialog, .inv-drawer) {
+  opacity: 0;
+  transform: translateY(6px) scale(.985);
+  transition:
+    opacity var(--admin-motion-fast) var(--admin-ease),
+    transform var(--admin-motion-panel) var(--admin-ease-enter),
+    display var(--admin-motion-panel) allow-discrete,
+    overlay var(--admin-motion-panel) allow-discrete;
+}
+.admin-drawer { transform: translateX(-18px); }
+.inv-drawer { transform: translateX(18px); }
+:is(.admin-dialog, .admin-drawer, .catalog-dialog, .inv-drawer)[open] { opacity: 1; transform: none; }
+:is(.admin-dialog, .admin-drawer, .catalog-dialog, .inv-drawer)::backdrop {
+  background-color: transparent;
+  transition: background-color var(--admin-motion-normal), display var(--admin-motion-panel) allow-discrete, overlay var(--admin-motion-panel) allow-discrete;
+}
+:is(.admin-dialog, .admin-drawer, .catalog-dialog, .inv-drawer)[open]::backdrop { background-color: #15151d59; }
+@starting-style {
+  :is(.admin-dialog, .catalog-dialog)[open] { opacity: 0; transform: translateY(6px) scale(.985); }
+  .admin-drawer[open] { opacity: 0; transform: translateX(-18px); }
+  .inv-drawer[open] { opacity: 0; transform: translateX(18px); }
+  :is(.admin-dialog, .admin-drawer, .catalog-dialog, .inv-drawer)[open]::backdrop { background-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+.admin-nav-items { transition: grid-template-rows var(--admin-motion-normal) var(--admin-ease); }

@@ -74,6 +74,11 @@ test.describe('Phase 12.2 — Administrative Staff Login, TOTP MFA, Invitations 
     await page.getByRole('button', { name: 'Continue to Admin' }).click();
     await expect(page).toHaveURL(/\/admin$/);
 
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Catalogue and stock' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Recent orders' })).toBeVisible();
+    await expect(page.getByText('Preview data', { exact: true })).toHaveCount(0);
+
     // 4. Verify jtz_staff_sid cookie security attributes (HttpOnly + SameSite=Strict)
     const ownerCookies = await context.cookies();
     const staffSid = ownerCookies.find(c => c.name === 'jtz_staff_sid');

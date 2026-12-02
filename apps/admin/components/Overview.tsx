@@ -31,9 +31,11 @@ function Metrics({ data }: { data: Dashboard | null }) {
     {metricDefinitions.map(({ id, label, icon: Icon, format }) => {
       const metric = data?.metrics[id];
       const change = metric?.change ?? null;
+      const value = metric ? format(metric.value) : '—';
+      const money = metric && format === formatMoney ? value.match(/^(\S+\s+)(.+)$/) : null;
       return <article className="admin-metric" key={id}>
         <h2>{label}<Icon size={17} aria-hidden="true" /></h2>
-        <p>{metric ? format(metric.value) : '—'}</p>
+        <p>{money ? <><span className="admin-kpi-currency">{money[1]}</span>{money[2]}</> : value}</p>
         <div className="admin-comparison">{change !== null ? <>
           <span className="admin-delta" data-trend={change > 0 ? 'up' : change < 0 ? 'down' : undefined}>
             {change > 0 && <ArrowUpRight size={13} aria-hidden="true" />}
@@ -69,7 +71,7 @@ function OrdersBreakdown({ data }: { data: Dashboard }) {
 export function Overview({ range, data }: { range: Range; data: Dashboard | null }) {
   return <div className="admin-overview">
     <header className="admin-page-heading">
-      <div><h1>Overview</h1><p>Here’s what’s happening with your store.</p></div>
+      <div><h1>Overview</h1><p>Sales performance, recent orders and work that needs attention.</p></div>
       <div className="admin-page-controls">
         {data && <span className="admin-period-label">{formatPeriod(data.period.start, data.period.end)}</span>}
         <RangeSelector range={range} />
@@ -78,7 +80,7 @@ export function Overview({ range, data }: { range: Range; data: Dashboard | null
     {data?.source === 'preview' ? <div className="admin-preview-banner">
       <span className="admin-preview-badge"><i aria-hidden="true" />Preview data</span>
       <p>Illustrative orders and stock for this development workspace.</p>
-    </div> : !data && <div className="admin-preview-banner"><Database size={16} aria-hidden="true" /><p>Dashboard data is unavailable. Connect an administrative provider or enable local fixtures.</p></div>}
+    </div> : !data && <div className="admin-preview-banner"><Database size={16} aria-hidden="true" /><p>Dashboard data is unavailable. Try refreshing this page in a moment.</p></div>}
     <Metrics data={data} />
 
     <div className="admin-split admin-overview-primary">
@@ -88,8 +90,14 @@ export function Overview({ range, data }: { range: Range; data: Dashboard | null
         {data && data.revenue.length > 0 ? <RevenueChart key={range.id} series={data.revenue} aggregation={range.aggregation} />
           : <Empty heading="No revenue data">{data ? 'No sales were recorded in this date range.' : 'Revenue will appear once order data is available.'}</Empty>}
       </Panel>
-      <Panel title="Orders overview" subtitle="Payment status in the selected period" action={<Link href={`/admin/analytics?range=${range.id}`} className="catalog-link" style={{ fontSize: 12 }}>Analytics →</Link>}>
-        {data ? <OrdersBreakdown data={data} /> : <Empty heading="No order data">Order and fulfillment totals will appear here.</Empty>}
+      <Panel title="Needs attention" subtitle="Orders in range and current stock">
+        {data?.attention.some(item => item.count > 0) ? <ul className="admin-attention">
+          {data.attention.filter(item => item.count > 0).map(item => <li key={item.id}>
+            <i data-severity={item.severity} aria-hidden="true" />
+            <div>{item.href ? <Link href={item.href}>{item.title}<ArrowRight size={14} aria-hidden="true" /></Link> : <strong>{item.title}</strong>}<p>{item.description}</p></div>
+            <span className="admin-count">{formatNumber(item.count)}</span>
+          </li>)}
+        </ul> : <Empty heading={data ? 'Nothing needs attention' : 'Attention data unavailable'}>{data ? 'No items require review for the selected period or current stock.' : 'Operational items will appear when records are connected.'}</Empty>}
       </Panel>
     </div>
 
@@ -97,14 +105,8 @@ export function Overview({ range, data }: { range: Range; data: Dashboard | null
       <Panel title="Recent orders" subtitle="Latest orders within the selected period" action={<Link href="/admin/orders" className="catalog-link" style={{ fontSize: 12 }}>View all orders →</Link>} className="admin-recent-panel">
         {data?.orders.length ? <OrdersTable orders={data.orders} /> : <Empty heading="No recent orders">Orders will appear here when records are available.</Empty>}
       </Panel>
-      <Panel title="Needs attention" subtitle="Orders in range and current stock">
-        {data?.attention.some(item => item.count > 0) ? <ul className="admin-attention">
-          {data.attention.filter(item => item.count > 0).map(item => <li key={item.id}>
-            <i data-severity={item.severity} aria-hidden="true" />
-            <div>{item.href ? <Link href={item.href}>{item.title}<ArrowRight size={14} /></Link> : <strong>{item.title}</strong>}<p>{item.description}</p></div>
-            <span className="admin-count">{formatNumber(item.count)}</span>
-          </li>)}
-        </ul> : <Empty heading={data ? 'Nothing needs attention' : 'Attention data unavailable'}>{data ? 'No items require review for the selected period or current stock.' : 'Operational items will appear when records are connected.'}</Empty>}
+      <Panel title="Orders overview" subtitle="Payment status in the selected period" action={<Link href={`/admin/analytics?range=${range.id}`} className="catalog-link" style={{ fontSize: 12 }}>Analytics →</Link>}>
+        {data ? <OrdersBreakdown data={data} /> : <Empty heading="No order data">Order and fulfillment totals will appear here.</Empty>}
       </Panel>
     </div>
 

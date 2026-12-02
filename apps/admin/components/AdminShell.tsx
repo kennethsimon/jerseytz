@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { CommandPalette, type Command } from './CommandPalette';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
@@ -18,7 +19,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { callStaffApi, setAdminLoggedOutMarker } from '../lib/auth/browser-client';
 import { navigation } from '../lib/navigation';
 import type { PreviewAccess } from '../lib/access';
@@ -63,7 +64,7 @@ function findActiveNavHref(path: string): string | undefined {
   return best;
 }
 
-const SEARCH_SHORTCUTS: readonly { title: string; subtitle: string; href: string }[] = [
+const SEARCH_SHORTCUTS: readonly Command[] = [
   { title: 'Overview', subtitle: 'Workspace · Store performance summary', href: '/admin' },
   { title: 'Orders', subtitle: 'Workspace · Customer orders & fulfillment', href: '/admin/orders' },
   {
@@ -184,19 +185,21 @@ function Navigation({
   collapsed?: boolean;
   close?: () => void;
 }) {
+  const navigationId = useId();
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
   const activeHref = findActiveNavHref(path);
 
   return (
     <nav className="admin-navigation" aria-label="Administration">
-      {navigation.map(({ label, items }) => {
+      {navigation.map(({ label, items }, index) => {
         // Hide navigation entries that the current staff member's role cannot access
         const accessibleItems = items.filter(
           item => !item.href || canAccessRoute(item.href, permissionsSet),
         );
         if (accessibleItems.length === 0) return null;
 
-        const visible = collapsed || !closedGroups.includes(label);
+        const active = accessibleItems.some(item => item.href === activeHref);
+        const visible = collapsed || active || !closedGroups.includes(label);
         return (
           <section key={label} className="admin-nav-group" aria-label={label}>
             {!collapsed && (
@@ -204,7 +207,10 @@ function Navigation({
                 className="admin-nav-heading"
                 type="button"
                 aria-expanded={visible}
+                aria-controls={`${navigationId}-${index}`}
+                aria-disabled={active || undefined}
                 onClick={() => {
+                  if (active) return;
                   setClosedGroups(previous =>
                     visible ? [...previous, label] : previous.filter(group => group !== label),
                   );
@@ -214,7 +220,7 @@ function Navigation({
                 <ChevronDown size={13} aria-hidden="true" />
               </button>
             )}
-            {visible && (
+            <div className="admin-nav-items" id={`${navigationId}-${index}`} data-open={visible || undefined} inert={!visible}>
               <ul>
                 {accessibleItems.map(({ href, label: itemLabel, icon: Icon }) => (
                   <li key={itemLabel}>
@@ -239,7 +245,7 @@ function Navigation({
                   </li>
                 ))}
               </ul>
-            )}
+            </div>
           </section>
         );
       })}
@@ -314,9 +320,9 @@ export function AdminShell({
   const collapsed = override ?? stored;
   const drawer = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLDialogElement>(null);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
   const notifDialog = useRef<HTMLDialogElement>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [notifCategory, setNotifCategory] = useState<string>('all');
   const [localReadIds, setLocalReadIds] = useState<string[]>([]);
   const [switchingRole, setSwitchingRole] = useState(false);
@@ -331,15 +337,10 @@ export function AdminShell({
     n => notifCategory === 'all' || n.category === notifCategory,
   );
 
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return SEARCH_SHORTCUTS.filter(item => canAccessRoute(item.href, permissionsSet))
-      .filter(
-        item =>
-          !q || item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q),
-      )
-      .slice(0, 10);
-  }, [searchQuery, permissionsSet]);
+  const commands = useMemo(
+    () => SEARCH_SHORTCUTS.filter(command => canAccessRoute(command.href, permissionsSet)),
+    [permissionsSet],
+  );
 
   function toggleSidebar() {
     const next = !collapsed;
@@ -357,6 +358,9 @@ export function AdminShell({
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === 'k' &&
         !event.repeat &&
+        !event.defaultPrevented &&
+        !(event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.matches('input, textarea, select'))) &&
         !document.querySelector('dialog[open]')
       ) {
         event.preventDefault();
@@ -418,6 +422,7 @@ export function AdminShell({
         <aside className="admin-sidebar">
           <div className="admin-sidebar-brand">
             <Wordmark storeName={storeDisplayName} subtitle={adminBrandSubtitle} />
+            {staff.mode === 'preview' && <span className="admin-preview-label">Development preview</span>}
           </div>
           <Navigation path={path} permissionsSet={permissionsSet} collapsed={collapsed} />
           <div className="admin-sidebar-bottom">
@@ -469,12 +474,13 @@ export function AdminShell({
               <button
                 type="button"
                 className="admin-top-search"
+                ref={searchTrigger}
                 aria-haspopup="dialog"
                 onClick={() => search.current?.showModal()}
               >
                 <Search size={16} aria-hidden="true" />
                 <span>Search admin</span>
-                <kbd aria-hidden="true">⌘ K</kbd>
+                <kbd aria-hidden="true">⌘ / Ctrl K</kbd>
               </button>
 
               <button
@@ -680,76 +686,11 @@ export function AdminShell({
           </div>
         </dialog>
 
-        {/* Global Search Dialog (⌘K) */}
-        <dialog
-          className="admin-dialog"
-          style={{ width: 'min(520px, calc(100% - 32px))' }}
-          ref={search}
-          aria-labelledby="admin-search-title"
-          onClick={event => {
-            if (event.target === event.currentTarget) search.current?.close();
-          }}
-        >
-          <div className="admin-dialog-body" style={{ display: 'grid', gap: 12 }}>
-            <div>
-              <h2 id="admin-search-title">Quick jump & search</h2>
-              <button
-                type="button"
-                className="admin-icon"
-                aria-label="Close search"
-                onClick={() => search.current?.close()}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <input
-              type="search"
-              placeholder="Search workspaces, settings, roles, analytics…"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              style={{
-                height: 36,
-                padding: '0 11px',
-                border: '1px solid #dcdce0',
-                borderRadius: 6,
-                fontSize: 13,
-                width: '100%',
-              }}
-            />
-            <ul style={{ display: 'grid', gap: 4, maxHeight: 310, overflowY: 'auto' }}>
-              {searchResults.map(res => (
-                <li key={res.href}>
-                  <Link
-                    href={res.href}
-                    onNavigate={() => search.current?.close()}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '8px 10px',
-                      borderRadius: 6,
-                      border: '1px solid var(--admin-line)',
-                      marginTop: 0,
-                    }}
-                  >
-                    <div>
-                      <strong style={{ display: 'block', fontSize: 12.5 }}>{res.title}</strong>
-                      <small style={{ color: 'var(--admin-secondary)', fontSize: 11 }}>
-                        {res.subtitle}
-                      </small>
-                    </div>
-                    <ChevronRight size={14} />
-                  </Link>
-                </li>
-              ))}
-              {searchResults.length === 0 && (
-                <li style={{ padding: '14px 4px', color: 'var(--admin-secondary)', fontSize: 12 }}>
-                  No matching accessible admin sections for “{searchQuery}”.
-                </li>
-              )}
-            </ul>
-          </div>
-        </dialog>
+        <CommandPalette
+          dialog={search}
+          commands={commands}
+          restoreFocus={() => searchTrigger.current?.focus({ preventScroll: true })}
+        />
 
         {/* Operational Notification Centre Dialog */}
         <dialog

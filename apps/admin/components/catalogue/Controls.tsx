@@ -1,6 +1,7 @@
 'use client';
 
 import { useContext, useEffect, useRef, type ReactNode } from 'react';
+import { useModalDialog } from '../useModalDialog';
 import Link from 'next/link';
 import { ArrowLeft, ImageOff, X } from 'lucide-react';
 import type { Media, Status } from '../../lib/catalogue/model';
@@ -201,10 +202,7 @@ export function ConfirmDialog({
   confirm: () => void;
   pending?: boolean;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+  const dialog = useModalDialog();
   return (
     <dialog
       className="admin-dialog catalog-dialog"
@@ -237,6 +235,7 @@ export function ConfirmDialog({
             type="button"
             className={`catalog-button ${danger ? 'catalog-danger' : 'catalog-primary'}`}
             disabled={pending}
+            aria-busy={pending}
             onClick={confirm}
           >
             {action}
