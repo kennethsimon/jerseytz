@@ -49,13 +49,14 @@ export interface StaffAuthentication {
 }
 
 export type PreviewAccess = Readonly<{
-  mode: 'preview';
+  mode: 'preview' | 'authenticated';
   staffId: string;
   name: string;
   email: string;
   roleId: string;
   roleLabel: string;
   isOwner: boolean;
+  mfaEnrolled?: boolean;
   permissions: readonly GranularPermission[];
   locationAccessMode: 'all' | 'selected';
   assignedLocationIds: readonly string[];
@@ -96,8 +97,8 @@ const legacySet = new Set<string>([
 ]);
 
 /**
- * Fails closed (`notFound()`) whenever `NODE_ENV !== 'development'` or `JERSEYTZ_ADMIN_PREVIEW !== '1'`,
- * and throws a fatal startup configuration error if mock flags are present in staging/production.
+ * Enforces fail-closed protection on unmigrated local-JSON business modules (Phases 12.3–12.8).
+ * Even an authenticated staff session NEVER unlocks `.dev-data` file persistence in production!
  */
 export function assertDevelopmentPreviewEnabled(): void {
   if (!isAdminPreviewEnabled()) {
