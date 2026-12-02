@@ -34,16 +34,24 @@ test.describe('Production build fail-closed security & headers verification', ()
     expect(await sitemapRes.text()).toContain('/products/argentina');
   });
 
-  test('rejects all mock /admin pages and /admin-api/* handlers in production builds', async ({
+  test('redirects unauthenticated /admin requests to /admin/login and keeps mock /admin-api/* failed closed (404) in production', async ({
     request,
   }) => {
-    const adminRoot = await request.get(`${prodAdmin}/admin`);
-    expect(adminRoot.status()).toBe(404);
+    const adminRoot = await request.get(`${prodAdmin}/admin`, { maxRedirects: 0 });
+    expect([302, 303, 307, 308]).toContain(adminRoot.status());
+    expect(adminRoot.headers()['location']).toContain('/admin/login');
     expect(adminRoot.headers()['x-powered-by']).toBeUndefined();
     expect(adminRoot.headers()['x-frame-options']).toBe('DENY');
 
-    expect((await request.get(`${prodAdmin}/admin/orders`)).status()).toBe(404);
-    expect((await request.get(`${prodAdmin}/admin/settings/staff`)).status()).toBe(404);
+    const loginPage = await request.get(`${prodAdmin}/admin/login`);
+    expect(loginPage.status()).toBe(200);
+    expect(await loginPage.text()).toContain('Staff sign in');
+
+    const staffUnauth = await request.get(`${prodAdmin}/admin/settings/staff`, { maxRedirects: 0 });
+    expect([302, 303, 307, 308]).toContain(staffUnauth.status());
+    expect(staffUnauth.headers()['location']).toContain('/admin/login');
+
+    // Mock dev-persistence /admin-api/* handlers MUST remain hard-disabled (404) in production
     expect((await request.get(`${prodAdmin}/admin-api/discounts`)).status()).toBe(404);
     expect((await request.get(`${prodAdmin}/admin-api/settings`)).status()).toBe(404);
   });

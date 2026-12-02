@@ -32,6 +32,7 @@
     "db:studio": "pnpm --filter @jerseytz/api db:studio",
     "db:seed": "pnpm --filter @jerseytz/api db:seed",
     "db:reset:dev-only": "pnpm --filter @jerseytz/api db:reset:dev-only",
+    "staff:bootstrap-owner": "pnpm build:packages && pnpm --filter @jerseytz/api staff:bootstrap-owner",
     "api:openapi": "pnpm build:packages && pnpm --filter @jerseytz/api openapi:generate",
     "api:client:generate": "pnpm --filter @jerseytz/api-client generate",
     "api:client:check": "pnpm build:packages && pnpm --filter @jerseytz/api-client check:drift",

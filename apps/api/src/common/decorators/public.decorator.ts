@@ -10,4 +10,6 @@ import { SetMetadata } from '@nestjs/common';
  * No fake authentication guard is registered in Phase 12.1.
  */
 export const IS_PUBLIC_ENDPOINT_KEY = 'jerseytz:isPublicEndpoint';
+export const IS_PUBLIC_KEY = IS_PUBLIC_ENDPOINT_KEY;
 export const PublicEndpoint = () => SetMetadata(IS_PUBLIC_ENDPOINT_KEY, true);
+export const Public = PublicEndpoint;

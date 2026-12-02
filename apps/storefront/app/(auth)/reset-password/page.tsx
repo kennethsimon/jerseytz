@@ -7,6 +7,15 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Reset Password | JerseyTZ' };
 
 export default async function ResetPasswordPage({ searchParams }: PageProps<'/reset-password'>) {
-  const [params, recovery] = await Promise.all([searchParams, readRecoverySession()]);
-  return <AuthScreen route="reset" returnTo={safeReturnPath(params.returnTo)} recoveryStatus={recovery.status} />;
+  const params = await searchParams;
+  const rawToken = typeof params.token === 'string' ? params.token : undefined;
+  const recovery = await readRecoverySession(rawToken);
+  return (
+    <AuthScreen
+      route="reset"
+      returnTo={safeReturnPath(params.returnTo)}
+      recoveryStatus={recovery.status}
+      resetToken={rawToken}
+    />
+  );
 }

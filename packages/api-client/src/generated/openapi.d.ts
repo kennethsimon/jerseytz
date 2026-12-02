@@ -86,6 +86,1035 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/security/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query append-only redacted security and administrative audit events */
+        get: operations["SecurityAudit_listEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/security/audit-events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a single security audit event by ID */
+        get: operations["SecurityAudit_getEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve canonical granular permission registry and dependency matrix */
+        get: operations["Permissions_listPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List system role templates and custom roles */
+        get: operations["Roles_listRoles"];
+        put?: never;
+        /** Create a custom role with dependency-validated permissions and delegation checks */
+        post: operations["Roles_createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate an existing role into a new custom role */
+        post: operations["Roles_duplicateRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get role details and permission matrix */
+        get: operations["Roles_getRole"];
+        put?: never;
+        post?: never;
+        /** Delete an unused custom role */
+        delete: operations["Roles_deleteRole"];
+        options?: never;
+        head?: never;
+        /** Update a role (blocks modifying Store Owner and enforces delegation) */
+        patch: operations["Roles_updateRole"];
+        trace?: never;
+    };
+    "/api/v1/auth/customer/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a customer account and initiate contact verification */
+        post: operations["CustomerAuth_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authenticate a customer using normalized email or Tanzania mobile number */
+        post: operations["CustomerAuth_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read current authenticated customer profile and session metadata */
+        get: operations["CustomerAuth_getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke current customer session and clear cookies */
+        post: operations["CustomerAuth_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke all active sessions for the authenticated customer across devices */
+        post: operations["CustomerAuth_logoutAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/verification/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect active bound verification challenge metadata (masked destination only) */
+        get: operations["CustomerAuth_getVerificationChallenge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/verification/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend active verification code after cooldown */
+        post: operations["CustomerAuth_resendVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/verification/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm bound verification code (registration, contact change, or recovery) */
+        post: operations["CustomerAuth_confirmVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/verification/email/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request or resend customer email verification challenge */
+        post: operations["CustomerAuth_requestEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/verification/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm customer email verification OTP */
+        post: operations["CustomerAuth_confirmEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/verification/phone/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request or resend customer Tanzania mobile phone verification challenge */
+        post: operations["CustomerAuth_requestPhoneVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/verification/phone/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm customer phone verification OTP */
+        post: operations["CustomerAuth_confirmPhoneVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Initiate enumeration-safe password recovery on a verified contact channel */
+        post: operations["CustomerAuth_forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/password/recovery-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check status of bound password recovery grant */
+        get: operations["CustomerAuth_getRecoverySession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically consume single-use recovery grant, update password, and revoke sessions */
+        post: operations["CustomerAuth_resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/customer/password/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change authenticated customer password after verifying current password */
+        post: operations["CustomerAuth_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve authenticated customer profile, addresses, preferences, and active sessions */
+        get: operations["CustomerIdentity_getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update customer personal profile (contact changes trigger step-up verification) */
+        patch: operations["CustomerIdentity_updateProfile"];
+        trace?: never;
+    };
+    "/api/v1/account/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update customer marketing communication preferences */
+        patch: operations["CustomerIdentity_updatePreferences"];
+        trace?: never;
+    };
+    "/api/v1/account/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List saved delivery addresses belonging to the authenticated customer */
+        get: operations["CustomerIdentity_listAddresses"];
+        put?: never;
+        /** Create a new saved delivery address for the authenticated customer */
+        post: operations["CustomerIdentity_createAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an owned delivery address */
+        delete: operations["CustomerIdentity_deleteAddress"];
+        options?: never;
+        head?: never;
+        /** Update an owned delivery address */
+        patch: operations["CustomerIdentity_updateAddress"];
+        trace?: never;
+    };
+    "/api/v1/account/addresses/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set an owned delivery address as the default address */
+        post: operations["CustomerIdentity_setDefaultAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/security/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active sessions belonging to the authenticated customer */
+        get: operations["CustomerIdentity_listSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/security/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a specific customer session owned by the caller */
+        delete: operations["CustomerIdentity_revokeSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authenticate staff password and issue restricted MFA pre-auth or session */
+        post: operations["StaffAuth_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read current administrative session or pending MFA pre-auth stage */
+        get: operations["StaffAuth_getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke current administrative or pre-auth session and clear cookies */
+        post: operations["StaffAuth_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke all active administrative sessions across devices for the current staff member */
+        post: operations["StaffAuth_logoutAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/password/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change authenticated staff password and rotate administrative session */
+        post: operations["StaffAuth_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/mfa/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Provision encrypted TOTP MFA secret and QR setup URI */
+        post: operations["StaffAuth_enrollMfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/mfa/enroll/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm TOTP MFA enrollment, issue 10 single-use recovery codes, and elevate session */
+        post: operations["StaffAuth_confirmMfaEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/mfa/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete TOTP MFA login challenge with replay protection and elevate to full session */
+        post: operations["StaffAuth_verifyMfaChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/mfa/recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authenticate MFA challenge using a single-use recovery code */
+        post: operations["StaffAuth_verifyRecoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/invitations/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a staff invitation token prior to displaying onboarding form */
+        post: operations["StaffAuth_validateInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically accept a single-use staff invitation, set credentials, and start MFA enrollment */
+        post: operations["StaffAuth_acceptInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all pending, accepted, expired, and revoked staff invitations */
+        get: operations["StaffIdentity_listInvitations"];
+        put?: never;
+        /** Create a single-use role-scoped staff invitation with delegation checks */
+        post: operations["StaffIdentity_createInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/invitations/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate token and extend expiration on a pending/expired staff invitation */
+        post: operations["StaffIdentity_resendInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/invitations/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a pending staff invitation */
+        post: operations["StaffIdentity_revokeInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/locations/{locationCode}/access-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verify location-scoped authorization policy for the authenticated staff member */
+        get: operations["StaffIdentity_checkLocationScope"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search, filter, and paginate administrative staff directory */
+        get: operations["StaffIdentity_listStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve safe staff member detail, active sessions, and recent audit trail */
+        get: operations["StaffIdentity_getStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update staff profile, role, and location scope (enforces hierarchy & last-owner lock) */
+        patch: operations["StaffIdentity_updateStaff"];
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve assigned roles and effective permissions for a staff member */
+        get: operations["StaffIdentity_getStaffRoles"];
+        /** Replace assigned roles and location scopes transactionally */
+        put: operations["StaffIdentity_assignStaffRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend staff account and revoke all active sessions immediately */
+        post: operations["StaffIdentity_suspendStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactivate a suspended or disabled staff account */
+        post: operations["StaffIdentity_reactivateStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable (archive) staff account while preserving historical audit attribution */
+        post: operations["StaffIdentity_disableStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active sessions for a staff member */
+        get: operations["StaffIdentity_listStaffSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a specific staff session */
+        delete: operations["StaffIdentity_revokeStaffSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/sessions/revoke-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke all active sessions for a staff member */
+        post: operations["StaffIdentity_revokeAllStaffSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/security/mfa/recovery-codes/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invalidate existing recovery codes and generate 10 fresh single-use codes */
+        post: operations["StaffIdentity_regenerateOwnRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/security/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Controlled administrative MFA reset requiring reauthentication and revoking target sessions */
+        post: operations["StaffIdentity_resetTargetStaffMfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/security/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read authoritative database-backed administrative security policy */
+        get: operations["StaffIdentity_getSecurityPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update authoritative database-backed administrative security policy */
+        patch: operations["StaffIdentity_updateSecurityPolicy"];
+        trace?: never;
+    };
+    "/api/v1/admin/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update personal staff profile details and workspace preferences */
+        patch: operations["StaffIdentity_updateOwnProfile"];
+        trace?: never;
+    };
+    "/api/v1/admin/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active sessions belonging to the authenticated staff member */
+        get: operations["StaffIdentity_listOwnSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/me/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke one of the authenticated staff member’s own sessions */
+        delete: operations["StaffIdentity_revokeOwnSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -218,6 +1247,416 @@ export interface components {
             details?: components["schemas"]["ApiErrorDetailDto"][];
             /** @example req_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d */
             requestId: string;
+        };
+        SecurityAuditEventDto: {
+            id: string;
+            reference: string;
+            eventType: string;
+            category: string;
+            /** @enum {string} */
+            actorType: "customer" | "staff" | "system" | "anonymous";
+            actorStaffId: Record<string, never> | null;
+            actorCustomerId: Record<string, never> | null;
+            actorLabel: string;
+            actorRoleLabel: string;
+            targetType: string;
+            targetId: string;
+            targetLabel: string;
+            description: string;
+            /** @enum {string} */
+            outcome: "success" | "denied" | "failed";
+            reason: string;
+            requestId: Record<string, never> | null;
+            ipAddress: Record<string, never> | null;
+            metadata: Record<string, never>;
+            createdAt: string;
+        };
+        AuditPaginationMetaDto: {
+            page: number;
+            limit: number;
+            total: number;
+            totalPages: number;
+        };
+        SecurityAuditEventListResponseDto: {
+            items: components["schemas"]["SecurityAuditEventDto"][];
+            meta: components["schemas"]["AuditPaginationMetaDto"];
+        };
+        PermissionModuleGroupDto: {
+            /** @example catalogue */
+            id: string;
+            /** @example Catalogue */
+            label: string;
+        };
+        PermissionItemDto: {
+            /** @example products.read */
+            id: string;
+            /** @example catalogue */
+            module: string;
+            /** @example View products */
+            label: string;
+            description: string;
+            /** @example view */
+            action: string;
+            dependsOn: string[];
+            sensitive: boolean;
+            sensitiveConsequence?: Record<string, never> | null;
+        };
+        PermissionRegistryResponseDto: {
+            modules: components["schemas"]["PermissionModuleGroupDto"][];
+            permissions: components["schemas"]["PermissionItemDto"][];
+            /** @example 88 */
+            total: number;
+        };
+        RoleResponseDto: {
+            id: string;
+            slug: string;
+            name: string;
+            description: string;
+            /** @enum {string} */
+            type: "system-owner" | "default-template" | "custom";
+            protected: boolean;
+            archived: boolean;
+            /** @enum {string} */
+            locationScope: "all" | "selected" | "none";
+            permissions: string[];
+            assignedStaffCount: number;
+            updatedAt: string;
+        };
+        CreateRoleDto: {
+            /** @example Regional Warehouse Supervisor */
+            name: string;
+            description?: string;
+            /**
+             * @default selected
+             * @enum {string}
+             */
+            locationScope: "all" | "selected" | "none";
+            /** @description Canonical permission IDs (least-privilege empty array allowed) */
+            permissions: string[];
+        };
+        DuplicateRoleDto: {
+            name?: string;
+        };
+        UpdateRoleDto: {
+            name?: string;
+            description?: string;
+            /** @enum {string} */
+            locationScope?: "all" | "selected" | "none";
+            permissions?: string[];
+        };
+        AcceptedPoliciesDto: {
+            /** @example 1.0 */
+            termsVersion: string;
+            /** @example 1.0 */
+            privacyVersion: string;
+        };
+        CustomerRegisterRequestDto: {
+            /** @example Amina */
+            firstName: string;
+            /** @example Mwakasege */
+            lastName: string;
+            /** @example amina@example.co.tz */
+            email: string;
+            /** @example +255712345678 */
+            phone: string;
+            password: string;
+            acceptedPolicies: components["schemas"]["AcceptedPoliciesDto"];
+            /** @default false */
+            marketingConsent: boolean;
+        };
+        VerificationChallengeSummaryDto: {
+            /** @enum {string} */
+            purpose: "registration" | "email" | "phone" | "recovery";
+            /** @enum {string} */
+            channel: "email" | "phone";
+            maskedDestination: string;
+            expiresAt?: string;
+            resendAt?: string;
+        };
+        CustomerRegisterResponseDto: {
+            /** @enum {string} */
+            status: "verification_required";
+            challenge: components["schemas"]["VerificationChallengeSummaryDto"];
+            csrfToken: string;
+        };
+        CustomerLoginRequestDto: {
+            /** @description Normalized email address or Tanzania mobile number */
+            identifier: string;
+            password: string;
+        };
+        SafeCustomerProjectionDto: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            email: Record<string, never> | null;
+            phone: Record<string, never> | null;
+            emailVerified: boolean;
+            phoneVerified: boolean;
+            /** @enum {string} */
+            status: "pending_verification" | "active" | "suspended" | "disabled";
+            marketingConsent: boolean;
+            createdAt: string;
+        };
+        CustomerAuthSessionEnvelopeDto: {
+            customer: components["schemas"]["SafeCustomerProjectionDto"];
+            expiresAt: string;
+            csrfToken: string;
+        };
+        CustomerVerifyConfirmDto: {
+            /** @example 123456 */
+            code: string;
+        };
+        CustomerVerifyConfirmResponseDto: {
+            /** @enum {string} */
+            outcome: "authenticated" | "recovery_verified" | "contact_verified";
+            session?: components["schemas"]["CustomerAuthSessionEnvelopeDto"];
+            expiresAt?: string;
+            csrfToken: string;
+        };
+        CustomerVerificationRequestDto: {
+            /** @description Optional updated destination for authenticated contact change */
+            destination?: string;
+        };
+        CustomerPasswordForgotDto: {
+            /** @description Verified email address or Tanzania mobile number */
+            identifier: string;
+        };
+        CustomerRecoveryStatusResponseDto: {
+            /** @enum {string} */
+            status: "verified" | "expired" | "invalid";
+            expiresAt?: string;
+        };
+        CustomerPasswordResetDto: {
+            password: string;
+            /** @description Optional explicit reset token when not submitted via HttpOnly recovery cookie */
+            resetToken?: string;
+        };
+        CustomerPasswordChangeDto: {
+            currentPassword: string;
+            newPassword: string;
+        };
+        CustomerAddressResponseDto: {
+            /** @example Home */
+            label: string;
+            /** @example Amina Mwakasege */
+            recipient: string;
+            /** @example +255712345678 */
+            phone: string;
+            /** @example 07 */
+            region: string;
+            /** @example 07-02 */
+            district: string;
+            /** @example 07-02-01 */
+            ward?: string;
+            /** @example Haile Selassie Road */
+            street: string;
+            building?: string;
+            landmark?: string;
+            instructions?: string;
+            id: string;
+            isDefault: boolean;
+        };
+        UpdateCustomerPreferencesDto: {
+            releases: boolean;
+            offers: boolean;
+            collections: boolean;
+            news: boolean;
+        };
+        CustomerSessionItemDto: {
+            id: string;
+            deviceLabel: string;
+            ipAddress: Record<string, never> | null;
+            createdAt: string;
+            lastActivityAt: string;
+            expiresAt: string;
+            isCurrent: boolean;
+        };
+        CustomerAccountOverviewDto: {
+            customer: components["schemas"]["SafeCustomerProjectionDto"];
+            addresses: components["schemas"]["CustomerAddressResponseDto"][];
+            preferences: components["schemas"]["UpdateCustomerPreferencesDto"];
+            sessions: components["schemas"]["CustomerSessionItemDto"][];
+        };
+        UpdateCustomerProfileDto: {
+            /** @example Amina */
+            firstName: string;
+            /** @example Mwakasege */
+            lastName: string;
+            /** @example amina@example.co.tz */
+            email?: string;
+            /** @example +255712345678 */
+            phone?: string;
+            /** @description Required when modifying a verified email address or phone number */
+            currentPassword?: string;
+        };
+        UpdateCustomerProfileResponseDto: {
+            customer: components["schemas"]["SafeCustomerProjectionDto"];
+            pendingVerification?: components["schemas"]["VerificationChallengeSummaryDto"];
+        };
+        CustomerAddressInputDto: {
+            /** @example Home */
+            label: string;
+            /** @example Amina Mwakasege */
+            recipient: string;
+            /** @example +255712345678 */
+            phone: string;
+            /** @example 07 */
+            region: string;
+            /** @example 07-02 */
+            district: string;
+            /** @example 07-02-01 */
+            ward?: string;
+            /** @example Haile Selassie Road */
+            street: string;
+            building?: string;
+            landmark?: string;
+            instructions?: string;
+        };
+        CustomerSessionListResponseDto: {
+            sessions: components["schemas"]["CustomerSessionItemDto"][];
+        };
+        StaffLoginRequestDto: {
+            /** @example owner@jerseytz.co.tz */
+            email: string;
+            password: string;
+        };
+        AuthenticatedStaffIdentityDto: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            fullName: string;
+            email: string;
+            phone: Record<string, never> | null;
+            jobTitle: string;
+            department: string;
+            status: string;
+            isOwner: boolean;
+            mfaEnrolled: boolean;
+            primaryRoleId: string;
+            primaryRoleName: string;
+            additionalRoleIds: string[];
+            permissions: string[];
+            /** @enum {string} */
+            locationScopeMode: "all" | "selected" | "none";
+            assignedLocationCodes: string[];
+            primaryLocationCode: string;
+        };
+        StaffLoginResponseDto: {
+            /** @enum {string} */
+            status: "authenticated" | "mfa_enrollment_required" | "mfa_challenge_required";
+            staff?: components["schemas"]["AuthenticatedStaffIdentityDto"];
+            preauthStaff?: Record<string, never>;
+            expiresAt: string;
+            csrfToken: string;
+        };
+        StaffPasswordChangeDto: {
+            currentPassword: string;
+            newPassword: string;
+        };
+        StaffMfaEnrollSetupResponseDto: {
+            qrCodeDataUrl: string;
+            manualSetupKey: string;
+            otpauthUri: string;
+            issuer: string;
+            accountName: string;
+        };
+        StaffMfaConfirmDto: {
+            /** @example 123456 */
+            code: string;
+        };
+        StaffMfaConfirmResponseDto: {
+            /** @enum {string} */
+            status: "authenticated";
+            /** @description Displayed only once at enrollment */
+            recoveryCodes: string[];
+            staff: components["schemas"]["AuthenticatedStaffIdentityDto"];
+            expiresAt: string;
+            csrfToken: string;
+        };
+        StaffMfaRecoveryDto: {
+            /** @example ABCD-EFGH-JKLM */
+            recoveryCode: string;
+        };
+        ValidateStaffInvitationDto: {
+            token: string;
+        };
+        AcceptStaffInvitationDto: {
+            token: string;
+            password: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+        };
+        CreateStaffInvitationDto: {
+            firstName: string;
+            lastName: string;
+            email: string;
+            phone?: string;
+            jobTitle?: string;
+            department?: string;
+            roleId: string;
+            /**
+             * @default selected
+             * @enum {string}
+             */
+            locationAccessMode: "all" | "selected" | "none";
+            assignedLocationIds?: string[];
+            primaryLocationId?: string;
+            message?: string;
+        };
+        RevokeStaffInvitationDto: {
+            reason?: string;
+        };
+        UpdateStaffMemberDto: {
+            firstName?: string;
+            lastName?: string;
+            email?: string;
+            phone?: string;
+            jobTitle?: string;
+            department?: string;
+            roleId?: string;
+            /** @enum {string} */
+            locationAccessMode?: "all" | "selected" | "none";
+            assignedLocationIds?: string[];
+            primaryLocationId?: string;
+        };
+        AssignStaffRolesDto: {
+            primaryRoleId: string;
+            additionalRoleIds?: string[];
+            /** @enum {string} */
+            locationAccessMode?: "all" | "selected" | "none";
+            assignedLocationIds?: string[];
+            primaryLocationId?: string;
+        };
+        StaffStatusActionDto: {
+            reason?: string;
+        };
+        RegenerateRecoveryCodesDto: {
+            currentPassword: string;
+        };
+        ResetStaffMfaDto: {
+            staffId: string;
+            currentPassword: string;
+            reason?: string;
+        };
+        UpdateSecurityPolicyDto: {
+            sessionDurationHours: number;
+            idleTimeoutMinutes: number;
+            passwordMinLength: number;
+            /** @enum {string} */
+            mfaPolicy: "optional" | "owners-and-admins" | "all-staff";
+            maxLoginAttempts: number;
+            lockoutMinutes: number;
+            invitationExpiryHours: number;
+            requireReauthForSensitiveActions: boolean;
+        };
+        UpdateOwnStaffProfileDto: {
+            firstName: string;
+            lastName: string;
+            phone?: string;
+            jobTitle?: string;
+            preferences?: Record<string, never>;
+            mutedNotificationEvents?: string[];
         };
         CursorPaginationQueryDto: {
             /**
@@ -415,6 +1854,1449 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApiErrorResponseDto"];
                 };
+            };
+        };
+    };
+    SecurityAudit_listEvents: {
+        parameters: {
+            query?: {
+                eventType?: string;
+                category?: string;
+                actorStaffId?: string;
+                actorCustomerId?: string;
+                outcome?: "success" | "denied" | "failed";
+                from?: string;
+                to?: string;
+                search?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAuditEventListResponseDto"];
+                };
+            };
+        };
+    };
+    SecurityAudit_getEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAuditEventDto"];
+                };
+            };
+        };
+    };
+    Permissions_listPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionRegistryResponseDto"];
+                };
+            };
+        };
+    };
+    Roles_listRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleResponseDto"][];
+                };
+            };
+        };
+    };
+    Roles_createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleResponseDto"];
+                };
+            };
+        };
+    };
+    Roles_duplicateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleResponseDto"];
+                };
+            };
+        };
+    };
+    Roles_getRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleResponseDto"];
+                };
+            };
+        };
+    };
+    Roles_deleteRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Roles_updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerRegisterRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRegisterResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerLoginRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAuthSessionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAuthSessionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerAuth_logoutAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerAuth_getVerificationChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationChallengeSummaryDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_resendVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRegisterResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_confirmVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerVerifyConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerVerifyConfirmResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_requestEmailVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerVerificationRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRegisterResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_confirmEmailVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerVerifyConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerVerifyConfirmResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_requestPhoneVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerVerificationRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRegisterResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_confirmPhoneVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerVerifyConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerVerifyConfirmResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerPasswordForgotDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRegisterResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_getRecoverySession: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRecoveryStatusResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerAuth_resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerPasswordResetDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerAuth_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerPasswordChangeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerIdentity_getOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAccountOverviewDto"];
+                };
+            };
+        };
+    };
+    CustomerIdentity_updateProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateCustomerProfileResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerIdentity_updatePreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerPreferencesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateCustomerPreferencesDto"];
+                };
+            };
+        };
+    };
+    CustomerIdentity_listAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressResponseDto"][];
+                };
+            };
+        };
+    };
+    CustomerIdentity_createAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerAddressInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerIdentity_deleteAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerIdentity_updateAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerAddressInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerIdentity_setDefaultAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerIdentity_listSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSessionListResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerIdentity_revokeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffAuth_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffLoginRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffLoginResponseDto"];
+                };
+            };
+        };
+    };
+    StaffAuth_getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffAuth_logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffAuth_logoutAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffAuth_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPasswordChangeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffAuth_enrollMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMfaEnrollSetupResponseDto"];
+                };
+            };
+        };
+    };
+    StaffAuth_confirmMfaEnrollment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffMfaConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMfaConfirmResponseDto"];
+                };
+            };
+        };
+    };
+    StaffAuth_verifyMfaChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffMfaConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffLoginResponseDto"];
+                };
+            };
+        };
+    };
+    StaffAuth_verifyRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffMfaRecoveryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffAuth_validateInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateStaffInvitationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffAuth_acceptInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptStaffInvitationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_listInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_createInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStaffInvitationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_resendInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_revokeInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeStaffInvitationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_checkLocationScope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locationCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_listStaff: {
+        parameters: {
+            query?: {
+                search?: string;
+                status?: "invited" | "active" | "suspended" | "disabled";
+                roleId?: string;
+                department?: string;
+                locationCode?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_getStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_updateStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStaffMemberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_getStaffRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_assignStaffRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignStaffRolesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_suspendStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffStatusActionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_reactivateStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffStatusActionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_disableStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffStatusActionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_listStaffSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_revokeStaffSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_revokeAllStaffSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_regenerateOwnRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegenerateRecoveryCodesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_resetTargetStaffMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetStaffMfaDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_getSecurityPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_updateSecurityPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSecurityPolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_updateOwnProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOwnStaffProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_listOwnSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffIdentity_revokeOwnSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

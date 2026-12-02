@@ -5,20 +5,24 @@ export class ApplicationException extends HttpException {
   readonly code: ApiErrorCode;
   readonly details?: ApiErrorDetail[];
 
-  constructor(options: {
-    statusCode: HttpStatus;
-    code: ApiErrorCode;
-    message: string;
-    details?: ApiErrorDetail[];
-  }) {
+  constructor(
+    options: (
+      { statusCode: HttpStatus; status?: never } | { status: HttpStatus; statusCode?: never }
+    ) & {
+      code: ApiErrorCode;
+      message: string;
+      details?: ApiErrorDetail[];
+    },
+  ) {
+    const resolvedStatus = options.statusCode ?? options.status;
     super(
       {
-        statusCode: options.statusCode,
+        statusCode: resolvedStatus,
         code: options.code,
         message: options.message,
         details: options.details,
       },
-      options.statusCode,
+      resolvedStatus,
     );
     this.code = options.code;
     this.details = options.details;

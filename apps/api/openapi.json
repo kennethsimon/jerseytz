@@ -191,12 +191,2249 @@
           "System"
         ]
       }
+    },
+    "/api/v1/admin/security/audit-events": {
+      "get": {
+        "operationId": "SecurityAudit_listEvents",
+        "parameters": [
+          {
+            "name": "eventType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorStaffId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorCustomerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "success",
+                "denied",
+                "failed"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityAuditEventListResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Query append-only redacted security and administrative audit events",
+        "tags": [
+          "Admin Security Audit"
+        ]
+      }
+    },
+    "/api/v1/admin/security/audit-events/{id}": {
+      "get": {
+        "operationId": "SecurityAudit_getEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityAuditEventDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Retrieve a single security audit event by ID",
+        "tags": [
+          "Admin Security Audit"
+        ]
+      }
+    },
+    "/api/v1/admin/permissions": {
+      "get": {
+        "operationId": "Permissions_listPermissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionRegistryResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Retrieve canonical granular permission registry and dependency matrix",
+        "tags": [
+          "Admin Roles & Permissions"
+        ]
+      }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "operationId": "Roles_listRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoleResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List system role templates and custom roles",
+        "tags": [
+          "Admin Roles & Permissions"
+        ]
+      },
+      "post": {
+        "operationId": "Roles_createRole",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Create a custom role with dependency-validated permissions and delegation checks",
+        "tags": [
+          "Admin Roles & Permissions"
+        ]
+      }
+    },
+    "/api/v1/admin/roles/{id}/duplicate": {
+      "post": {
+        "operationId": "Roles_duplicateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Duplicate an existing role into a new custom role",
+        "tags": [
+          "Admin Roles & Permissions"
+        ]
+      }
+    },
+    "/api/v1/admin/roles/{id}": {
+      "get": {
+        "operationId": "Roles_getRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Get role details and permission matrix",
+        "tags": [
+          "Admin Roles & Permissions"
+        ]
+      },
+      "patch": {
+        "operationId": "Roles_updateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update a role (blocks modifying Store Owner and enforces delegation)",
+        "tags": [
+          "Admin Roles & Permissions"
+        ]
+      },
+      "delete": {
+        "operationId": "Roles_deleteRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Delete an unused custom role",
+        "tags": [
+          "Admin Roles & Permissions"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/register": {
+      "post": {
+        "operationId": "CustomerAuth_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerRegisterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRegisterResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register a customer account and initiate contact verification",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/login": {
+      "post": {
+        "operationId": "CustomerAuth_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerLoginRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAuthSessionEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Authenticate a customer using normalized email or Tanzania mobile number",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/me": {
+      "get": {
+        "operationId": "CustomerAuth_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAuthSessionEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Read current authenticated customer profile and session metadata",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/logout": {
+      "post": {
+        "operationId": "CustomerAuth_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Revoke current customer session and clear cookies",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/logout-all": {
+      "post": {
+        "operationId": "CustomerAuth_logoutAll",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Revoke all active sessions for the authenticated customer across devices",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/verification/challenge": {
+      "get": {
+        "operationId": "CustomerAuth_getVerificationChallenge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationChallengeSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Inspect active bound verification challenge metadata (masked destination only)",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/verification/resend": {
+      "post": {
+        "operationId": "CustomerAuth_resendVerification",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRegisterResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resend active verification code after cooldown",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/verification/confirm": {
+      "post": {
+        "operationId": "CustomerAuth_confirmVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerVerifyConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerVerifyConfirmResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm bound verification code (registration, contact change, or recovery)",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/verification/email/request": {
+      "post": {
+        "operationId": "CustomerAuth_requestEmailVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerVerificationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRegisterResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request or resend customer email verification challenge",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/verification/email/confirm": {
+      "post": {
+        "operationId": "CustomerAuth_confirmEmailVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerVerifyConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerVerifyConfirmResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm customer email verification OTP",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/verification/phone/request": {
+      "post": {
+        "operationId": "CustomerAuth_requestPhoneVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerVerificationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRegisterResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request or resend customer Tanzania mobile phone verification challenge",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/verification/phone/confirm": {
+      "post": {
+        "operationId": "CustomerAuth_confirmPhoneVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerVerifyConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerVerifyConfirmResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm customer phone verification OTP",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/password/forgot": {
+      "post": {
+        "operationId": "CustomerAuth_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerPasswordForgotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRegisterResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Initiate enumeration-safe password recovery on a verified contact channel",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/password/recovery-session": {
+      "get": {
+        "operationId": "CustomerAuth_getRecoverySession",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRecoveryStatusResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check status of bound password recovery grant",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/password/reset": {
+      "post": {
+        "operationId": "CustomerAuth_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerPasswordResetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Atomically consume single-use recovery grant, update password, and revoke sessions",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/customer/password/change": {
+      "post": {
+        "operationId": "CustomerAuth_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerPasswordChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Change authenticated customer password after verifying current password",
+        "tags": [
+          "Customer Authentication"
+        ]
+      }
+    },
+    "/api/v1/account/overview": {
+      "get": {
+        "operationId": "CustomerIdentity_getOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAccountOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Retrieve authenticated customer profile, addresses, preferences, and active sessions",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      }
+    },
+    "/api/v1/account/profile": {
+      "patch": {
+        "operationId": "CustomerIdentity_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCustomerProfileResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Update customer personal profile (contact changes trigger step-up verification)",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      }
+    },
+    "/api/v1/account/preferences": {
+      "patch": {
+        "operationId": "CustomerIdentity_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCustomerPreferencesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Update customer marketing communication preferences",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      }
+    },
+    "/api/v1/account/addresses": {
+      "get": {
+        "operationId": "CustomerIdentity_listAddresses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerAddressResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "List saved delivery addresses belonging to the authenticated customer",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      },
+      "post": {
+        "operationId": "CustomerIdentity_createAddress",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerAddressInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAddressResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Create a new saved delivery address for the authenticated customer",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      }
+    },
+    "/api/v1/account/addresses/{id}": {
+      "patch": {
+        "operationId": "CustomerIdentity_updateAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerAddressInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAddressResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Update an owned delivery address",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      },
+      "delete": {
+        "operationId": "CustomerIdentity_deleteAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Delete an owned delivery address",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      }
+    },
+    "/api/v1/account/addresses/{id}/default": {
+      "post": {
+        "operationId": "CustomerIdentity_setDefaultAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Set an owned delivery address as the default address",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      }
+    },
+    "/api/v1/account/security/sessions": {
+      "get": {
+        "operationId": "CustomerIdentity_listSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSessionListResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "List active sessions belonging to the authenticated customer",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      }
+    },
+    "/api/v1/account/security/sessions/{id}": {
+      "delete": {
+        "operationId": "CustomerIdentity_revokeSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "customerSessionCookie": []
+          }
+        ],
+        "summary": "Revoke a specific customer session owned by the caller",
+        "tags": [
+          "Customer Account & Security"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/login": {
+      "post": {
+        "operationId": "StaffAuth_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffLoginRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLoginResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Authenticate staff password and issue restricted MFA pre-auth or session",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/me": {
+      "get": {
+        "operationId": "StaffAuth_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Read current administrative session or pending MFA pre-auth stage",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/logout": {
+      "post": {
+        "operationId": "StaffAuth_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Revoke current administrative or pre-auth session and clear cookies",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/logout-all": {
+      "post": {
+        "operationId": "StaffAuth_logoutAll",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Revoke all active administrative sessions across devices for the current staff member",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/password/change": {
+      "post": {
+        "operationId": "StaffAuth_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffPasswordChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Change authenticated staff password and rotate administrative session",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/mfa/enroll": {
+      "post": {
+        "operationId": "StaffAuth_enrollMfa",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMfaEnrollSetupResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Provision encrypted TOTP MFA secret and QR setup URI",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/mfa/enroll/confirm": {
+      "post": {
+        "operationId": "StaffAuth_confirmMfaEnrollment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMfaConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMfaConfirmResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Confirm TOTP MFA enrollment, issue 10 single-use recovery codes, and elevate session",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/mfa/challenge": {
+      "post": {
+        "operationId": "StaffAuth_verifyMfaChallenge",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMfaConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLoginResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Complete TOTP MFA login challenge with replay protection and elevate to full session",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/mfa/recovery": {
+      "post": {
+        "operationId": "StaffAuth_verifyRecoveryCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMfaRecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Authenticate MFA challenge using a single-use recovery code",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/invitations/validate": {
+      "post": {
+        "operationId": "StaffAuth_validateInvitation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateStaffInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Validate a staff invitation token prior to displaying onboarding form",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/auth/staff/invitations/accept": {
+      "post": {
+        "operationId": "StaffAuth_acceptInvitation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptStaffInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Atomically accept a single-use staff invitation, set credentials, and start MFA enrollment",
+        "tags": [
+          "Staff Authentication & MFA"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/invitations": {
+      "get": {
+        "operationId": "StaffIdentity_listInvitations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List all pending, accepted, expired, and revoked staff invitations",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      },
+      "post": {
+        "operationId": "StaffIdentity_createInvitation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStaffInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Create a single-use role-scoped staff invitation with delegation checks",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/invitations/{id}/resend": {
+      "post": {
+        "operationId": "StaffIdentity_resendInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Rotate token and extend expiration on a pending/expired staff invitation",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/invitations/{id}/revoke": {
+      "post": {
+        "operationId": "StaffIdentity_revokeInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeStaffInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Revoke a pending staff invitation",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/locations/{locationCode}/access-check": {
+      "get": {
+        "operationId": "StaffIdentity_checkLocationScope",
+        "parameters": [
+          {
+            "name": "locationCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Verify location-scoped authorization policy for the authenticated staff member",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff": {
+      "get": {
+        "operationId": "StaffIdentity_listStaff",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "invited",
+                "active",
+                "suspended",
+                "disabled"
+              ]
+            }
+          },
+          {
+            "name": "roleId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "department",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locationCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Search, filter, and paginate administrative staff directory",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}": {
+      "get": {
+        "operationId": "StaffIdentity_getStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Retrieve safe staff member detail, active sessions, and recent audit trail",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      },
+      "patch": {
+        "operationId": "StaffIdentity_updateStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStaffMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update staff profile, role, and location scope (enforces hierarchy & last-owner lock)",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/roles": {
+      "get": {
+        "operationId": "StaffIdentity_getStaffRoles",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Retrieve assigned roles and effective permissions for a staff member",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      },
+      "put": {
+        "operationId": "StaffIdentity_assignStaffRoles",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignStaffRolesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Replace assigned roles and location scopes transactionally",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/suspend": {
+      "post": {
+        "operationId": "StaffIdentity_suspendStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffStatusActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Suspend staff account and revoke all active sessions immediately",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/reactivate": {
+      "post": {
+        "operationId": "StaffIdentity_reactivateStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffStatusActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Reactivate a suspended or disabled staff account",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/disable": {
+      "post": {
+        "operationId": "StaffIdentity_disableStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffStatusActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Disable (archive) staff account while preserving historical audit attribution",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/sessions": {
+      "get": {
+        "operationId": "StaffIdentity_listStaffSessions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List active sessions for a staff member",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "StaffIdentity_revokeStaffSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Revoke a specific staff session",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/sessions/revoke-all": {
+      "post": {
+        "operationId": "StaffIdentity_revokeAllStaffSessions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Revoke all active sessions for a staff member",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/security/mfa/recovery-codes/regenerate": {
+      "post": {
+        "operationId": "StaffIdentity_regenerateOwnRecoveryCodes",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegenerateRecoveryCodesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Invalidate existing recovery codes and generate 10 fresh single-use codes",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/security/mfa/reset": {
+      "post": {
+        "operationId": "StaffIdentity_resetTargetStaffMfa",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetStaffMfaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Controlled administrative MFA reset requiring reauthentication and revoking target sessions",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/security/policy": {
+      "get": {
+        "operationId": "StaffIdentity_getSecurityPolicy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Read authoritative database-backed administrative security policy",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      },
+      "patch": {
+        "operationId": "StaffIdentity_updateSecurityPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSecurityPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update authoritative database-backed administrative security policy",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/me/profile": {
+      "patch": {
+        "operationId": "StaffIdentity_updateOwnProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOwnStaffProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update personal staff profile details and workspace preferences",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/me/sessions": {
+      "get": {
+        "operationId": "StaffIdentity_listOwnSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List active sessions belonging to the authenticated staff member",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
+    },
+    "/api/v1/admin/me/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "StaffIdentity_revokeOwnSession",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Revoke one of the authenticated staff member’s own sessions",
+        "tags": [
+          "Admin Staff, Invitations & Security"
+        ]
+      }
     }
   },
   "info": {
     "title": "JerseyTZ Platform API",
-    "description": "Versioned REST API contract for the JerseyTZ e-commerce storefront and administrative platform (Tanzania, integer TZS).\n\n**Phase 12.1 Scope:** Operational infrastructure foundation (`/api/v1/health/*` and `/api/v1/system/info`).\n**Planned Authentication Conventions (Phase 12.2+):**\n- Customer storefront sessions (`jtz_cust_sid`, `HttpOnly; Secure; SameSite=Lax`)\n- Administrative staff sessions (`jtz_staff_sid`, `HttpOnly; Secure; SameSite=Strict` + MFA)",
-    "version": "1.0.0",
+    "description": "Versioned REST API contract for the JerseyTZ e-commerce storefront and administrative platform (Tanzania, integer TZS).\n\n**Identity & Security Boundaries (Phase 12.2):**\n- **Customer Sessions (`jtz_cust_sid`):** Host-only `HttpOnly; SameSite=Lax` opaque session cookie + `X-CSRF-Token` header on mutations. Strictly isolated from administrative APIs.\n- **Staff Sessions (`jtz_staff_sid`):** Separate host-only `HttpOnly; SameSite=Strict` session cookie issued only after password + mandatory TOTP MFA verification + `X-CSRF-Token` header on mutations.\n- **Staff Pre-Auth (`jtz_staff_preauth`):** Restricted 10-minute MFA enrollment/challenge cookie; rejected (`403 MFA_VERIFICATION_REQUIRED`) on all `/api/v1/admin/*` endpoints.\n- **Default-Deny RBAC:** Every `/api/v1/admin/*` endpoint enforces explicit `@RequirePermissions(...)` / `@RequireAnyPermission(...)` and optional `@RequireLocationScope(...)` policies.",
+    "version": "1.2.0",
     "contact": {}
   },
   "tags": [
@@ -207,22 +2444,52 @@
     {
       "name": "System",
       "description": "Public non-sensitive platform metadata"
+    },
+    {
+      "name": "Customer Authentication",
+      "description": "Customer registration, login, OTP verification, password recovery, and session lifecycle"
+    },
+    {
+      "name": "Customer Account & Security",
+      "description": "Ownership-scoped customer profile, preferences, delivery addresses, and device sessions"
+    },
+    {
+      "name": "Staff Authentication & MFA",
+      "description": "Dedicated staff login, TOTP MFA enrollment/challenges, recovery codes, and invitation onboarding"
+    },
+    {
+      "name": "Admin Staff, Invitations & Security",
+      "description": "Staff directory, invitations, status management, session revocation, MFA resets, and security policy"
+    },
+    {
+      "name": "Admin Roles & Permissions",
+      "description": "System role templates, custom roles, 88-permission registry, and delegation-checked assignments"
+    },
+    {
+      "name": "Admin Security Audit",
+      "description": "Append-only redacted security and administrative audit events"
     }
   ],
   "servers": [],
   "components": {
     "securitySchemes": {
-      "customer-cookie": {
+      "customerSessionCookie": {
         "type": "apiKey",
         "in": "cookie",
         "name": "jtz_cust_sid",
-        "description": "Reserved for Phase 12.2+ customer session authentication (not active yet)."
+        "description": "Customer opaque session cookie (`HttpOnly; SameSite=Lax`). Pair mutations with `X-CSRF-Token`."
       },
-      "staff-cookie": {
+      "staffSessionCookie": {
         "type": "apiKey",
         "in": "cookie",
         "name": "jtz_staff_sid",
-        "description": "Reserved for Phase 12.2+ staff session authentication (not active yet)."
+        "description": "Authenticated staff session cookie (`HttpOnly; SameSite=Strict` + MFA verified). Pair mutations with `X-CSRF-Token`."
+      },
+      "csrfHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "Session-bound or double-submit CSRF token required on cookie-authenticated mutations."
       }
     },
     "schemas": {
@@ -521,6 +2788,1473 @@
           "code",
           "message",
           "requestId"
+        ]
+      },
+      "SecurityAuditEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "actorType": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "staff",
+              "system",
+              "anonymous"
+            ]
+          },
+          "actorStaffId": {
+            "type": "object",
+            "nullable": true
+          },
+          "actorCustomerId": {
+            "type": "object",
+            "nullable": true
+          },
+          "actorLabel": {
+            "type": "string"
+          },
+          "actorRoleLabel": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "targetLabel": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "denied",
+              "failed"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "object",
+            "nullable": true
+          },
+          "ipAddress": {
+            "type": "object",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "eventType",
+          "category",
+          "actorType",
+          "actorStaffId",
+          "actorCustomerId",
+          "actorLabel",
+          "actorRoleLabel",
+          "targetType",
+          "targetId",
+          "targetLabel",
+          "description",
+          "outcome",
+          "reason",
+          "requestId",
+          "ipAddress",
+          "metadata",
+          "createdAt"
+        ]
+      },
+      "AuditPaginationMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ]
+      },
+      "SecurityAuditEventListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityAuditEventDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AuditPaginationMetaDto"
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ]
+      },
+      "PermissionModuleGroupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "catalogue"
+          },
+          "label": {
+            "type": "string",
+            "example": "Catalogue"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "PermissionItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "products.read"
+          },
+          "module": {
+            "type": "string",
+            "example": "catalogue"
+          },
+          "label": {
+            "type": "string",
+            "example": "View products"
+          },
+          "description": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "example": "view"
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "sensitiveConsequence": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "module",
+          "label",
+          "description",
+          "action",
+          "dependsOn",
+          "sensitive"
+        ]
+      },
+      "PermissionRegistryResponseDto": {
+        "type": "object",
+        "properties": {
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionModuleGroupDto"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 88
+          }
+        },
+        "required": [
+          "modules",
+          "permissions",
+          "total"
+        ]
+      },
+      "RoleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "system-owner",
+              "default-template",
+              "custom"
+            ]
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "locationScope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected",
+              "none"
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "assignedStaffCount": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "type",
+          "protected",
+          "archived",
+          "locationScope",
+          "permissions",
+          "assignedStaffCount",
+          "updatedAt"
+        ]
+      },
+      "CreateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Regional Warehouse Supervisor"
+          },
+          "description": {
+            "type": "string"
+          },
+          "locationScope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected",
+              "none"
+            ],
+            "default": "selected"
+          },
+          "permissions": {
+            "description": "Canonical permission IDs (least-privilege empty array allowed)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "permissions"
+        ]
+      },
+      "DuplicateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "locationScope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected",
+              "none"
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AcceptedPoliciesDto": {
+        "type": "object",
+        "properties": {
+          "termsVersion": {
+            "type": "string",
+            "example": "1.0"
+          },
+          "privacyVersion": {
+            "type": "string",
+            "example": "1.0"
+          }
+        },
+        "required": [
+          "termsVersion",
+          "privacyVersion"
+        ]
+      },
+      "CustomerRegisterRequestDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Amina"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Mwakasege"
+          },
+          "email": {
+            "type": "string",
+            "example": "amina@example.co.tz"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+255712345678"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128
+          },
+          "acceptedPolicies": {
+            "$ref": "#/components/schemas/AcceptedPoliciesDto"
+          },
+          "marketingConsent": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "phone",
+          "password",
+          "acceptedPolicies"
+        ]
+      },
+      "VerificationChallengeSummaryDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "registration",
+              "email",
+              "phone",
+              "recovery"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "phone"
+            ]
+          },
+          "maskedDestination": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "resendAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "channel",
+          "maskedDestination"
+        ]
+      },
+      "CustomerRegisterResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "verification_required"
+            ]
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/VerificationChallengeSummaryDto"
+          },
+          "csrfToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "challenge",
+          "csrfToken"
+        ]
+      },
+      "CustomerLoginRequestDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "Normalized email address or Tanzania mobile number"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "password"
+        ]
+      },
+      "SafeCustomerProjectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "object",
+            "nullable": true
+          },
+          "phone": {
+            "type": "object",
+            "nullable": true
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "phoneVerified": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_verification",
+              "active",
+              "suspended",
+              "disabled"
+            ]
+          },
+          "marketingConsent": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "email",
+          "phone",
+          "emailVerified",
+          "phoneVerified",
+          "status",
+          "marketingConsent",
+          "createdAt"
+        ]
+      },
+      "CustomerAuthSessionEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/SafeCustomerProjectionDto"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "csrfToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer",
+          "expiresAt",
+          "csrfToken"
+        ]
+      },
+      "CustomerVerifyConfirmDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "CustomerVerifyConfirmResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "authenticated",
+              "recovery_verified",
+              "contact_verified"
+            ]
+          },
+          "session": {
+            "$ref": "#/components/schemas/CustomerAuthSessionEnvelopeDto"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "csrfToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "csrfToken"
+        ]
+      },
+      "CustomerVerificationRequestDto": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string",
+            "description": "Optional updated destination for authenticated contact change"
+          }
+        }
+      },
+      "CustomerPasswordForgotDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "Verified email address or Tanzania mobile number"
+          }
+        },
+        "required": [
+          "identifier"
+        ]
+      },
+      "CustomerRecoveryStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "expired",
+              "invalid"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CustomerPasswordResetDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128
+          },
+          "resetToken": {
+            "type": "string",
+            "description": "Optional explicit reset token when not submitted via HttpOnly recovery cookie"
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "CustomerPasswordChangeDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "CustomerAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Home"
+          },
+          "recipient": {
+            "type": "string",
+            "example": "Amina Mwakasege"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+255712345678"
+          },
+          "region": {
+            "type": "string",
+            "example": "07"
+          },
+          "district": {
+            "type": "string",
+            "example": "07-02"
+          },
+          "ward": {
+            "type": "string",
+            "example": "07-02-01"
+          },
+          "street": {
+            "type": "string",
+            "example": "Haile Selassie Road"
+          },
+          "building": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "recipient",
+          "phone",
+          "region",
+          "district",
+          "street",
+          "id",
+          "isDefault"
+        ]
+      },
+      "UpdateCustomerPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "releases": {
+            "type": "boolean"
+          },
+          "offers": {
+            "type": "boolean"
+          },
+          "collections": {
+            "type": "boolean"
+          },
+          "news": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "releases",
+          "offers",
+          "collections",
+          "news"
+        ]
+      },
+      "CustomerSessionItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "deviceLabel": {
+            "type": "string"
+          },
+          "ipAddress": {
+            "type": "object",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "isCurrent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "deviceLabel",
+          "ipAddress",
+          "createdAt",
+          "lastActivityAt",
+          "expiresAt",
+          "isCurrent"
+        ]
+      },
+      "CustomerAccountOverviewDto": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/SafeCustomerProjectionDto"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddressResponseDto"
+            }
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/UpdateCustomerPreferencesDto"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerSessionItemDto"
+            }
+          }
+        },
+        "required": [
+          "customer",
+          "addresses",
+          "preferences",
+          "sessions"
+        ]
+      },
+      "UpdateCustomerProfileDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Amina"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Mwakasege"
+          },
+          "email": {
+            "type": "string",
+            "example": "amina@example.co.tz"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+255712345678"
+          },
+          "currentPassword": {
+            "type": "string",
+            "description": "Required when modifying a verified email address or phone number"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName"
+        ]
+      },
+      "UpdateCustomerProfileResponseDto": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/SafeCustomerProjectionDto"
+          },
+          "pendingVerification": {
+            "$ref": "#/components/schemas/VerificationChallengeSummaryDto"
+          }
+        },
+        "required": [
+          "customer"
+        ]
+      },
+      "CustomerAddressInputDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Home"
+          },
+          "recipient": {
+            "type": "string",
+            "example": "Amina Mwakasege"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+255712345678"
+          },
+          "region": {
+            "type": "string",
+            "example": "07"
+          },
+          "district": {
+            "type": "string",
+            "example": "07-02"
+          },
+          "ward": {
+            "type": "string",
+            "example": "07-02-01"
+          },
+          "street": {
+            "type": "string",
+            "example": "Haile Selassie Road"
+          },
+          "building": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "recipient",
+          "phone",
+          "region",
+          "district",
+          "street"
+        ]
+      },
+      "CustomerSessionListResponseDto": {
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerSessionItemDto"
+            }
+          }
+        },
+        "required": [
+          "sessions"
+        ]
+      },
+      "StaffLoginRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "owner@jerseytz.co.tz"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "AuthenticatedStaffIdentityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "object",
+            "nullable": true
+          },
+          "jobTitle": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "mfaEnrolled": {
+            "type": "boolean"
+          },
+          "primaryRoleId": {
+            "type": "string"
+          },
+          "primaryRoleName": {
+            "type": "string"
+          },
+          "additionalRoleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locationScopeMode": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected",
+              "none"
+            ]
+          },
+          "assignedLocationCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryLocationCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "fullName",
+          "email",
+          "phone",
+          "jobTitle",
+          "department",
+          "status",
+          "isOwner",
+          "mfaEnrolled",
+          "primaryRoleId",
+          "primaryRoleName",
+          "additionalRoleIds",
+          "permissions",
+          "locationScopeMode",
+          "assignedLocationCodes",
+          "primaryLocationCode"
+        ]
+      },
+      "StaffLoginResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "authenticated",
+              "mfa_enrollment_required",
+              "mfa_challenge_required"
+            ]
+          },
+          "staff": {
+            "$ref": "#/components/schemas/AuthenticatedStaffIdentityDto"
+          },
+          "preauthStaff": {
+            "type": "object"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "csrfToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "expiresAt",
+          "csrfToken"
+        ]
+      },
+      "StaffPasswordChangeDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "StaffMfaEnrollSetupResponseDto": {
+        "type": "object",
+        "properties": {
+          "qrCodeDataUrl": {
+            "type": "string"
+          },
+          "manualSetupKey": {
+            "type": "string"
+          },
+          "otpauthUri": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "accountName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "qrCodeDataUrl",
+          "manualSetupKey",
+          "otpauthUri",
+          "issuer",
+          "accountName"
+        ]
+      },
+      "StaffMfaConfirmDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "StaffMfaConfirmResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "authenticated"
+            ]
+          },
+          "recoveryCodes": {
+            "description": "Displayed only once at enrollment",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "staff": {
+            "$ref": "#/components/schemas/AuthenticatedStaffIdentityDto"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "csrfToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "recoveryCodes",
+          "staff",
+          "expiresAt",
+          "csrfToken"
+        ]
+      },
+      "StaffMfaRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "recoveryCode": {
+            "type": "string",
+            "example": "ABCD-EFGH-JKLM"
+          }
+        },
+        "required": [
+          "recoveryCode"
+        ]
+      },
+      "ValidateStaffInvitationDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "AcceptStaffInvitationDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ]
+      },
+      "CreateStaffInvitationDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "roleId": {
+            "type": "string"
+          },
+          "locationAccessMode": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected",
+              "none"
+            ],
+            "default": "selected"
+          },
+          "assignedLocationIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryLocationId": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "roleId"
+        ]
+      },
+      "RevokeStaffInvitationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateStaffMemberDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "roleId": {
+            "type": "string"
+          },
+          "locationAccessMode": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected",
+              "none"
+            ]
+          },
+          "assignedLocationIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryLocationId": {
+            "type": "string"
+          }
+        }
+      },
+      "AssignStaffRolesDto": {
+        "type": "object",
+        "properties": {
+          "primaryRoleId": {
+            "type": "string"
+          },
+          "additionalRoleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locationAccessMode": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected",
+              "none"
+            ]
+          },
+          "assignedLocationIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryLocationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "primaryRoleId"
+        ]
+      },
+      "StaffStatusActionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "RegenerateRecoveryCodesDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword"
+        ]
+      },
+      "ResetStaffMfaDto": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string"
+          },
+          "currentPassword": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "currentPassword"
+        ]
+      },
+      "UpdateSecurityPolicyDto": {
+        "type": "object",
+        "properties": {
+          "sessionDurationHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "idleTimeoutMinutes": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 480
+          },
+          "passwordMinLength": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 64
+          },
+          "mfaPolicy": {
+            "type": "string",
+            "enum": [
+              "optional",
+              "owners-and-admins",
+              "all-staff"
+            ]
+          },
+          "maxLoginAttempts": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 20
+          },
+          "lockoutMinutes": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 1440
+          },
+          "invitationExpiryHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 336
+          },
+          "requireReauthForSensitiveActions": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sessionDurationHours",
+          "idleTimeoutMinutes",
+          "passwordMinLength",
+          "mfaPolicy",
+          "maxLoginAttempts",
+          "lockoutMinutes",
+          "invitationExpiryHours",
+          "requireReauthForSensitiveActions"
+        ]
+      },
+      "UpdateOwnStaffProfileDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": "string"
+          },
+          "preferences": {
+            "type": "object"
+          },
+          "mutedNotificationEvents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName"
         ]
       },
       "CursorPaginationQueryDto": {

@@ -141,6 +141,31 @@ jobs:
     needs: quality-and-unit
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.8-alpine
+        env:
+          POSTGRES_USER: jerseytz_ci
+          POSTGRES_PASSWORD: jerseytz_ci_password
+          POSTGRES_DB: jerseytz_e2e
+          TZ: UTC
+          PGTZ: UTC
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd="pg_isready -U jerseytz_ci -d jerseytz_e2e"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 127.0.0.1:6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -195,6 +220,8 @@ jobs:
       - name: Run Playwright E2E, responsive, accessibility, sync & fail-closed suites
         env:
           CI: 'true'
+          DATABASE_URL: postgresql://jerseytz_ci:jerseytz_ci_password@127.0.0.1:5432/jerseytz_e2e?schema=public
+          REDIS_URL: redis://127.0.0.1:6379
         run: pnpm test:e2e
 
       - name: Upload Playwright reports, screenshots, traces, and logs on failure

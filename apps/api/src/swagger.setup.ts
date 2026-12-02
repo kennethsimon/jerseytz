@@ -14,32 +14,66 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
       [
         'Versioned REST API contract for the JerseyTZ e-commerce storefront and administrative platform (Tanzania, integer TZS).',
         '',
-        '**Phase 12.1 Scope:** Operational infrastructure foundation (`/api/v1/health/*` and `/api/v1/system/info`).',
-        '**Planned Authentication Conventions (Phase 12.2+):**',
-        '- Customer storefront sessions (`jtz_cust_sid`, `HttpOnly; Secure; SameSite=Lax`)',
-        '- Administrative staff sessions (`jtz_staff_sid`, `HttpOnly; Secure; SameSite=Strict` + MFA)',
+        '**Identity & Security Boundaries (Phase 12.2):**',
+        '- **Customer Sessions (`jtz_cust_sid`):** Host-only `HttpOnly; SameSite=Lax` opaque session cookie + `X-CSRF-Token` header on mutations. Strictly isolated from administrative APIs.',
+        '- **Staff Sessions (`jtz_staff_sid`):** Separate host-only `HttpOnly; SameSite=Strict` session cookie issued only after password + mandatory TOTP MFA verification + `X-CSRF-Token` header on mutations.',
+        '- **Staff Pre-Auth (`jtz_staff_preauth`):** Restricted 10-minute MFA enrollment/challenge cookie; rejected (`403 MFA_VERIFICATION_REQUIRED`) on all `/api/v1/admin/*` endpoints.',
+        '- **Default-Deny RBAC:** Every `/api/v1/admin/*` endpoint enforces explicit `@RequirePermissions(...)` / `@RequireAnyPermission(...)` and optional `@RequireLocationScope(...)` policies.',
       ].join('\n'),
     )
-    .setVersion('1.0.0')
+    .setVersion('1.2.0')
     .addTag('Health', 'Liveness, readiness, and safe dependency health probes')
     .addTag('System', 'Public non-sensitive platform metadata')
+    .addTag(
+      'Customer Authentication',
+      'Customer registration, login, OTP verification, password recovery, and session lifecycle',
+    )
+    .addTag(
+      'Customer Account & Security',
+      'Ownership-scoped customer profile, preferences, delivery addresses, and device sessions',
+    )
+    .addTag(
+      'Staff Authentication & MFA',
+      'Dedicated staff login, TOTP MFA enrollment/challenges, recovery codes, and invitation onboarding',
+    )
+    .addTag(
+      'Admin Staff, Invitations & Security',
+      'Staff directory, invitations, status management, session revocation, MFA resets, and security policy',
+    )
+    .addTag(
+      'Admin Roles & Permissions',
+      'System role templates, custom roles, 88-permission registry, and delegation-checked assignments',
+    )
+    .addTag('Admin Security Audit', 'Append-only redacted security and administrative audit events')
     .addCookieAuth(
       'jtz_cust_sid',
       {
         type: 'apiKey',
         in: 'cookie',
-        description: 'Reserved for Phase 12.2+ customer session authentication (not active yet).',
+        description:
+          'Customer opaque session cookie (`HttpOnly; SameSite=Lax`). Pair mutations with `X-CSRF-Token`.',
       },
-      'customer-cookie',
+      'customerSessionCookie',
     )
     .addCookieAuth(
       'jtz_staff_sid',
       {
         type: 'apiKey',
         in: 'cookie',
-        description: 'Reserved for Phase 12.2+ staff session authentication (not active yet).',
+        description:
+          'Authenticated staff session cookie (`HttpOnly; SameSite=Strict` + MFA verified). Pair mutations with `X-CSRF-Token`.',
       },
-      'staff-cookie',
+      'staffSessionCookie',
+    )
+    .addApiKey(
+      {
+        type: 'apiKey',
+        in: 'header',
+        name: 'X-CSRF-Token',
+        description:
+          'Session-bound or double-submit CSRF token required on cookie-authenticated mutations.',
+      },
+      'csrfHeader',
     )
     .build();
 

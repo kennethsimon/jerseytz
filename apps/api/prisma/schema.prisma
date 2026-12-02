@@ -9,8 +9,6 @@ datasource db {
 
 /// Durable infrastructure metadata record for environment initialization,
 /// schema readiness probes, and controlled operational state tracking.
-/// Business domain tables (IAM, Catalogue, Inventory, Orders, Payments, etc.)
-/// are introduced incrementally alongside their modules in Phases 12.2+.
 model SystemMetadata {
   id          String   @id @default(uuid()) @db.Uuid
   key         String   @unique @db.VarChar(120)
@@ -20,4 +18,487 @@ model SystemMetadata {
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("system_metadata")
+}
+
+enum CustomerAccountStatus {
+  pending_verification
+  active
+  suspended
+  disabled
+}
+
+enum StaffAccountStatus {
+  invited
+  active
+  suspended
+  disabled
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  expired
+  revoked
+}
+
+enum VerificationPurpose {
+  registration
+  email_verification
+  phone_verification
+  password_recovery
+  contact_change
+}
+
+enum VerificationChannel {
+  email
+  phone
+}
+
+enum SessionAudience {
+  customer
+  staff_preauth
+  staff
+}
+
+enum RoleKind {
+  system_owner
+  default_template
+  custom
+}
+
+enum LocationScopeMode {
+  all
+  selected
+  none
+}
+
+enum AuditActorType {
+  customer
+  staff
+  system
+  anonymous
+}
+
+enum AuditOutcome {
+  success
+  denied
+  failed
+}
+
+model Customer {
+  id                      String                @id @default(uuid()) @db.Uuid
+  firstName               String                @map("first_name") @db.VarChar(80)
+  lastName                String                @map("last_name") @db.VarChar(80)
+  normalizedEmail         String?               @unique @map("normalized_email") @db.VarChar(254)
+  normalizedPhone         String?               @unique @map("normalized_phone") @db.VarChar(24)
+  emailVerifiedAt         DateTime?             @map("email_verified_at") @db.Timestamptz(6)
+  phoneVerifiedAt         DateTime?             @map("phone_verified_at") @db.Timestamptz(6)
+  status                  CustomerAccountStatus @default(pending_verification)
+  marketingConsent        Boolean               @default(false) @map("marketing_consent")
+  marketingPreferences    Json                  @default("{\"releases\":false,\"offers\":false,\"collections\":false,\"news\":false}") @map("marketing_preferences") @db.JsonB
+  acceptedTermsVersion    String                @default("1.0") @map("accepted_terms_version") @db.VarChar(32)
+  acceptedPrivacyVersion  String                @default("1.0") @map("accepted_privacy_version") @db.VarChar(32)
+  acceptedPoliciesAt      DateTime              @default(now()) @map("accepted_policies_at") @db.Timestamptz(6)
+  lastLoginAt             DateTime?             @map("last_login_at") @db.Timestamptz(6)
+  createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  credential              CustomerCredential?
+  sessions                CustomerSession[]
+  addresses               CustomerAddressRecord[]
+  verificationChallenges  CustomerVerificationChallenge[]
+  passwordResetTokens     CustomerPasswordResetToken[]
+  auditEvents             SecurityAuditEvent[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("customers")
+}
+
+model CustomerCredential {
+  id                String    @id @default(uuid()) @db.Uuid
+  customerId        String    @unique @map("customer_id") @db.Uuid
+  passwordHash      String    @map("password_hash") @db.Text
+  algorithm         String    @default("argon2id") @db.VarChar(32)
+  failedLoginCount  Int       @default(0) @map("failed_login_count")
+  lockedUntil       DateTime? @map("locked_until") @db.Timestamptz(6)
+  passwordUpdatedAt DateTime  @default(now()) @map("password_updated_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customer          Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("customer_credentials")
+}
+
+model CustomerAddressRecord {
+  id           String   @id @default(uuid()) @db.Uuid
+  customerId   String   @map("customer_id") @db.Uuid
+  label        String   @db.VarChar(80)
+  recipient    String   @db.VarChar(120)
+  phone        String   @db.VarChar(24)
+  region       String   @db.VarChar(32)
+  district     String   @db.VarChar(32)
+  ward         String   @default("") @db.VarChar(32)
+  street       String   @db.VarChar(200)
+  building     String   @default("") @db.VarChar(160)
+  landmark     String   @default("") @db.VarChar(160)
+  instructions String   @default("") @db.VarChar(400)
+  isDefault    Boolean  @default(false) @map("is_default")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, isDefault])
+  @@map("customer_addresses")
+}
+
+model CustomerSession {
+  id                String    @id @default(uuid()) @db.Uuid
+  customerId        String    @map("customer_id") @db.Uuid
+  tokenDigest       String    @unique @map("token_digest") @db.VarChar(64)
+  csrfSecret        String    @map("csrf_secret") @db.VarChar(64)
+  ipAddress         String?   @map("ip_address") @db.VarChar(64)
+  userAgent         String?   @map("user_agent") @db.VarChar(512)
+  deviceLabel       String    @default("Web browser") @map("device_label") @db.VarChar(160)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastActivityAt    DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  idleExpiresAt     DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revocationReason  String?   @map("revocation_reason") @db.VarChar(120)
+
+  customer          Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, revokedAt, idleExpiresAt])
+  @@map("customer_sessions")
+}
+
+model CustomerVerificationChallenge {
+  id                String              @id @default(uuid()) @db.Uuid
+  customerId        String              @map("customer_id") @db.Uuid
+  purpose           VerificationPurpose
+  channel           VerificationChannel
+  destination       String              @db.VarChar(254)
+  maskedDestination String              @map("masked_destination") @db.VarChar(120)
+  codeHmac          String              @map("code_hmac") @db.VarChar(64)
+  bindingDigest     String              @unique @map("binding_digest") @db.VarChar(64)
+  attempts          Int                 @default(0)
+  maxAttempts       Int                 @default(5) @map("max_attempts")
+  resendAvailableAt DateTime            @map("resend_available_at") @db.Timestamptz(6)
+  expiresAt         DateTime            @map("expires_at") @db.Timestamptz(6)
+  consumedAt        DateTime?           @map("consumed_at") @db.Timestamptz(6)
+  invalidatedAt     DateTime?           @map("invalidated_at") @db.Timestamptz(6)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  customer          Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, purpose, consumedAt])
+  @@map("customer_verification_challenges")
+}
+
+model CustomerPasswordResetToken {
+  id            String              @id @default(uuid()) @db.Uuid
+  customerId    String              @map("customer_id") @db.Uuid
+  channel       VerificationChannel
+  tokenDigest   String              @unique @map("token_digest") @db.VarChar(64)
+  expiresAt     DateTime            @map("expires_at") @db.Timestamptz(6)
+  consumedAt    DateTime?           @map("consumed_at") @db.Timestamptz(6)
+  invalidatedAt DateTime?           @map("invalidated_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  customer      Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, consumedAt])
+  @@map("customer_password_reset_tokens")
+}
+
+model Permission {
+  id                   String           @id @db.VarChar(80)
+  module               String           @db.VarChar(40)
+  label                String           @db.VarChar(120)
+  description          String           @db.VarChar(500)
+  action               String           @db.VarChar(24)
+  dependsOn            String[]         @default([]) @map("depends_on")
+  sensitive            Boolean          @default(false)
+  sensitiveConsequence String?          @map("sensitive_consequence") @db.VarChar(500)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rolePermissions      RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model Role {
+  id                   String                @id @db.VarChar(80)
+  slug                 String                @unique @db.VarChar(80)
+  name                 String                @unique @db.VarChar(120)
+  description          String                @default("") @db.VarChar(500)
+  kind                 RoleKind              @default(custom)
+  isProtected          Boolean               @default(false) @map("is_protected")
+  isArchived           Boolean               @default(false) @map("is_archived")
+  defaultLocationScope LocationScopeMode     @default(selected) @map("default_location_scope")
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  permissions          RolePermission[]
+  staffAssignments     StaffRoleAssignment[]
+  invitations          StaffInvitationRecord[]
+
+  @@index([isArchived, kind])
+  @@map("roles")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.VarChar(80)
+  permissionId String     @map("permission_id") @db.VarChar(80)
+  grantedAt    DateTime   @default(now()) @map("granted_at") @db.Timestamptz(6)
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model StaffMemberRecord {
+  id                      String                  @id @default(uuid()) @db.Uuid
+  firstName               String                  @map("first_name") @db.VarChar(80)
+  lastName                String                  @map("last_name") @db.VarChar(80)
+  email                   String                  @db.VarChar(254)
+  normalizedEmail         String                  @unique @map("normalized_email") @db.VarChar(254)
+  normalizedPhone         String?                 @unique @map("normalized_phone") @db.VarChar(24)
+  jobTitle                String                  @default("") @map("job_title") @db.VarChar(120)
+  department              String                  @default("Operations") @db.VarChar(80)
+  status                  StaffAccountStatus      @default(active)
+  isOwner                 Boolean                 @default(false) @map("is_owner")
+  mfaEnrolled             Boolean                 @default(false) @map("mfa_enrolled")
+  mfaEnrolledAt           DateTime?               @map("mfa_enrolled_at") @db.Timestamptz(6)
+  locationScopeMode       LocationScopeMode       @default(selected) @map("location_scope_mode")
+  primaryLocationCode     String                  @default("dev-main") @map("primary_location_code") @db.VarChar(80)
+  preferences             Json                    @default("{\"language\":\"en\",\"timezone\":\"Africa/Dar_es_Salaam\",\"dateFormat\":\"DD/MM/YYYY\",\"defaultAnalyticsPreset\":\"30d\",\"tableDensity\":\"comfortable\"}") @db.JsonB
+  mutedNotificationEvents String[]                @default([]) @map("muted_notification_events")
+  lastLoginAt             DateTime?               @map("last_login_at") @db.Timestamptz(6)
+  lastActiveAt            DateTime?               @map("last_active_at") @db.Timestamptz(6)
+  createdAt               DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  credential              StaffCredential?
+  mfaCredential           StaffMfaCredential?
+  recoveryCodes           StaffRecoveryCode[]
+  sessions                StaffSession[]
+  roleAssignments         StaffRoleAssignment[]
+  assignedRoleGrants      StaffRoleAssignment[]   @relation("StaffRoleAssignedBy")
+  locationScopes          StaffLocationScope[]
+  sentInvitations         StaffInvitationRecord[] @relation("InvitationSentBy")
+  acceptedInvitation      StaffInvitationRecord[] @relation("InvitationAcceptedBy")
+  auditEvents             SecurityAuditEvent[]
+
+  @@index([status, isOwner])
+  @@index([department])
+  @@map("staff_members")
+}
+
+model StaffCredential {
+  id                String            @id @default(uuid()) @db.Uuid
+  staffId           String            @unique @map("staff_id") @db.Uuid
+  passwordHash      String            @map("password_hash") @db.Text
+  algorithm         String            @default("argon2id") @db.VarChar(32)
+  failedLoginCount  Int               @default(0) @map("failed_login_count")
+  lockedUntil       DateTime?         @map("locked_until") @db.Timestamptz(6)
+  passwordUpdatedAt DateTime          @default(now()) @map("password_updated_at") @db.Timestamptz(6)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  staff             StaffMemberRecord @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("staff_credentials")
+}
+
+model StaffRoleAssignment {
+  id                String             @id @default(uuid()) @db.Uuid
+  staffId           String             @map("staff_id") @db.Uuid
+  roleId            String             @map("role_id") @db.VarChar(80)
+  isPrimary         Boolean            @default(false) @map("is_primary")
+  assignedByStaffId String?            @map("assigned_by_staff_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  staff             StaffMemberRecord  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  role              Role               @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assignedBy        StaffMemberRecord? @relation("StaffRoleAssignedBy", fields: [assignedByStaffId], references: [id], onDelete: SetNull)
+
+  @@unique([staffId, roleId])
+  @@index([roleId])
+  @@map("staff_role_assignments")
+}
+
+model StaffLocationScope {
+  id           String            @id @default(uuid()) @db.Uuid
+  staffId      String            @map("staff_id") @db.Uuid
+  locationCode String            @map("location_code") @db.VarChar(80)
+  isPrimary    Boolean           @default(false) @map("is_primary")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  staff        StaffMemberRecord @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, locationCode])
+  @@index([locationCode])
+  @@map("staff_location_scopes")
+}
+
+model StaffInvitationRecord {
+  id                    String             @id @default(uuid()) @db.Uuid
+  reference             String             @unique @db.VarChar(40)
+  firstName             String             @map("first_name") @db.VarChar(80)
+  lastName              String             @map("last_name") @db.VarChar(80)
+  email                 String             @db.VarChar(254)
+  normalizedEmail       String             @map("normalized_email") @db.VarChar(254)
+  normalizedPhone       String?            @map("normalized_phone") @db.VarChar(24)
+  jobTitle              String             @default("") @map("job_title") @db.VarChar(120)
+  department            String             @default("Operations") @db.VarChar(80)
+  roleId                String             @map("role_id") @db.VarChar(80)
+  locationScopeMode     LocationScopeMode  @default(selected) @map("location_scope_mode")
+  assignedLocationCodes String[]           @default([]) @map("assigned_location_codes")
+  primaryLocationCode   String             @default("dev-main") @map("primary_location_code") @db.VarChar(80)
+  message               String             @default("") @db.VarChar(500)
+  tokenDigest           String             @unique @map("token_digest") @db.VarChar(64)
+  status                InvitationStatus   @default(pending)
+  deliveryStatus        String             @default("provider_unconfigured") @map("delivery_status") @db.VarChar(40)
+  resendAvailableAt     DateTime           @map("resend_available_at") @db.Timestamptz(6)
+  expiresAt             DateTime           @map("expires_at") @db.Timestamptz(6)
+  acceptedAt            DateTime?          @map("accepted_at") @db.Timestamptz(6)
+  revokedAt             DateTime?          @map("revoked_at") @db.Timestamptz(6)
+  revocationReason      String?            @map("revocation_reason") @db.VarChar(200)
+  invitedByStaffId      String?            @map("invited_by_staff_id") @db.Uuid
+  acceptedStaffId       String?            @map("accepted_staff_id") @db.Uuid
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  role                  Role               @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  invitedBy             StaffMemberRecord? @relation("InvitationSentBy", fields: [invitedByStaffId], references: [id], onDelete: SetNull)
+  acceptedStaff         StaffMemberRecord? @relation("InvitationAcceptedBy", fields: [acceptedStaffId], references: [id], onDelete: SetNull)
+
+  @@index([normalizedEmail, status])
+  @@index([status, expiresAt])
+  @@map("staff_invitations")
+}
+
+model StaffMfaCredential {
+  id                   String            @id @default(uuid()) @db.Uuid
+  staffId              String            @unique @map("staff_id") @db.Uuid
+  encryptedSecret      String            @map("encrypted_secret") @db.Text
+  issuer               String            @default("JerseyTZ Admin") @db.VarChar(80)
+  accountName          String            @map("account_name") @db.VarChar(254)
+  verifiedAt           DateTime?         @map("verified_at") @db.Timestamptz(6)
+  lastUsedTimestep     BigInt?           @map("last_used_timestep")
+  failedChallengeCount Int               @default(0) @map("failed_challenge_count")
+  challengeLockedUntil DateTime?         @map("challenge_locked_until") @db.Timestamptz(6)
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  staff                StaffMemberRecord @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("staff_mfa_credentials")
+}
+
+model StaffRecoveryCode {
+  id         String            @id @default(uuid()) @db.Uuid
+  staffId    String            @map("staff_id") @db.Uuid
+  codeDigest String            @map("code_digest") @db.VarChar(64)
+  usedAt     DateTime?         @map("used_at") @db.Timestamptz(6)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  staff      StaffMemberRecord @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, codeDigest])
+  @@index([staffId, usedAt])
+  @@map("staff_recovery_codes")
+}
+
+model StaffSession {
+  id                  String            @id @default(uuid()) @db.Uuid
+  staffId             String            @map("staff_id") @db.Uuid
+  audience            SessionAudience   @default(staff_preauth)
+  preauthPurpose      String?           @map("preauth_purpose") @db.VarChar(40)
+  tokenDigest         String            @unique @map("token_digest") @db.VarChar(64)
+  csrfSecret          String            @map("csrf_secret") @db.VarChar(64)
+  mfaVerifiedAt       DateTime?         @map("mfa_verified_at") @db.Timestamptz(6)
+  lastAuthenticatedAt DateTime          @default(now()) @map("last_authenticated_at") @db.Timestamptz(6)
+  ipAddress           String?           @map("ip_address") @db.VarChar(64)
+  userAgent           String?           @map("user_agent") @db.VarChar(512)
+  deviceLabel         String            @default("Web browser") @map("device_label") @db.VarChar(160)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastActivityAt      DateTime          @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  idleExpiresAt       DateTime          @map("idle_expires_at") @db.Timestamptz(6)
+  absoluteExpiresAt   DateTime          @map("absolute_expires_at") @db.Timestamptz(6)
+  revokedAt           DateTime?         @map("revoked_at") @db.Timestamptz(6)
+  revocationReason    String?           @map("revocation_reason") @db.VarChar(120)
+
+  staff               StaffMemberRecord @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, audience, revokedAt])
+  @@map("staff_sessions")
+}
+
+model SecurityAuditEvent {
+  id              String             @id @default(uuid()) @db.Uuid
+  reference       String             @unique @db.VarChar(48)
+  eventType       String             @map("event_type") @db.VarChar(80)
+  category        String             @default("security") @db.VarChar(40)
+  actorType       AuditActorType     @map("actor_type")
+  actorStaffId    String?            @map("actor_staff_id") @db.Uuid
+  actorCustomerId String?            @map("actor_customer_id") @db.Uuid
+  actorLabel      String             @default("Anonymous") @map("actor_label") @db.VarChar(160)
+  actorRoleLabel  String             @default("") @map("actor_role_label") @db.VarChar(120)
+  targetType      String             @map("target_type") @db.VarChar(80)
+  targetId        String             @default("") @map("target_id") @db.VarChar(120)
+  targetLabel     String             @default("") @map("target_label") @db.VarChar(200)
+  description     String             @default("") @db.VarChar(500)
+  outcome         AuditOutcome
+  reason          String             @default("") @db.VarChar(500)
+  requestId       String?            @map("request_id") @db.VarChar(128)
+  ipAddress       String?            @map("ip_address") @db.VarChar(64)
+  metadata        Json               @default("{}") @db.JsonB
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actorStaff      StaffMemberRecord? @relation(fields: [actorStaffId], references: [id], onDelete: SetNull)
+  actorCustomer   Customer?          @relation(fields: [actorCustomerId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([eventType, createdAt(sort: Desc)])
+  @@index([actorStaffId, createdAt(sort: Desc)])
+  @@index([actorCustomerId, createdAt(sort: Desc)])
+  @@index([outcome, createdAt(sort: Desc)])
+  @@map("security_audit_events")
+}
+
+model AuthNotificationRecord {
+  id              String              @id @default(uuid()) @db.Uuid
+  channel         VerificationChannel
+  template        String              @db.VarChar(60)
+  recipientMasked String              @map("recipient_masked") @db.VarChar(160)
+  status          String              @db.VarChar(40)
+  providerMessage String              @default("") @map("provider_message") @db.VarChar(300)
+  requestId       String?             @map("request_id") @db.VarChar(128)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)])
+  @@map("auth_notification_outbox")
+}
+
+model StoreSecurityPolicy {
+  id                               String   @id @default("default") @db.VarChar(32)
+  sessionDurationHours             Int      @default(12) @map("session_duration_hours")
+  idleTimeoutMinutes               Int      @default(60) @map("idle_timeout_minutes")
+  passwordMinLength                Int      @default(15) @map("password_min_length")
+  mfaPolicy                        String   @default("all-staff") @map("mfa_policy") @db.VarChar(32)
+  maxLoginAttempts                 Int      @default(5) @map("max_login_attempts")
+  lockoutMinutes                   Int      @default(15) @map("lockout_minutes")
+  invitationExpiryHours            Int      @default(72) @map("invitation_expiry_hours")
+  requireReauthForSensitiveActions Boolean  @default(true) @map("require_reauth_for_sensitive_actions")
+  updatedAt                        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("store_security_policies")
 }

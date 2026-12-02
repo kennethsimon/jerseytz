@@ -4,6 +4,11 @@ import { assertProductionSafetyInvariants, resolveRuntimeEnvironment } from '@je
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+export const DEV_ONLY_MFA_KEY_HEX =
+  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+export const DEV_ONLY_CHALLENGE_SECRET =
+  'jerseytz-dev-only-challenge-hmac-secret-do-not-use-in-prod';
+
 export function redactConnectionUri(uri: string | undefined): string {
   if (!uri) return '[unset]';
   try {
@@ -86,6 +91,43 @@ function validateRedisUrl(value: string): string {
   return value.trim();
 }
 
+function parseMfaEncryptionKeyHex(raw: string | undefined, stage: string): string {
+  const candidate =
+    raw?.trim() || (stage === 'development' || stage === 'test' ? DEV_ONLY_MFA_KEY_HEX : '');
+  if (!candidate) {
+    throw new Error(
+      `MFA_ENCRYPTION_KEY is required when stage="${stage}" (64-char hex or 32-byte base64).`,
+    );
+  }
+  if ((stage === 'production' || stage === 'staging') && candidate === DEV_ONLY_MFA_KEY_HEX) {
+    throw new Error(`Default development MFA_ENCRYPTION_KEY is forbidden when stage="${stage}".`);
+  }
+  if (/^[0-9a-fA-F]{64}$/.test(candidate)) {
+    return candidate.toLowerCase();
+  }
+  const decoded = Buffer.from(candidate, 'base64');
+  if (decoded.byteLength === 32) {
+    return decoded.toString('hex');
+  }
+  throw new Error(
+    'MFA_ENCRYPTION_KEY must be a 32-byte key encoded as 64 hex characters or base64.',
+  );
+}
+
+function parseChallengeSecret(raw: string | undefined, stage: string): string {
+  const candidate =
+    raw?.trim() || (stage === 'development' || stage === 'test' ? DEV_ONLY_CHALLENGE_SECRET : '');
+  if (!candidate || candidate.length < 32) {
+    throw new Error(`CHALLENGE_HMAC_SECRET must be at least 32 characters when stage="${stage}".`);
+  }
+  if ((stage === 'production' || stage === 'staging') && candidate === DEV_ONLY_CHALLENGE_SECRET) {
+    throw new Error(
+      `Default development CHALLENGE_HMAC_SECRET is forbidden when stage="${stage}".`,
+    );
+  }
+  return candidate;
+}
+
 const rawEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   JERSEYTZ_ENV: z.enum(['development', 'test', 'staging', 'production']).optional(),
@@ -121,6 +163,21 @@ const rawEnvSchema = z.object({
   BODY_LIMIT_BYTES: z.coerce.number().int().min(1024).max(10_485_760).default(1_048_576),
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
   TRUST_PROXY: z.string().optional(),
+  MFA_ENCRYPTION_KEY: z.string().optional(),
+  CHALLENGE_HMAC_SECRET: z.string().optional(),
+  CUSTOMER_SESSION_IDLE_MINUTES: z.coerce.number().int().min(15).max(43_200).default(10_080),
+  CUSTOMER_SESSION_ABSOLUTE_HOURS: z.coerce.number().int().min(1).max(2_160).default(720),
+  STAFF_SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(480).default(60),
+  STAFF_SESSION_ABSOLUTE_HOURS: z.coerce.number().int().min(1).max(168).default(12),
+  STAFF_MFA_POLICY: z.enum(['all-staff', 'owners-and-admins', 'optional']).default('all-staff'),
+  SMTP_HOST: z.string().trim().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_SECURE: z.string().optional(),
+  SMTP_USER: z.string().trim().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().trim().default('JerseyTZ Security <no-reply@jerseytz.local>'),
+  SMS_PROVIDER_MODE: z.enum(['unconfigured', 'dev_sandbox']).optional(),
+  ENABLE_DEV_AUTH_SANDBOX: z.string().optional(),
   APP_TIMEZONE: z.literal('Africa/Dar_es_Salaam').default('Africa/Dar_es_Salaam'),
   DEFAULT_CURRENCY: z.literal('TZS').default('TZS'),
 });
@@ -148,6 +205,21 @@ export interface ValidatedApiEnv {
   bodyLimitBytes: number;
   shutdownTimeoutMs: number;
   trustProxy: boolean | number;
+  mfaEncryptionKeyHex: string;
+  challengeHmacSecret: string;
+  customerSessionIdleMinutes: number;
+  customerSessionAbsoluteHours: number;
+  staffSessionIdleMinutes: number;
+  staffSessionAbsoluteHours: number;
+  staffMfaPolicy: 'all-staff' | 'owners-and-admins' | 'optional';
+  smtpHost?: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser?: string;
+  smtpPass?: string;
+  smtpFrom: string;
+  smsProviderMode: 'unconfigured' | 'dev_sandbox';
+  enableDevAuthSandbox: boolean;
   appTimezone: 'Africa/Dar_es_Salaam';
   defaultCurrency: 'TZS';
 }
@@ -155,7 +227,6 @@ export interface ValidatedApiEnv {
 export function validateApiEnvironment(rawEnv: Record<string, unknown>): ValidatedApiEnv {
   const stringEnv = rawEnv as NodeJS.ProcessEnv;
 
-  // Enforce workspace-wide staging/production safety invariants (rejects JERSEYTZ_ADMIN_PREVIEW=1 & JERSEYTZ_SIMULATE_PAYMENTS=true)
   assertProductionSafetyInvariants(stringEnv);
 
   const parsed = rawEnvSchema.safeParse(rawEnv);
@@ -192,17 +263,33 @@ export function validateApiEnvironment(rawEnv: Record<string, unknown>): Validat
     ...new Set(rawOrigins.map(o => validateHttpOrigin(o, 'CORS_ALLOWED_ORIGINS'))),
   ];
 
-  if (stage === 'production' || stage === 'staging') {
-    if (databaseUrl.includes('jerseytz_dev_only')) {
-      throw new Error(
-        `Default local development database credentials are forbidden when stage="${stage}".`,
-      );
-    }
+  const isProdLike = stage === 'production' || stage === 'staging';
+  if (isProdLike && databaseUrl.includes('jerseytz_dev_only')) {
+    throw new Error(
+      `Default local development database credentials are forbidden when stage="${stage}".`,
+    );
+  }
+
+  const mfaEncryptionKeyHex = parseMfaEncryptionKeyHex(data.MFA_ENCRYPTION_KEY, stage);
+  const challengeHmacSecret = parseChallengeSecret(data.CHALLENGE_HMAC_SECRET, stage);
+
+  const smsProviderMode = data.SMS_PROVIDER_MODE ?? (isProdLike ? 'unconfigured' : 'dev_sandbox');
+  if (isProdLike && smsProviderMode === 'dev_sandbox') {
+    throw new Error(`SMS_PROVIDER_MODE="dev_sandbox" is forbidden when stage="${stage}".`);
+  }
+
+  const enableDevAuthSandbox = parseBooleanFlag(
+    data.ENABLE_DEV_AUTH_SANDBOX,
+    stage === 'development' || stage === 'test',
+  );
+  if (isProdLike && enableDevAuthSandbox) {
+    throw new Error(`ENABLE_DEV_AUTH_SANDBOX cannot be enabled when stage="${stage}".`);
   }
 
   const defaultSwagger = stage === 'development' || stage === 'test';
   const swaggerEnabled = parseBooleanFlag(data.SWAGGER_ENABLED, defaultSwagger);
   const trustProxy = parseTrustProxy(data.TRUST_PROXY);
+  const smtpSecure = parseBooleanFlag(data.SMTP_SECURE, false);
   const defaultLogLevel: LogLevel =
     stage === 'test' ? 'silent' : stage === 'development' ? 'debug' : 'info';
   const defaultPrefix = `jtz:${stage === 'production' ? 'prod' : stage === 'development' ? 'dev' : stage}:`;
@@ -230,6 +317,21 @@ export function validateApiEnvironment(rawEnv: Record<string, unknown>): Validat
     bodyLimitBytes: data.BODY_LIMIT_BYTES,
     shutdownTimeoutMs: data.SHUTDOWN_TIMEOUT_MS,
     trustProxy,
+    mfaEncryptionKeyHex,
+    challengeHmacSecret,
+    customerSessionIdleMinutes: data.CUSTOMER_SESSION_IDLE_MINUTES,
+    customerSessionAbsoluteHours: data.CUSTOMER_SESSION_ABSOLUTE_HOURS,
+    staffSessionIdleMinutes: data.STAFF_SESSION_IDLE_MINUTES,
+    staffSessionAbsoluteHours: data.STAFF_SESSION_ABSOLUTE_HOURS,
+    staffMfaPolicy: data.STAFF_MFA_POLICY,
+    smtpHost: data.SMTP_HOST || undefined,
+    smtpPort: data.SMTP_PORT,
+    smtpSecure,
+    smtpUser: data.SMTP_USER || undefined,
+    smtpPass: data.SMTP_PASS || undefined,
+    smtpFrom: data.SMTP_FROM,
+    smsProviderMode,
+    enableDevAuthSandbox,
     appTimezone: data.APP_TIMEZONE,
     defaultCurrency: data.DEFAULT_CURRENCY,
   };

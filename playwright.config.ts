@@ -27,6 +27,7 @@ const devStorefrontOrigin = 'http://127.0.0.1:3100';
 const devAdminOrigin = 'http://127.0.0.1:3101';
 const prodStorefrontOrigin = 'http://127.0.0.1:3102';
 const prodAdminOrigin = 'http://127.0.0.1:3103';
+const e2eApiOrigin = 'http://127.0.0.1:3105';
 
 const hasProdBuilds =
   existsSync(join(process.cwd(), 'apps', 'storefront', '.next', 'BUILD_ID')) &&
@@ -38,7 +39,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  timeout: 45_000,
+  timeout: 60_000,
   reporter: process.env.CI
     ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]]
     : [['list']],
@@ -49,6 +50,24 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
+    {
+      name: 'customer-auth-e2e',
+      testMatch: ['auth/customer-auth.spec.ts'],
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: devStorefrontOrigin,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: 'staff-auth-e2e',
+      testMatch: ['auth/staff-auth.spec.ts'],
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: devAdminOrigin,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
     {
       name: 'storefront-dev-integration',
       testMatch: ['storefront/**/*.spec.ts', 'integration/dev-sync.spec.ts'],
@@ -93,6 +112,16 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: 'pnpm --filter @jerseytz/api start:e2e',
+      url: `${e2eApiOrigin}/api/v1/health/ready`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 90_000,
+      env: {
+        PORT: '3105',
+        CORS_ALLOWED_ORIGINS: `${devStorefrontOrigin},${devAdminOrigin},${prodStorefrontOrigin},${prodAdminOrigin}`,
+      },
+    },
+    {
       command: 'pnpm --filter @jerseytz/storefront dev',
       url: devStorefrontOrigin,
       reuseExistingServer: !process.env.CI,
@@ -100,6 +129,7 @@ export default defineConfig({
       env: {
         PORT: '3100',
         NEXT_PUBLIC_SITE_URL: devStorefrontOrigin,
+        INTERNAL_API_BASE_URL: e2eApiOrigin,
         JERSEYTZ_DEV_DATA_DIR: isolatedDataDir,
       },
     },
@@ -113,6 +143,7 @@ export default defineConfig({
         JERSEYTZ_ADMIN_PREVIEW: '1',
         JERSEYTZ_STOREFRONT_URL: devStorefrontOrigin,
         NEXT_PUBLIC_ADMIN_URL: devAdminOrigin,
+        INTERNAL_API_BASE_URL: e2eApiOrigin,
         JERSEYTZ_DEV_DATA_DIR: isolatedDataDir,
       },
     },
@@ -127,6 +158,7 @@ export default defineConfig({
               NODE_ENV: 'production',
               PORT: '3102',
               NEXT_PUBLIC_SITE_URL: prodStorefrontOrigin,
+              INTERNAL_API_BASE_URL: e2eApiOrigin,
             },
           },
           {
@@ -137,6 +169,8 @@ export default defineConfig({
             env: {
               NODE_ENV: 'production',
               PORT: '3103',
+              NEXT_PUBLIC_ADMIN_URL: prodAdminOrigin,
+              INTERNAL_API_BASE_URL: e2eApiOrigin,
             },
           },
         ]
