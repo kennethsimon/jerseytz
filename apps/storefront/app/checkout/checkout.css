@@ -20,7 +20,7 @@
 .checkout-page { padding-block: 37px 43px; }
 .checkout-title { margin-bottom: 24px; }
 .checkout-title h1 {
-  font: 805 clamp(36px, 4.2vw, 57px)/1 var(--font-inter-tight), sans-serif;
+  font: var(--weight-heading) clamp(36px, 4.2vw, 57px)/var(--line-heading) var(--font-store);
   letter-spacing: -.036em;
 }
 .checkout-title p { margin-top: 8px; color: var(--muted); }
@@ -34,7 +34,7 @@
 .checkout-form { grid-row: 1; grid-column: 1; min-width: 0; }
 .checkout-section { border-top: 1px solid var(--line); padding-block: 22px 25px; }
 .checkout-section h2, .checkout-order h2 {
-  font: 780 clamp(22px, 2.2vw, 28px)/1.12 var(--font-inter-tight), sans-serif;
+  font: var(--weight-heading) clamp(22px, 2.2vw, 28px)/var(--line-heading) var(--font-store);
   letter-spacing: -.022em;
 }
 .checkout-section h2 { margin-bottom: 16px; }
@@ -53,7 +53,7 @@
   color: var(--ink);
   background: white;
   padding: 9px 11px;
-  font: 400 16px/1.35 var(--font-inter), sans-serif;
+  font: 400 16px/1.35 var(--font-store);
 }
 .checkout-field textarea { display: block; resize: vertical; }
 .checkout-field :is(input, textarea)::placeholder { color: #686868; font-size: 14px; }
@@ -177,7 +177,7 @@
     min-height: 49px;
     cursor: pointer;
     list-style: none;
-  }
+ }
   .checkout-order summary::-webkit-details-marker { display: none; }
   .checkout-order summary span { display: flex; align-items: center; gap: 7px; font-weight: 650; }
   .checkout-mobile-estimate { text-align: right; line-height: 1.25; }
@@ -198,3 +198,7 @@
 }
 
 .checkout-title .checkout-account-link { min-height: auto; margin-inline-start: 10px; }
+
+.checkout-field :is(input, select, textarea), .checkout-option { border-radius: var(--radius-control); }
+.checkout-error { color: var(--danger); }
+.checkout-action-total, .checkout-totals { font-variant-numeric: tabular-nums; }

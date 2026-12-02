@@ -125,7 +125,7 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLang
         <nav className="desktop-nav" aria-label="Main navigation">
           <div className="dropdown" ref={dropdownArea}>
             <button className="nav-toggle" ref={toggle} aria-expanded={dropdown} aria-controls="jersey-links" onClick={() => setDropdown(!dropdown)}>Jerseys <ChevronDown size={13} /></button>
-            <div className="dropdown-menu" id="jersey-links" hidden={!dropdown}>
+            <div className="dropdown-menu" id="jersey-links" data-open={dropdown ? '' : undefined} inert={!dropdown}>
               <Link href="/shop" onClick={shop}>All Jerseys</Link>
               {mainLinks.slice(0, 3).map(([label, href]) => <Link key={label} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={shop}>{label}</Link>)}
             </div>
@@ -140,7 +140,7 @@ export function Header({ searchOpen, pathname, count, bagCount, onSearch, onLang
           <button className="icon" aria-label="Search" aria-haspopup="dialog" aria-expanded={searchOpen} aria-controls={searchOpen ? 'jersey-search-dialog' : undefined} onClick={event => { shop(); onSearch(event.currentTarget); }}><Search /></button>
           <Link href="/wishlist" className="icon" aria-label={`Wishlist, ${count} saved`} aria-current={pathname === '/wishlist' ? 'page' : undefined} onClick={shop}><Heart />{count > 0 && <span className="count">{count}</span>}</Link>
           <Link className="icon account-action" href="/account" aria-label="Customer account" onClick={shop}><UserRound /></Link>
-          <Link href="/bag" className="icon" aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`}><ShoppingBag /><span className="count bag-count">{bagCount}</span></Link>
+          <Link href="/bag" className="icon" aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`}><ShoppingBag /><span key={bagCount} className="count bag-count" aria-hidden="true">{bagCount}</span></Link>
         </div>
       </div>
       <dialog className="mobile-drawer" ref={drawer} aria-labelledby="menu-title" onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>

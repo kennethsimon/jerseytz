@@ -23,6 +23,7 @@ import { BagPreview } from '../bag/BagPreview';
 import { BagProvider, useBag } from '../bag/BagProvider';
 import { quantityTotal } from '../../lib/bag';
 import { StorefrontContext } from './StorefrontContext';
+import { feedback } from '../../lib/feedback';
 import { commerceApi } from '../../lib/commerce-api';
 import { createBehavioralTracker } from '../../lib/analytics/posthog';
 
@@ -174,14 +175,16 @@ function StorefrontContent({
               );
           latestSaved.current = ids;
           setSaved(ids);
+          feedback.success(added ? 'Saved to your wishlist' : 'Removed from your wishlist', { id: 'wishlist' });
         } catch {
-          /* Keep the most recently verified list. */
+          feedback.error('Couldn’t update your wishlist', { id: 'wishlist', description: 'Please try again.' });
         }
       });
       return;
     }
     latestSaved.current = next;
     setSaved(next);
+    feedback.success(next.length > previous.length ? 'Saved to your wishlist' : 'Removed from your wishlist', { id: 'wishlist' });
     try {
       localStorage.setItem(wishlistKey, JSON.stringify(next));
     } catch {

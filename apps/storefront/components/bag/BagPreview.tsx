@@ -62,7 +62,8 @@ export function BagPreview() {
       </ul>
       <div className="shopping-drawer-actions">
         <p><strong>Subtotal</strong><strong>{formatPrice(totals.subtotal)}</strong></p>
-        <Link className="shopping-primary" href="/bag" onNavigate={dismiss}>View Bag<ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link className="shopping-primary" href="/checkout" onNavigate={dismiss}>Checkout<ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link className="shopping-text" href="/bag" onNavigate={dismiss}>View Bag</Link>
         <button className="shopping-text" type="button" onClick={dismiss}>Continue Shopping</button>
       </div>
     </div>}

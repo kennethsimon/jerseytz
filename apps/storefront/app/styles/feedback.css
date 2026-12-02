@@ -1,0 +1,14 @@
+.storefront-feedback [data-sonner-toast][data-styled=true] {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--line);
+  border-radius: var(--radius-popup);
+  box-shadow: var(--shadow-overlay);
+  font-family: var(--font-store);
+}
+.storefront-feedback [data-title] { font-size: var(--type-secondary); font-weight: var(--weight-heading); }
+.storefront-feedback [data-description] { color: var(--muted); font-size: var(--type-caption); }
+.storefront-feedback [data-type=success] [data-icon] { color: var(--success); }
+.storefront-feedback [data-type=error] [data-icon] { color: var(--danger); }
+.storefront-feedback [data-type=warning] [data-icon] { color: var(--warning); }
+.storefront-feedback [data-type=info] [data-icon] { color: var(--info); }

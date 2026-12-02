@@ -1,6 +1,7 @@
 'use client';
 
 import type { BagItem } from './bag';
+import { commerceProblem } from './customer-errors';
 
 export type CommerceCart = {
   items: (BagItem & { id: string; issues: string[]; priceChanged: boolean })[];
@@ -58,9 +59,12 @@ export async function commerceApi<T>(
       ...(idempotencyKey && { 'Idempotency-Key': idempotencyKey }),
     },
     body: data === undefined ? undefined : JSON.stringify(data),
+  }).catch(() => {
+    throw new Error(commerceProblem(path));
   });
-  const result = await response.json();
-  if (!response.ok)
-    throw new Error(result.message || 'The commerce service is temporarily unavailable.');
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result === null) {
+    throw new Error(commerceProblem(path, response.status, typeof result?.code === 'string' ? result.code : undefined));
+  }
   return result as T;
 }

@@ -90,7 +90,10 @@ export default defineConfig({
       ? [
           {
             name: 'storefront-prod-smoke',
-            testMatch: ['storefront/storefront-smoke.spec.ts'],
+            testMatch: [
+              'storefront/storefront-smoke.spec.ts',
+              'storefront/interaction-polish.spec.ts',
+            ],
             grep: /@prod-smoke/,
             use: {
               ...devices['Desktop Chrome'],

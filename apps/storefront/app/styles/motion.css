@@ -1,0 +1,48 @@
+@keyframes editorial-reveal {
+  from { opacity: .85; transform: translateY(8px); }
+}
+@keyframes count-change {
+  50% { transform: scale(1.12); }
+}
+@keyframes section-reveal {
+  from { opacity: .75; transform: translateY(5px); }
+}
+
+.hero-content > :is(h1, p, a) { animation: editorial-reveal var(--motion-editorial) var(--ease-enter) both; }
+.hero-content > p { animation-delay: 35ms; }
+.hero-content > a { animation-delay: 65ms; }
+.nav-actions .count { animation: count-change var(--motion-normal) var(--ease-standard); }
+.post-order-heading, .shop-active-filters, .pdp-print-fields { animation: section-reveal var(--motion-normal) var(--ease-enter) both; }
+
+:is(.mobile-drawer, .shopping-drawer, .shop-drawer) {
+  opacity: 0;
+  transform: translateX(var(--drawer-offset, 20px));
+  transition:
+    opacity var(--motion-normal) var(--ease-exit),
+    transform var(--motion-overlay) var(--ease-enter),
+    display var(--motion-overlay) allow-discrete,
+    overlay var(--motion-overlay) allow-discrete;
+}
+.mobile-drawer { --drawer-offset: -24px; }
+:is(.mobile-drawer, .shopping-drawer, .shop-drawer)[open] { opacity: 1; transform: none; }
+:is(.mobile-drawer, .shopping-drawer, .shop-drawer)::backdrop {
+  background-color: transparent;
+  transition: background-color var(--motion-overlay), display var(--motion-overlay) allow-discrete, overlay var(--motion-overlay) allow-discrete;
+}
+:is(.mobile-drawer, .shopping-drawer, .shop-drawer)[open]::backdrop { background-color: #10101073; }
+@starting-style {
+  :is(.mobile-drawer, .shopping-drawer, .shop-drawer)[open] { opacity: 0; transform: translateX(var(--drawer-offset, 20px)); }
+  :is(.mobile-drawer, .shopping-drawer, .shop-drawer)[open]::backdrop { background-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .product:hover .product-image img { transform: none; }
+}

@@ -48,12 +48,12 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
   const query = cleanSearch(draft);
   const results = useMemo(() => query ? searchProducts(products, query) : [], [query, products]);
   const discovery = useMemo(() => searchDiscovery(results, query, catalogue), [results, query, catalogue]);
+  const unavailable = catalogue?.revision === -1;
   const displayed = query ? results.slice(0, 4) : selectedProducts;
 
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
-    setRecent(readRecentSearches(products));
     const root = document.documentElement;
     const scrollbarWidth = window.innerWidth - root.clientWidth;
     root.style.setProperty('--jersey-search-gutter', `${scrollbarWidth}px`);
@@ -67,14 +67,30 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
     };
   }, []);
 
-  function close() {
-    dialog.current?.close();
+  useEffect(() => {
+    setRecent(readRecentSearches(products));
+  }, [products]);
+
+  function close(animate = false) {
+    const node = dialog.current;
+    if (!node?.open) return;
+    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      node.close();
+      return;
+    }
+    if (node.dataset.closing !== undefined) return;
+    node.dataset.closing = '';
+    const exit = node.animate(
+      [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-8px)' }],
+      { duration: 160, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' },
+    );
+    void exit.finished.then(() => node.close()).catch(() => undefined);
   }
 
   function keyboard(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      close();
+      close(true);
       return;
     }
     if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
@@ -90,12 +106,12 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
   }
 
   return <dialog ref={dialog} id="jersey-search-dialog" className="jersey-search-dialog" aria-label="Search JerseyTZ"
-    onKeyDown={keyboard} onClick={event => { if (event.target === event.currentTarget) close(); }}
+    onKeyDown={keyboard} onClick={event => { if (event.target === event.currentTarget) close(true); }}
     onClose={() => { onClose(); if (trigger.isConnected) trigger.focus({ preventScroll: true }); }}>
     <div className="jersey-search-content">
       <div className="jersey-search-top">
         <div className="shell jersey-search-bar">
-          <Link className="wordmark" href="/" aria-label="JerseyTZ home" onNavigate={close}>JERSEY<strong>TZ</strong><span>.</span></Link>
+          <Link className="wordmark" href="/" aria-label="JerseyTZ home" onNavigate={() => close()}>JERSEY<strong>TZ</strong><span>.</span></Link>
           <form role="search" action="/search" onSubmit={event => {
             event.preventDefault();
             if (!query) return;
@@ -109,33 +125,38 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
               aria-describedby="jersey-search-keyboard" maxLength={searchLimit} value={draft} onChange={event => setDraft(event.target.value)} />
             {draft && <button type="button" className="icon" aria-label="Clear search" onClick={() => { setDraft(''); input.current?.focus(); }}><X size={17} aria-hidden="true" /></button>}
           </form>
-          <button type="button" className="jersey-search-cancel" aria-label="Close search" onClick={close}>
+          <button type="button" className="jersey-search-cancel" aria-label="Close search" onClick={() => close(true)}>
             <span>Cancel</span><X aria-hidden="true" size={20} />
           </button>
         </div>
       </div>
       <p id="jersey-search-keyboard" className="shopping-sr-only">Use the arrow keys to move through suggestions, or press Enter to search.</p>
-      <p className="shopping-sr-only" role="status">{query ? `${results.length} matching ${results.length === 1 ? 'jersey' : 'jerseys'}` : 'Search suggestions available.'}</p>
+      <p className="shopping-sr-only" role="status">{unavailable ? 'Search is temporarily unavailable.' : query ? `${results.length} matching ${results.length === 1 ? 'jersey' : 'jerseys'}` : 'Search suggestions available.'}</p>
       <div className="shell jersey-search-body" data-query={query ? '' : undefined}>
         <aside className="jersey-search-links" aria-label="Search suggestions">
-          {!query && <LinkGroup title="Recent searches" close={close} record entries={recent.map(label => ({ label, id: label, href: searchHref(label) }))}
+          {!query && <LinkGroup title="Recent searches" close={() => close()} record entries={recent.map(label => ({ label, id: label, href: searchHref(label) }))}
             clear={() => { clearRecentSearches(); setRecent([]); input.current?.focus(); }} />}
-          <LinkGroup title={query && results.length ? 'Suggested searches' : 'Popular searches'} close={close} record entries={query && !results.length ? searchDiscovery([], '').suggestions : discovery.suggestions} />
-          <LinkGroup title={query ? 'Teams' : 'Featured teams'} close={close} entries={discovery.teams} />
-          <LinkGroup title="Leagues" close={close} entries={discovery.leagues} />
-          <LinkGroup title="Brands" close={close} entries={discovery.brands} />
-          <LinkGroup title={query ? 'Collections' : 'Featured collections'} close={close} entries={discovery.collections} />
+          <LinkGroup title={query && results.length ? 'Suggested searches' : 'Popular searches'} close={() => close()} record entries={query && !results.length ? searchDiscovery([], '').suggestions : discovery.suggestions} />
+          <LinkGroup title={query ? 'Teams' : 'Featured teams'} close={() => close()} entries={discovery.teams} />
+          <LinkGroup title="Leagues" close={() => close()} entries={discovery.leagues} />
+          <LinkGroup title="Brands" close={() => close()} entries={discovery.brands} />
+          <LinkGroup title={query ? 'Collections' : 'Featured collections'} close={() => close()} entries={discovery.collections} />
         </aside>
-        <section className="jersey-search-products" aria-label={query ? 'Matching products' : 'Selected jerseys'}>
+        <section className="jersey-search-products" key={query ? (results.length ? 'results' : 'empty') : 'discovery'} aria-label={query ? 'Matching products' : 'Selected jerseys'}>
           <header>
-            <div><h2>{query ? (results.length ? 'Matching jerseys' : 'No matches found.') : 'Discover jerseys'}</h2>
+            <div><h2>{unavailable ? 'Search is temporarily unavailable.' : query ? (results.length ? 'Matching jerseys' : 'No matches found.') : 'Discover jerseys'}</h2>
               {query && results.length > 0 && <p>{results.length} {results.length === 1 ? 'result' : 'results'}</p>}
             </div>
             {!!results.length && <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query, products); close(); }}>
               View all results <ArrowRight size={15} aria-hidden="true" />
             </Link>}
           </header>
-          {displayed.length > 0
+          {unavailable
+            ? <div className="jersey-search-empty">
+              <p>Try reopening search in a moment, or visit the shop.</p>
+              <Link className="jersey-search-text" href="/shop" onNavigate={() => close()}>Browse jerseys</Link>
+            </div>
+            : displayed.length > 0
             ? <ProductGrid products={displayed} sizes="(max-width: 700px) 46vw, (max-width: 1100px) 32vw, 234px" onProductLink={() => { if (query) rememberSearch(query, products); close(); }} />
             : <div className="jersey-search-empty">
               <p>No jerseys match “{query}”. Try another team, brand or jersey name.</p>

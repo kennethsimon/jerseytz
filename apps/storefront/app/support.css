@@ -6,8 +6,8 @@
 .support-kicker { margin-bottom: 13px; font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
 .support-kicker::before { display: inline-block; margin: 0 9px 3px 0; width: 19px; height: 2px; background: var(--red); content: ''; }
 .support-intro h1, .support-recovery h1 {
-  max-width: 100%; font: 850 clamp(42px, 6.2vw, 94px)/.94 var(--font-inter-tight), sans-serif;
-  letter-spacing: -.055em; text-transform: uppercase; text-wrap: balance;
+  max-width: 100%; font: var(--weight-heading) clamp(42px, 6.2vw, 94px)/var(--line-heading) var(--font-store);
+  letter-spacing: -.055em;  text-wrap: balance;
 }
 .support-lede { max-width: 56ch; margin-top: 17px; color: #4b4b4b; font-size: clamp(14px, 1.35vw, 18px); line-height: 1.55; }
 .support-columns { display: grid; grid-template-columns: minmax(185px, 260px) minmax(0, 740px); gap: clamp(24px, 6vw, 108px); border-top: 1px solid var(--line); padding-top: clamp(23px, 3.5vw, 48px); }
@@ -64,7 +64,7 @@
 .support-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 13px; font-weight: 680; }
 .support-field :is(input, select, textarea) {
   display: block; width: 100%; min-width: 0; min-height: 43px; padding: 8px 10px;
-  border: 1px solid #999; border-radius: 0; color: var(--ink); background: white; font: 400 16px/1.35 var(--font-inter), sans-serif;
+  border: 1px solid #999; border-radius: 0; color: var(--ink); background: white; font: 400 16px/1.35 var(--font-store);
 }
 .support-field textarea { resize: vertical; }
 .support-field [aria-invalid="true"] { border-color: #ad0027; }
@@ -91,7 +91,7 @@
 .support-essay-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: clamp(20px, 6vw, 82px); }
 .support-essay-row + .support-essay-row { margin-top: clamp(27px, 5vw, 72px); }
 .support-essay-row:nth-child(even) .support-photo { order: 1; }
-.support-essay-row h2 { font-size: clamp(28px, 3.7vw, 53px); text-transform: uppercase; }
+.support-essay-row h2 { font-size: clamp(28px, 3.7vw, 53px); }
 .support-essay-row p { font-size: clamp(14px, 1.2vw, 17px); line-height: 1.65; color: #474747; margin-top: 11px; }
 .support-editorial-close { padding: clamp(22px, 4vw, 55px); background: var(--surface); }
 .support-feature + .support-editorial-close { margin-top: clamp(19px, 3vw, 45px); }

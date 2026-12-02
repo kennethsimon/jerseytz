@@ -3,9 +3,8 @@
 .account-breadcrumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .account-title { margin-block: 23px 25px; }
 .account-title h1 {
-  font: 810 clamp(31px, 4vw, 58px)/.99 var(--font-inter-tight), sans-serif;
+  font: var(--weight-heading) clamp(31px, 4vw, 58px)/var(--line-heading) var(--font-store);
   letter-spacing: -.038em;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .account-title p { margin-top: 7px; color: #5e5e5e; }
@@ -33,7 +32,7 @@
 .account-signout { border-top: 1px solid #ddd; margin-top: 6px; text-decoration: underline; text-underline-offset: 3px; }
 .account-content { min-width: 0; }
 .account-content h2, .account-empty h3 {
-  font: 770 clamp(20px, 2vw, 28px)/1.1 var(--font-inter-tight), sans-serif;
+  font: var(--weight-heading) clamp(20px, 2vw, 28px)/var(--line-heading) var(--font-store);
   letter-spacing: -.018em;
 }
 .account-content .shopping-primary { min-height: 44px; }
@@ -48,7 +47,7 @@
 .account-preview nav { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .account-preview nav a { padding-block: 8px; text-decoration: underline; text-underline-offset: 3px; }
 .account-welcome { padding: clamp(17px, 3vw, 34px); background: var(--surface); border-inline-start: 2px solid var(--red); }
-.account-welcome h2 { font-size: clamp(23px, 3vw, 41px); text-transform: uppercase; overflow-wrap: anywhere; }
+.account-welcome h2 { font-size: clamp(23px, 3vw, 41px);  overflow-wrap: anywhere; }
 .account-welcome p { margin-top: 6px; color: #5f5f5f; }
 .account-section { margin-top: 25px; }
 .account-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 9px 15px; margin-bottom: 11px; }
@@ -148,7 +147,7 @@
     display: flex; justify-content: space-between; align-items: center; min-height: 45px;
     list-style: none; gap: 8px; padding: 8px 11px; background: var(--surface);
     font-size: 13px; cursor: pointer;
-  }
+ }
   .account-aside summary::-webkit-details-marker { display: none; }
   .account-aside summary strong { margin-inline-start: 6px; }
   .account-aside details[open] summary > svg { transform: rotate(180deg); }
@@ -174,3 +173,7 @@
 @media (prefers-reduced-motion: reduce) {
   html:has(.account-shell) { scroll-behavior: auto; }
 }
+
+.account-order-tools select { border-radius: var(--radius-control); }
+.account-order-tools select:focus-visible { outline: var(--focus-ring); }
+.account-panel :where(input, select, textarea) { border-radius: var(--radius-control); }

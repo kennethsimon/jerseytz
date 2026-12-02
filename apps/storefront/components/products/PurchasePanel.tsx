@@ -29,7 +29,9 @@ export function PurchasePanel({ product }: { product: Product }) {
   const [name, setName] = useState('');
   const [number, setNumber] = useState('');
   const [player, setPlayer] = useState('');
-  const [error, setError] = useState<'size' | 'printing' | 'stock'>();
+  const [error, setError] = useState<'size' | 'printing' | 'stock' | 'cart'>();
+  const [adding, setAdding] = useState(false);
+  const addingRef = useRef(false);
   const [showSticky, setShowSticky] = useState(false);
   const [unit, setUnit] = useState<'cm' | 'in'>('cm');
   const [measurement, setMeasurement] = useState<Measurement>('chest');
@@ -74,6 +76,7 @@ export function PurchasePanel({ product }: { product: Product }) {
   }
 
   async function addToBag(trigger: HTMLButtonElement) {
+    if (addingRef.current) return;
     if (!variant) {
       setError('size');
       sizeOptions.current?.focus();
@@ -99,12 +102,19 @@ export function PurchasePanel({ product }: { product: Product }) {
       sizeOptions.current?.scrollIntoView({ block: 'center' });
       return;
     }
-    if (!(await settleCommerce())) {
-      setError('stock');
-      return;
+    addingRef.current = true;
+    setAdding(true);
+    try {
+      if (!(await settleCommerce())) {
+        setError('cart');
+        return;
+      }
+      setError(undefined);
+      confirm(trigger, item);
+    } finally {
+      addingRef.current = false;
+      setAdding(false);
     }
-    setError(undefined);
-    confirm(trigger, item);
   }
 
   return (
@@ -372,12 +382,15 @@ export function PurchasePanel({ product }: { product: Product }) {
               type="button"
               className="pdp-primary"
               ref={mainButton}
-              onClick={event => addToBag(event.currentTarget)}
+              aria-disabled={adding}
+              aria-busy={adding}
+              onClick={event => void addToBag(event.currentTarget)}
             >
-              Add to Bag <ArrowRight size={18} aria-hidden="true" />
+              {adding ? 'Adding…' : 'Add to Bag'} <ArrowRight size={18} aria-hidden="true" />
             </button>
             <WishlistButton product={product} className="pdp-save" />
           </div>
+          {error === 'cart' && <p className="pdp-error" role="alert">Couldn’t update your bag. Check your connection or try again.</p>}
           <p className="pdp-delivery">
             <Truck size={18} aria-hidden="true" /> Delivery options and charges confirmed during
             checkout.
@@ -394,9 +407,11 @@ export function PurchasePanel({ product }: { product: Product }) {
           <button
             type="button"
             className="pdp-primary"
-            onClick={event => addToBag(event.currentTarget)}
+            aria-disabled={adding}
+              aria-busy={adding}
+              onClick={event => void addToBag(event.currentTarget)}
           >
-            Add to Bag
+            {adding ? 'Adding…' : 'Add to Bag'}
           </button>
         </div>
       )}

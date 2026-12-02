@@ -13,7 +13,7 @@ export function WishlistContents() {
   const jerseys = products.filter(product => saved.includes(product.id));
 
   return <>
-    <p className="shopping-count" role="status">{wishlistReady ? `${jerseys.length} saved ${jerseys.length === 1 ? 'jersey' : 'jerseys'}` : 'Loading your wishlist…'}</p>
+    <p className="shopping-count" role={wishlistReady ? undefined : 'status'}>{wishlistReady ? `${jerseys.length} saved ${jerseys.length === 1 ? 'jersey' : 'jerseys'}` : 'Loading your wishlist…'}</p>
     {wishlistReady && !jerseys.length && <ShoppingEmpty wishlist />}
     {jerseys.length > 0 && <ProductGrid products={jerseys}
       sizes="(max-width: 700px) 46vw, (max-width: 1120px) 30vw, (max-width: 1500px) 23vw, 330px"

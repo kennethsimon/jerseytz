@@ -1,7 +1,7 @@
 .post-page { padding-block: clamp(23px, 4vw, 57px) clamp(42px, 7vw, 94px); }
 .post-heading { margin-bottom: clamp(20px, 3vw, 34px); }
 .post-heading h1, .post-state h1 {
-  font: 810 clamp(34px, 5vw, 62px)/1 var(--font-inter-tight), sans-serif;
+  font: var(--weight-heading) clamp(34px, 5vw, 62px)/var(--line-heading) var(--font-store);
   letter-spacing: -.039em;
 }
 .post-heading p, .post-state > p { margin-top: 10px; color: #626262; }
@@ -9,7 +9,7 @@
 .post-split { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 72px); align-items: start; }
 .post-stack { min-width: 0; display: grid; gap: 23px; }
 .post-section { border-top: 1px solid var(--line); padding-top: 20px; }
-.post-section h2, .post-summary h2, .post-notice h2 { font: 780 clamp(22px, 2.3vw, 28px)/1.12 var(--font-inter-tight), sans-serif; letter-spacing: -.022em; }
+.post-section h2, .post-summary h2, .post-notice h2 { font: var(--weight-heading) clamp(22px, 2.3vw, 28px)/var(--line-heading) var(--font-store); letter-spacing: -.022em; }
 .post-section h2 { margin-bottom: 14px; }
 .post-section > p, .post-address p, .post-muted { color: #626262; }
 .post-address p { margin-top: 4px; overflow-wrap: anywhere; }
@@ -57,7 +57,6 @@
 .post-status-data dd, .post-facts dd { margin: 0; text-align: end; font-weight: 670; overflow-wrap: anywhere; }
 .post-state-actions { margin-top: 19px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 15px; }
 .post-state-actions > .shopping-primary { min-width: min(100%, 225px); }
-.post-order-heading h1 { text-transform: uppercase; }
 .post-facts { margin-block: 0; }
 .post-facts div { padding-block: 11px; }
 .post-timeline { min-width: 0; }
@@ -107,3 +106,13 @@
   .post-waiting svg { animation: none; }
   html:has(.post-page) { scroll-behavior: auto; }
 }
+
+.post-state {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-popup);
+}
+.post-state-icon {
+  border-radius: var(--radius-control);
+  animation: section-reveal var(--motion-normal) var(--ease-enter) both;
+}
+.post-facts, .post-status-data { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
