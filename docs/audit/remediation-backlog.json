@@ -1,8 +1,8 @@
 {
   "generatedAt": "2026-12-01T06:28:00+03:00",
-  "updatedAt": "2026-12-01T11:33:00+03:00",
+  "updatedAt": "2026-12-01T22:40:00+03:00",
   "auditBaselineCommit": "51fdc07",
-  "phase12Branch": "chore/phase-12-monorepo-foundation",
+  "phase12Branch": "feat/phase-12.2-identity-and-rbac",
   "items": [
     {
       "id": "REM-001",
@@ -22,8 +22,8 @@
     },
     {
       "id": "REM-002",
-      "status": "pending",
-      "statusNotes": "Local repositories isolated in @jerseytz/dev-persistence behind server-only; PostgreSQL 16 + Prisma migration scheduled for Phase 12.1.",
+      "status": "partially_resolved",
+      "statusNotes": "PostgreSQL 16 + Prisma 6 + Redis/BullMQ foundation established in Phase 12.1 and all 19 identity/MFA/RBAC/session/audit tables migrated in Phase 12.2; non-identity commerce tables scheduled for Phases 12.3-12.8.",
       "priority": "P0",
       "severity": "Critical",
       "category": "Database",
@@ -34,26 +34,31 @@
     },
     {
       "id": "REM-003",
-      "status": "pending",
-      "statusNotes": "Fail-closed production startup guards added in @jerseytz/config; real Argon2id + TOTP MFA + HttpOnly sessions scheduled for Phase 12.2.",
+      "status": "resolved",
+      "statusNotes": "Resolved in Phase 12.2: Argon2id staff credentials, TOTP MFA (AES-256-GCM + 10 single-use HMAC recovery codes), single-use invitations, CLI owner bootstrap, Serializable last-owner lock, and HttpOnly SameSite=Strict jtz_staff_sid sessions.",
       "priority": "P0",
       "severity": "Critical",
       "category": "Security & IAM",
       "phase": "During backend",
       "title": "Implement production Staff Authentication, Argon2id, TOTP MFA, and HttpOnly sessions",
-      "files": ["apps/admin/lib/access.ts", "apps/admin/lib/settings/server.ts"],
+      "files": [
+        "apps/api/src/modules/staff-auth",
+        "apps/api/src/modules/staff-identity",
+        "apps/admin/lib/settings/server.ts"
+      ],
       "effortDays": 4
     },
     {
       "id": "REM-004",
-      "status": "pending",
-      "statusNotes": "Scheduled for Phase 12.4.",
+      "status": "partially_resolved",
+      "statusNotes": "Customer registration, +255 phone/email normalization, OTP verification, password recovery, HttpOnly jtz_cust_sid sessions, and profile/preferences/addresses/sessions live in Phase 12.2; server-side GuestShoppingMerge & customer orders await Phase 12.4.",
       "priority": "P0",
       "severity": "Critical",
       "category": "Customer IAM",
       "phase": "During backend",
       "title": "Implement Customer AuthenticationService, OTP verification, GuestShoppingMerge, and AccountService",
       "files": [
+        "apps/api/src/modules/customer-auth",
         "apps/storefront/lib/auth/service.ts",
         "apps/storefront/lib/account/service.ts",
         "apps/storefront/components/auth/AuthScreen.tsx"
@@ -89,14 +94,17 @@
     },
     {
       "id": "REM-007",
-      "status": "partially_resolved",
-      "statusNotes": "Granular RBAC + location scoping enforced on all 12 /admin-api/* handlers via authorizeStaffApi; NestJS controller guards pending Phase 12.2.",
+      "status": "resolved",
+      "statusNotes": "Resolved in Phase 12.2: DefaultDenyAuthorizationGuard + @RequirePermissions + @RequireLocationScope enforced across 100% of NestJS /api/v1/* endpoints and verified by automated controller metadata scan + RBAC regression matrix.",
       "priority": "P1",
       "severity": "High",
       "category": "Security (RBAC)",
       "phase": "During backend",
       "title": "Enforce granular PermissionsGuard and LocationScopeGuard on 100% of admin API routes",
-      "files": ["apps/admin/lib/api-guard.ts", "apps/admin/app/admin-api/*/route.ts"],
+      "files": [
+        "apps/api/src/modules/permissions/default-deny-auth.guard.ts",
+        "apps/admin/lib/api-guard.ts"
+      ],
       "effortDays": 2
     },
     {
@@ -132,14 +140,17 @@
     },
     {
       "id": "REM-010",
-      "status": "pending",
-      "statusNotes": "Scheduled for Phase 12.1 / 12.9 with Redis 7.",
+      "status": "partially_resolved",
+      "statusNotes": "Redis-backed AuthRateLimiterService + global ApiThrottlerGuard active across all customer/staff auth, OTP, recovery, MFA, and invitation routes in Phase 12.2; public order-tracking/promo/contact rate limits scheduled for Phases 12.4-12.9.",
       "priority": "P1",
       "severity": "High",
       "category": "Security",
       "phase": "Before staging",
       "title": "Add Redis-backed rate limiting on auth, order tracking, promo evaluation, and public forms",
-      "files": ["apps/api"],
+      "files": [
+        "apps/api/src/modules/sessions/auth-rate-limiter.service.ts",
+        "apps/api/src/common/guards/api-throttler.guard.ts"
+      ],
       "effortDays": 1
     },
     {
@@ -228,14 +239,15 @@
     },
     {
       "id": "REM-017",
-      "status": "partially_resolved",
-      "statusNotes": "All 11 as unknown payload casts eliminated in admin-api route handlers and replaced with typed runtime validators (enforced by check-boundaries.mjs); NestJS DTO pipes pending Phase 12.1.",
+      "status": "resolved",
+      "statusNotes": "Resolved in Phase 12.1-12.2: global NestJS ValidationPipe (whitelist + forbidNonWhitelisted) active on all DTOs and zero as unknown casts in admin routes.",
       "priority": "P2",
       "severity": "Medium",
       "category": "Validation",
       "phase": "During backend",
       "title": "Replace as unknown payload casts with strict Zod / class-validator DTO validation",
       "files": [
+        "apps/api/src/bootstrap.ts",
         "apps/admin/app/admin-api/storefront/route.ts",
         "apps/admin/app/admin-api/discounts/route.ts",
         "apps/admin/app/admin-api/marketing/route.ts"

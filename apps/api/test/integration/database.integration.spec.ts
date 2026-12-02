@@ -69,7 +69,7 @@ describe('PostgreSQL 16 & Prisma integration suite (real database)', () => {
     });
     expect(seeded).not.toBeNull();
     expect(seeded?.value).toMatchObject({
-      phase: '12.1',
+      phase: '12.2',
       currency: 'TZS',
       timezone: 'Africa/Dar_es_Salaam',
       stage: 'test',
