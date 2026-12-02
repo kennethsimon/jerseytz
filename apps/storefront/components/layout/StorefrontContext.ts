@@ -7,6 +7,7 @@ import { createContext, useContext } from 'react';
 
 export const StorefrontContext = createContext<{
   catalogue?: PublishedCatalogue;
+  liveCatalogue: boolean;
   cms?: PublicStorefrontCms;
   products: Product[];
   images: ReadonlySet<string>;

@@ -1,3 +1,9 @@
+import {
+  apiInventoryWorkspace,
+  InventoryApiError,
+  mutateApiInventory,
+} from '../../../lib/inventory/backend';
+import { readBackendStaffAuthStage } from '../../../lib/settings/server';
 import type { GranularPermission } from '@jerseytz/contracts';
 import { authorizeStaffApi, isSameOriginRequest } from '../../../lib/api-guard';
 import { CatalogueError } from '../../../lib/catalogue/repository';
@@ -31,6 +37,17 @@ const ACTION_PERMISSIONS: Record<string, readonly GranularPermission[]> = {
 };
 
 export async function GET() {
+  const auth = await readBackendStaffAuthStage();
+  if (auth.stage === 'full') {
+    try {
+      return Response.json(await apiInventoryWorkspace(auth));
+    } catch (error) {
+      return Response.json(
+        { error: error instanceof InventoryApiError ? error.message : 'Inventory is unavailable.' },
+        { status: error instanceof InventoryApiError ? error.status : 503 },
+      );
+    }
+  }
   const guard = await authorizeStaffApi(['inventory.read']);
   if (!guard.ok) return guard.response;
 
@@ -41,8 +58,12 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) {
-    return Response.json({ error: 'This write must originate from the admin app.' }, { status: 403 });
+  const origin = request.headers.get('origin');
+  if (!origin || !isSameOriginRequest(request)) {
+    return Response.json(
+      { error: 'This write must originate from the admin app.' },
+      { status: 403 },
+    );
   }
   if (!request.headers.get('content-type')?.startsWith('application/json')) {
     return Response.json({ error: 'Expected JSON payload.' }, { status: 415 });
@@ -60,6 +81,9 @@ export async function POST(request: Request) {
       throw new InventoryError('Missing inventory revision or action.');
     }
 
+    const auth = await readBackendStaffAuthStage();
+    if (auth.stage === 'full')
+      return Response.json(await mutateApiInventory(auth, origin, body.action, body.payload ?? {}));
     const perms = ACTION_PERMISSIONS[body.action];
     if (!perms) {
       throw new InventoryError(`Unsupported inventory action: ${body.action}`);
@@ -150,6 +174,8 @@ export async function POST(request: Request) {
 
     return Response.json({ ...result, ...(createdCountId ? { createdCountId } : {}) });
   } catch (error) {
+    if (error instanceof InventoryApiError)
+      return Response.json({ error: error.message }, { status: error.status });
     if (error instanceof InventoryError) {
       return Response.json(
         { error: error.message, ...(error.conflicts ? { conflicts: error.conflicts } : {}) },

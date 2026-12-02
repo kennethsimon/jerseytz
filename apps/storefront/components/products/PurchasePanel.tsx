@@ -14,7 +14,7 @@ import { WishlistButton } from './ProductGrid';
 import { ProductGallery } from './ProductGallery';
 
 export function PurchasePanel({ product }: { product: Product }) {
-  const { images } = useStorefront();
+  const { images, liveCatalogue } = useStorefront();
   const { add, confirm } = useBag();
   const fieldId = useId();
   const [editionId, setEditionId] = useState(product.editions?.[0]?.id ?? 'standard');
@@ -103,7 +103,7 @@ export function PurchasePanel({ product }: { product: Product }) {
             {edition ? <p className="pdp-variant">{edition.label}</p>
               : /^stadium\b/i.test(product.variant) && <p className="pdp-variant">Stadium edition</p>}
             <p className="pdp-price">{formatPrice(price)}{product.compareAtPrice != null && product.compareAtPrice > price && <del>{formatPrice(product.compareAtPrice)}</del>}</p>
-            <p className="pdp-muted">Product preview · Sample prices and sizes · Stock unverified</p>
+            {!liveCatalogue && <p className="pdp-muted">Product preview · Sample prices and sizes · Stock unverified</p>}
           </div>
 
           {product.editions && product.editions.length > 1 && <fieldset className="pdp-options">
@@ -167,7 +167,7 @@ export function PurchasePanel({ product }: { product: Product }) {
                 <p className="pdp-muted">Illustrative placement</p>
               </div> : <p className="pdp-print-summary">Print summary <strong>{[printName, printNumber ? `No. ${printNumber}` : ''].filter(Boolean).join(' · ')}</strong></p>)}
               {error === 'printing' && !printValid && <p className="pdp-error" role="alert">{mode === 'player' ? 'Select a player for printing.' : `Enter a valid ${[allowName ? 'name' : '', allowNumber ? 'jersey number' : ''].filter(Boolean).join(' and ')}.`}</p>}
-              <p className="pdp-muted">Sample printing fee per jersey. Printing is part of the bag preview.</p>
+              {!liveCatalogue && <p className="pdp-muted">Sample printing fee per jersey. Printing is part of the bag preview.</p>}
             </div>
           </details>}
 

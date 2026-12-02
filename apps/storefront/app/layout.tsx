@@ -3,7 +3,7 @@ import localFont from 'next/font/local';
 import { defaultLocale } from '../lib/catalogue';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import { availableImages } from '../lib/storefront-images';
-import { readStoreCatalogue } from '../lib/local-catalogue';
+import { readStoreCatalogue, usesCatalogueApi } from '../lib/local-catalogue';
 import { readPublicStorefrontCms } from '../lib/local-cms';
 import { siteOrigin } from '../lib/support/metadata';
 import './globals.css';
@@ -44,7 +44,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <html lang={defaultLocale}>
       <body className={`${inter.variable} ${interTight.variable}`}>
-        <StorefrontShell catalogue={catalogue} cms={cms} images={allImages}>{children}</StorefrontShell>
+        <StorefrontShell catalogue={catalogue} liveCatalogue={usesCatalogueApi()} cms={cms} images={allImages}>{children}</StorefrontShell>
       </body>
     </html>
   );

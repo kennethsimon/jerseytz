@@ -14,6 +14,7 @@ async function proxyToNestApi(
   request: Request,
   context: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
+  const { path } = await context.params;
   if (MUTATING_METHODS.has(request.method.toUpperCase()) && !isSameOriginRequest(request)) {
     return Response.json(
       {
@@ -25,7 +26,6 @@ async function proxyToNestApi(
     );
   }
 
-  const { path } = await context.params;
   const incomingUrl = new URL(request.url);
   const upstreamUrl = `${resolveUpstreamApiBase()}/api/v1/${path.map(encodeURIComponent).join('/')}${incomingUrl.search}`;
 
@@ -36,6 +36,7 @@ async function proxyToNestApi(
     'cookie',
     'user-agent',
     'x-csrf-token',
+    'idempotency-key',
     'x-request-id',
     'x-forwarded-for',
   ]) {
@@ -64,6 +65,14 @@ async function proxyToNestApi(
     const responseHeaders = new Headers();
     const contentType = upstreamRes.headers.get('content-type');
     if (contentType) responseHeaders.set('content-type', contentType);
+    for (const key of [
+      'content-security-policy',
+      'x-content-type-options',
+      'content-disposition',
+    ]) {
+      const value = upstreamRes.headers.get(key);
+      if (value) responseHeaders.set(key, value);
+    }
     const requestId = upstreamRes.headers.get('x-request-id');
     if (requestId) responseHeaders.set('x-request-id', requestId);
     const retryAfter = upstreamRes.headers.get('retry-after');

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { isAdminPreviewEnabled } from '@jerseytz/config';
+import { OverviewInventory } from '../../../components/catalogue/OverviewInventory';
 import { Overview, OverviewLoading } from '../../../components/Overview';
 import { selectRange, type Range } from '../../../lib/dashboard';
 import { readPreviewOverview } from '../../../lib/dashboard-service';
@@ -22,7 +23,7 @@ export default async function AdminPage({
 }) {
   const ctx = await resolveActiveStaffContext();
 
-  if (isAdminPreviewEnabled()) {
+  if (ctx.access.mode === 'preview' && isAdminPreviewEnabled()) {
     const range = selectRange((await searchParams).range);
     return (
       <Suspense fallback={<OverviewLoading />}>
@@ -43,6 +44,9 @@ export default async function AdminPage({
         </div>
       </header>
 
+      <Suspense fallback={<p role="status">Loading catalogue and stock…</p>}>
+        <OverviewInventory />
+      </Suspense>
       <section className="stg-card">
         <div className="stg-card-head">
           <div>

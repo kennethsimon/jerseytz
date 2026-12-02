@@ -19,7 +19,7 @@ const catalogueSizes = 'auto, (max-width: 610px) 46vw, (max-width: 950px) 31vw, 
 
 export function Catalogue({ scope }: { scope: Scope }) {
   const searchParams = useSearchParams();
-  const { catalogue, products } = useStorefront();
+  const { catalogue, liveCatalogue, products } = useStorefront();
   const searchMode = scope.path === '/search';
   const options = useMemo(() => filterOptions(scope, catalogue), [scope, catalogue]);
   const items = useMemo(() => scopedProducts(scope, undefined, catalogue), [scope, catalogue]);
@@ -174,7 +174,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
                 : <Link className="shop-dark-button" href="/shop">Shop All Jerseys <ArrowRight size={16} aria-hidden="true" /></Link>}
             </div>
           )}
-          <p className="shop-preview">Catalogue preview · Sample prices and sizes · Stock unverified</p>
+          {!liveCatalogue && <p className="shop-preview">Catalogue preview · Sample prices and sizes · Stock unverified</p>}
         </section>
       </div>
 

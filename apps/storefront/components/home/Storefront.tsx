@@ -68,7 +68,7 @@ export function Storefront() {
               <CollectionGrid
                 key={section.id}
                 images={images}
-                managed={catalogue?.collections}
+                managed={catalogue?.collections.length ? catalogue.collections : undefined}
                 title={section.title}
                 collectionIds={cms ? section.collectionIds : undefined}
               />

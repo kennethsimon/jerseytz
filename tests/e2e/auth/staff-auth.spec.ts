@@ -1,4 +1,6 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 const apiOrigin = 'http://127.0.0.1:3105';
@@ -44,6 +46,7 @@ test.describe('Phase 12.2 — Administrative Staff Login, TOTP MFA, Invitations 
     browser,
     request,
   }) => {
+    page.setDefaultTimeout(10_000);
     const uniqueSuffix = Date.now().toString().slice(-6);
     const invitedEmail = `support.invite.${uniqueSuffix}@jerseytz.co.tz`;
     const invitedPassphrase = 'invited-support-agent-passphrase-2026';
@@ -77,6 +80,172 @@ test.describe('Phase 12.2 — Administrative Staff Login, TOTP MFA, Invitations 
     expect(staffSid).toBeDefined();
     expect(staffSid?.httpOnly).toBe(true);
     expect(staffSid?.sameSite).toBe('Strict');
+
+    await test.step('Create live stock and receive a partial transfer through the admin', async () => {
+      const csrf = ownerCookies.find(cookie => cookie.name === 'jtz_staff_csrf')?.value;
+      expect(csrf).toBeTruthy();
+      const headers = { Origin: 'http://127.0.0.1:3101', 'X-CSRF-Token': csrf! };
+      const request = context.request;
+      const create = await request.post(`${apiOrigin}/api/v1/admin/inventory/locations`, {
+        headers,
+        data: { name: 'Browser Receipt Store', code: `BROWSER-${uniqueSuffix}` },
+      });
+      expect(create.ok(), await create.text()).toBeTruthy();
+      const receiving = await create.json();
+      const transferred = await request.post(`${apiOrigin}/api/v1/admin/inventory/transfers`, {
+        headers: { ...headers, 'Idempotency-Key': randomUUID() },
+        data: {
+          sourceLocationId: 'e2e-catalogue-warehouse',
+          destinationLocationId: receiving.id,
+          items: [{ variantId: 'e2e-argentina-m', quantity: 2 }],
+        },
+      });
+      expect(transferred.ok(), await transferred.text()).toBeTruthy();
+      const transfer = await transferred.json();
+      const dispatch = await request.post(
+        `${apiOrigin}/api/v1/admin/inventory/transfers/${transfer.id}/dispatch`,
+        {
+          headers: { ...headers, 'Idempotency-Key': randomUUID() },
+        },
+      );
+      expect(dispatch.ok(), await dispatch.text()).toBeTruthy();
+
+      for (const endpoint of ['', '/movements', '/stock-counts', '/transfers']) {
+        const response = await request.get(
+          `${apiOrigin}/api/v1/admin/inventory${endpoint}?limit=100&page=1`,
+        );
+        expect(response.ok(), `${endpoint}: ${await response.text()}`).toBeTruthy();
+      }
+      await page.goto('/admin/inventory/locations');
+      await expect(page.getByRole('heading', { name: 'Incoming transfers' })).toBeVisible();
+      const transferRow = page
+        .locator('.catalog-picker-row')
+        .filter({ hasText: transfer.reference });
+      await transferRow.getByRole('button', { name: 'Record receipt' }).click();
+      await page.getByLabel('E2E-ARG-M · 2 remaining').fill('1');
+      await page.getByRole('button', { name: 'Save receipt' }).click();
+      await expect(page.getByText('Receipt recorded.')).toBeVisible();
+
+      const balance = await request.get(
+        `${apiOrigin}/api/v1/admin/inventory?locationId=${receiving.id}`,
+      );
+      expect(balance.ok(), await balance.text()).toBeTruthy();
+      expect(await balance.json()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ variantId: 'e2e-argentina-m', onHand: 1, incoming: 1 }),
+        ]),
+      );
+    });
+
+    await test.step('Publish and archive an admin-created jersey', async () => {
+      const csrf = ownerCookies.find(cookie => cookie.name === 'jtz_staff_csrf')!.value;
+      const headers = { Origin: 'http://127.0.0.1:3101', 'X-CSRF-Token': csrf };
+      const request = context.request;
+      const brand = await request.post(`${apiOrigin}/api/v1/admin/brands`, {
+        headers,
+        data: { name: `Browser Kitmaker ${uniqueSuffix}` },
+      });
+      const team = await request.post(`${apiOrigin}/api/v1/admin/teams`, {
+        headers,
+        data: {
+          name: `Browser National Team ${uniqueSuffix}`,
+          type: 'national',
+          country: 'Tanzania',
+        },
+      });
+      expect(brand.ok(), await brand.text()).toBeTruthy();
+      expect(team.ok(), await team.text()).toBeTruthy();
+      const title = `Browser Jersey ${uniqueSuffix}`;
+      const slug = `browser-jersey-${uniqueSuffix}`;
+      await page.goto('/admin/products/new');
+      await page.getByLabel('Product name').fill(title);
+      await page
+        .getByLabel('Full description')
+        .fill('A synthetic jersey for browser lifecycle testing.');
+      await page.getByLabel('Selling price', { exact: true }).fill('65000');
+      await page.getByLabel('Season', { exact: true }).fill('2026');
+      await page.getByLabel('Edition', { exact: true }).fill('Home jersey');
+      await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('national');
+      await page
+        .getByRole('combobox', { name: 'Team', exact: true })
+        .selectOption((await team.json()).id);
+      await page
+        .getByRole('combobox', { name: 'Brand', exact: true })
+        .selectOption((await brand.json()).id);
+      await page.getByRole('combobox', { name: 'Add a size' }).selectOption('M');
+      await page.getByRole('button', { name: 'Add size', exact: true }).click();
+      await page.getByLabel('Track M', { exact: true }).check();
+      await page.getByLabel('Enable personalization').check();
+      await page
+        .getByLabel('Upload images')
+        .setInputFiles('apps/storefront/public/images/products/argentina.webp');
+      await page.getByLabel('Primary image alt text').fill('Synthetic catalogue test jersey');
+      await page.getByRole('button', { name: 'Save as draft' }).click();
+      await expect(page).toHaveURL(/\/admin\/products\/[0-9a-f-]{36}$/);
+      const id = new URL(page.url()).pathname.split('/').at(-1);
+      const detail = `${apiOrigin}/api/v1/catalogue/products/${slug}`;
+      expect((await request.get(detail)).status()).toBe(404);
+      const draft = await request.get(`${apiOrigin}/api/v1/admin/products/${id}`);
+      expect(draft.ok(), await draft.text()).toBeTruthy();
+      const { variants } = await draft.json();
+      const adjusted = await request.post(`${apiOrigin}/api/v1/admin/inventory/adjustments`, {
+        headers: { ...headers, 'Idempotency-Key': randomUUID() },
+        data: {
+          locationId: 'e2e-catalogue-warehouse',
+          reason: 'Browser test receipt',
+          items: [{ variantId: variants[0].id, operation: 'receive', quantity: 5 }],
+        },
+      });
+      expect(adjusted.ok(), await adjusted.text()).toBeTruthy();
+      await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('active');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.getByText('Changes saved.', { exact: true })).toBeVisible();
+      await expect.poll(async () => (await request.get(detail)).status()).toBe(200);
+
+      if (existsSync('apps/storefront/.next/BUILD_ID')) {
+        const storefront = await browser.newContext({ baseURL: 'http://127.0.0.1:3102' });
+        try {
+          const shopper = await storefront.newPage();
+          await shopper.goto(`/search?q=${encodeURIComponent(title)}`);
+          await shopper
+            .getByRole('link', { name: new RegExp(title) })
+            .first()
+            .click();
+          await expect(shopper.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+          await expect(shopper.getByText(/65,000/).first()).toBeVisible();
+          await expect(shopper.getByText(/Sample prices and sizes/)).toHaveCount(0);
+          await expect
+            .poll(() =>
+              shopper
+                .locator('.pdp-layout img')
+                .first()
+                .evaluate(image => (image as HTMLImageElement).naturalWidth),
+            )
+            .toBeGreaterThan(0);
+          await expect(shopper.locator('details.pdp-personalization')).toBeVisible();
+          const dir = process.env.PHASE_123_SCREENSHOTS;
+          if (dir) {
+            mkdirSync(dir, { recursive: true });
+            await page.screenshot({ path: join(dir, 'admin-product-desktop.png') });
+            await shopper.setViewportSize({ width: 390, height: 844 });
+            await shopper.screenshot({ path: join(dir, 'storefront-product-mobile.png') });
+          }
+          await shopper.locator('fieldset.pdp-options label', { hasText: /^M$/ }).click();
+          await shopper
+            .getByRole('button', { name: /Add to Bag/i })
+            .first()
+            .click();
+          await shopper.goto('/bag');
+          await expect(shopper.getByRole('link', { name: title }).first()).toBeVisible();
+        } finally {
+          await storefront.close();
+        }
+      }
+
+      await page.getByRole('button', { name: 'Archive', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+      await expect.poll(async () => (await request.get(detail)).status()).toBe(404);
+    });
 
     // 5. Store Owner creates a custom role & views live PostgreSQL audit logs
     await page.goto('/admin/settings/roles/new');
