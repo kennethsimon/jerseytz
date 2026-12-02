@@ -14,7 +14,8 @@ export const API_ERROR_CODES = [
   'INTERNAL_SERVER_ERROR',
 ] as const;
 
-export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+export type BaseApiErrorCode = (typeof API_ERROR_CODES)[number];
+export type ApiErrorCode = BaseApiErrorCode | (string & {});
 
 export interface ApiErrorDetail {
   field?: string;
