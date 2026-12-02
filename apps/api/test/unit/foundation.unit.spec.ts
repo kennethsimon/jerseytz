@@ -51,10 +51,31 @@ describe('@jerseytz/api foundation unit suite', () => {
         NODE_ENV: 'production',
         JERSEYTZ_ENV: 'production',
         DATABASE_URL: 'postgresql://prod_user:strong_secret@db.internal:5432/jerseytz',
+        MFA_ENCRYPTION_KEY: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',
+        CHALLENGE_HMAC_SECRET: 'production-only-hmac-secret-with-more-than-32-characters',
+        STORAGE_PROVIDER: 'r2',
+        R2_ACCOUNT_ID: 'cf_account_placeholder',
+        R2_ACCESS_KEY_ID: 'cf_access_key_placeholder',
+        R2_SECRET_ACCESS_KEY: 'cf_secret_key_placeholder',
+        R2_BUCKET_NAME: 'jerseytz-prod-media',
+        R2_PUBLIC_BASE_URL: 'https://media.jerseytz.co.tz',
       });
       expect(prod.stage).toBe('production');
       expect(prod.swaggerEnabled).toBe(false);
       expect(prod.redisKeyPrefix).toBe('jtz:prod:');
+      expect(prod.storageProvider).toBe('r2');
+
+      expect(() =>
+        validateApiEnvironment({
+          ...baseValidEnv,
+          NODE_ENV: 'production',
+          JERSEYTZ_ENV: 'production',
+          DATABASE_URL: 'postgresql://prod_user:strong_secret@db.internal:5432/jerseytz',
+          MFA_ENCRYPTION_KEY: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',
+          CHALLENGE_HMAC_SECRET: 'production-only-hmac-secret-with-more-than-32-characters',
+          STORAGE_PROVIDER: 'local-test',
+        }),
+      ).toThrow(/STORAGE_PROVIDER="local-test" is forbidden/);
 
       const redactedDb = redactConnectionUri(baseValidEnv.DATABASE_URL);
       expect(redactedDb).not.toContain('secret_pw');

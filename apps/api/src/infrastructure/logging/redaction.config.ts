@@ -68,6 +68,12 @@ export const PINO_REDACT_PATHS: string[] = [
   '*.shippingAddress',
   'streetAddress',
   '*.streetAddress',
+  'r2SecretAccessKey',
+  '*.r2SecretAccessKey',
+  'uploadUrl',
+  '*.uploadUrl',
+  'signedUploadUrl',
+  '*.signedUploadUrl',
 ];
 
 export function sanitizeUrlQueryForLogs(rawUrl: string | undefined): string {
@@ -87,6 +93,10 @@ export function sanitizeUrlQueryForLogs(rawUrl: string | undefined): string {
     'search',
     'secret',
     'signature',
+    'sig',
+    'x-amz-signature',
+    'x-amz-credential',
+    'x-amz-security-token',
   ]);
   for (const key of [...params.keys()]) {
     if (sensitiveParams.has(key.toLowerCase())) {

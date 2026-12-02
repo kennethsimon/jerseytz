@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { AppModule } from '../src/app.module.js';
-import { configureNestApplication } from '../src/bootstrap.js';
 import {
   startIsolatedTestPostgres,
   type IsolatedPostgresHandle,
@@ -14,6 +14,8 @@ import {
   startIsolatedTestRedis,
   type IsolatedRedisHandle,
 } from '../test/helpers/ephemeral-redis.js';
+
+import { seedBrowserCatalogueFixture } from '../test/helpers/browser-catalogue-fixture.js';
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -56,15 +58,27 @@ async function main() {
     stdio: 'inherit',
   });
 
+  await seedBrowserCatalogueFixture(databaseUrl);
+
   const allowedOrigins =
     process.env.CORS_ALLOWED_ORIGINS ||
     'http://127.0.0.1:3100,http://127.0.0.1:3101,http://127.0.0.1:3102,http://127.0.0.1:3103';
 
+  // Use the production compiler output so Nest receives parameter decorator metadata.
+  const appModulePath = '../dist/app.module.js';
+  const bootstrapPath = '../dist/bootstrap.js';
+  const [{ AppModule }, { configureNestApplication }] = (await Promise.all([
+    import(appModulePath),
+    import(bootstrapPath),
+  ])) as [typeof import('../src/app.module.js'), typeof import('../src/bootstrap.js')];
+
+  const mediaDir = mkdtempSync(resolve(tmpdir(), 'jerseytz-e2e-media-'));
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.create({
       env: {
         NODE_ENV: 'development',
         JERSEYTZ_ENV: 'development',
+        LOCAL_MEDIA_STORAGE_DIR: mediaDir,
         PORT: String(port),
         DATABASE_URL: databaseUrl,
         REDIS_URL: redisUrl,
@@ -73,9 +87,8 @@ async function main() {
         MFA_ENCRYPTION_KEY:
           process.env.MFA_ENCRYPTION_KEY ||
           '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
-        AUTH_CHALLENGE_HMAC_SECRET:
-          process.env.AUTH_CHALLENGE_HMAC_SECRET ||
-          'playwright-e2e-challenge-hmac-secret-2026-jerseytz',
+        CHALLENGE_HMAC_SECRET:
+          process.env.CHALLENGE_HMAC_SECRET || 'playwright-e2e-challenge-hmac-secret-2026-jerseytz',
         ENABLE_DEV_AUTH_SANDBOX: 'true',
         RATE_LIMIT_WINDOW_MS: '60000',
         RATE_LIMIT_MAX_REQUESTS: '1000',
@@ -103,6 +116,7 @@ async function main() {
       pgHandle ? pgHandle.cleanup() : Promise.resolve(),
       redisHandle ? redisHandle.cleanup() : Promise.resolve(),
     ]);
+    rmSync(mediaDir, { recursive: true, force: true });
     process.exit(0);
   };
 

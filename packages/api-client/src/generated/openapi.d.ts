@@ -1115,6 +1115,1064 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogue/storefront-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve published storefront catalogue bundle (products, collections, leagues, brands, teams, redirects) */
+        get: operations["PublicCatalogue_getStorefrontBundle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published products with filtering, deterministic sorting, and pagination */
+        get: operations["PublicCatalogue_listProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get published product detail by slug (or canonical redirect target if slug was aliased) */
+        get: operations["PublicCatalogue_getProductBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active football clubs and national teams */
+        get: operations["PublicCatalogue_listTeams"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/teams/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get active football team detail and published jerseys */
+        get: operations["PublicCatalogue_getTeam"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/leagues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active football leagues and competitions */
+        get: operations["PublicCatalogue_listLeagues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/leagues/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get active league detail and published jerseys */
+        get: operations["PublicCatalogue_getLeague"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active visible kit brands */
+        get: operations["PublicCatalogue_listBrands"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/brands/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get active brand detail and published jerseys */
+        get: operations["PublicCatalogue_getBrand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published product collections */
+        get: operations["PublicCatalogue_listCollections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/collections/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get published collection metadata and eligible product IDs */
+        get: operations["PublicCatalogue_getCollection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/collections/{slug}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published products belonging to a published collection */
+        get: operations["PublicCatalogue_getCollectionProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Indexed PostgreSQL full-text + trigram similarity search across published catalogue */
+        get: operations["PublicCatalogue_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get published catalogue filter facets and counts */
+        get: operations["PublicCatalogue_getFilters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogue/sitemap-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get canonical sitemap slugs for published products and collections */
+        get: operations["PublicCatalogue_getSitemapEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalogue/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hydrate administrative catalogue workspace (products, collections, teams, leagues, brands) */
+        get: operations["AdminCatalogue_getWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview/catalogue-inventory-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Real PostgreSQL catalogue and inventory summary metrics for Administrative Overview */
+        get: operations["AdminCatalogue_getOverviewMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List administrative products with search, filters, and pagination */
+        get: operations["AdminCatalogue_listProducts"];
+        put?: never;
+        /** Create a new product with variants, media, and personalization */
+        post: operations["AdminCatalogue_createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Execute bulk product operation (publish, unpublish, archive, assign-collection, set-featured) with per-item outcomes */
+        post: operations["AdminCatalogue_bulkProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/import/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate CSV product import and return dry-run preview */
+        post: operations["AdminCatalogue_dryRunImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/import/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm and apply validated CSV product import (never imports stock) */
+        post: operations["AdminCatalogue_applyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/export-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export products CSV protected against formula injection (includes cost only with products.view_cost) */
+        get: operations["AdminCatalogue_exportProductsCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get administrative product detail */
+        get: operations["AdminCatalogue_getProduct"];
+        put?: never;
+        post?: never;
+        /** Delete an unused draft product without inventory history */
+        delete: operations["AdminCatalogue_deleteProduct"];
+        options?: never;
+        head?: never;
+        /** Update product metadata, pricing, variants, media, or personalization */
+        patch: operations["AdminCatalogue_updateProduct"];
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate publication readiness and publish product to storefront */
+        post: operations["AdminCatalogue_publishProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transition active product back to draft */
+        post: operations["AdminCatalogue_unpublishProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive product while preserving historical records */
+        post: operations["AdminCatalogue_archiveProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate product as a new draft with unique slug and SKUs */
+        post: operations["AdminCatalogue_duplicateProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List variants for a product */
+        get: operations["AdminCatalogue_listVariants"];
+        put?: never;
+        /** Add a new size/edition variant to a product */
+        post: operations["AdminCatalogue_createVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/variants/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a product variant */
+        patch: operations["AdminCatalogue_updateVariant"];
+        trace?: never;
+    };
+    "/api/v1/admin/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List clubs and national teams */
+        get: operations["AdminCatalogue_listTeams"];
+        put?: never;
+        /** Create a football club or national team */
+        post: operations["AdminCatalogue_createTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/teams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get team detail */
+        get: operations["AdminCatalogue_getTeam"];
+        put?: never;
+        post?: never;
+        /** Delete an unreferenced team */
+        delete: operations["AdminCatalogue_deleteTeam"];
+        options?: never;
+        head?: never;
+        /** Update a team and its competition memberships */
+        patch: operations["AdminCatalogue_updateTeam"];
+        trace?: never;
+    };
+    "/api/v1/admin/leagues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List leagues and competitions */
+        get: operations["AdminCatalogue_listLeagues"];
+        put?: never;
+        /** Create a league or competition */
+        post: operations["AdminCatalogue_createLeague"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/leagues/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get league detail */
+        get: operations["AdminCatalogue_getLeague"];
+        put?: never;
+        post?: never;
+        /** Delete an unreferenced league */
+        delete: operations["AdminCatalogue_deleteLeague"];
+        options?: never;
+        head?: never;
+        /** Update a league */
+        patch: operations["AdminCatalogue_updateLeague"];
+        trace?: never;
+    };
+    "/api/v1/admin/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List kit brands */
+        get: operations["AdminCatalogue_listBrands"];
+        put?: never;
+        /** Create a kit brand */
+        post: operations["AdminCatalogue_createBrand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/brands/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get brand detail */
+        get: operations["AdminCatalogue_getBrand"];
+        put?: never;
+        post?: never;
+        /** Delete an unreferenced brand */
+        delete: operations["AdminCatalogue_deleteBrand"];
+        options?: never;
+        head?: never;
+        /** Update a brand */
+        patch: operations["AdminCatalogue_updateBrand"];
+        trace?: never;
+    };
+    "/api/v1/admin/seasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List normalized seasons and retro eras */
+        get: operations["AdminCatalogue_listSeasons"];
+        put?: never;
+        /** Create or update a season label */
+        post: operations["AdminCatalogue_upsertSeason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List manual and automated collections */
+        get: operations["AdminCatalogue_listCollections"];
+        put?: never;
+        /** Create a manual or automated collection */
+        post: operations["AdminCatalogue_createCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections/preview-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview automated collection rules using authoritative evaluator */
+        post: operations["AdminCatalogue_previewCollectionRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get collection detail */
+        get: operations["AdminCatalogue_getCollection"];
+        put?: never;
+        post?: never;
+        /** Delete a collection */
+        delete: operations["AdminCatalogue_deleteCollection"];
+        options?: never;
+        head?: never;
+        /** Update a collection */
+        patch: operations["AdminCatalogue_updateCollection"];
+        trace?: never;
+    };
+    "/api/v1/admin/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inventory_balances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/low-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inventory_lowStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inventory_movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inventory_locations"];
+        put?: never;
+        post: operations["Inventory_createLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Inventory_editLocation"];
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inventory_policy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Inventory_updatePolicy"];
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/variants/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Inventory_configureVariants"];
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inventory_adjustments"];
+        put?: never;
+        post: operations["Inventory_adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inventory_transfers"];
+        put?: never;
+        post: operations["Inventory_createTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/transfers/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Inventory_dispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/transfers/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Inventory_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/transfers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Inventory_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inventory_counts"];
+        put?: never;
+        post: operations["Inventory_startCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/stock-counts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Inventory_updateCount"];
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/stock-counts/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Inventory_completeCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List media assets with search, category, status, and usage filters */
+        get: operations["AdminMedia_listMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get media asset metadata and active catalogue usage references */
+        get: operations["AdminMedia_getMedia"];
+        put?: never;
+        post?: never;
+        /** Archive/delete an unreferenced media asset (blocks when in use) */
+        delete: operations["AdminMedia_deleteMedia"];
+        options?: never;
+        head?: never;
+        /** Update media asset alt text or category */
+        patch: operations["AdminMedia_updateMedia"];
+        trace?: never;
+    };
+    "/api/v1/admin/media/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Initiate a short-lived signed media upload authorization */
+        post: operations["AdminMedia_initiateUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/uploads/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete a pending upload, verify binary signature & dimensions, strip EXIF, and generate derivatives */
+        post: operations["AdminMedia_completeUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry failed media derivative processing */
+        post: operations["AdminMedia_retryMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/cleanup-orphans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sweep and purge expired pending media upload sessions */
+        post: operations["AdminMedia_cleanupOrphans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/uploads/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Signed upload tunnel for local/test object storage (production uploads directly to Cloudflare R2) */
+        put: operations["PublicMedia_putUploadContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/public/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a verified ready public media asset with immutable cache headers */
+        get: operations["PublicMedia_getPublicMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1657,6 +2715,453 @@ export interface components {
             jobTitle?: string;
             preferences?: Record<string, never>;
             mutedNotificationEvents?: string[];
+        };
+        CatalogueMediaRefDto: {
+            /** @example /images/products/argentina.webp */
+            key: string;
+            /** @default  */
+            alt: string;
+            /** @enum {string} */
+            view?: "Front" | "Back" | "Side" | "Crest" | "Fabric" | "Lifestyle";
+            mediaAssetId?: string;
+        };
+        ProductVariantInputDto: {
+            id?: string;
+            /** @enum {string} */
+            size: "XS" | "S" | "M" | "L" | "XL" | "XXL" | "XXXL";
+            /** @default default */
+            editionCode: string;
+            /** @example ARGENTINA-M */
+            sku: string;
+            barcode?: string;
+            price?: number | null;
+            compareAtPrice?: number | null;
+            cost?: number | null;
+            weightGrams?: number | null;
+            /** @default true */
+            active: boolean;
+            /** @default false */
+            tracked: boolean;
+            /** @default 4 */
+            threshold: number | null;
+            /** @default 10 */
+            reorderQuantity: number;
+            /**
+             * @default deny
+             * @enum {string}
+             */
+            stockPolicy: "deny" | "allow-backorder";
+            /** @default true */
+            personalizationEligible: boolean;
+        };
+        ProductPersonalizationInputDto: {
+            enabled: boolean;
+            /** @default true */
+            allowName: boolean;
+            /** @default true */
+            allowNumber: boolean;
+            /** @default 5000 */
+            fee: number;
+            /** @default 14 */
+            maxNameLength: number;
+            /** @default 0 */
+            minNumber: number;
+            /** @default 99 */
+            maxNumber: number;
+            instructions?: string;
+            players?: Record<string, never>[];
+        };
+        CreateOrUpdateProductDto: {
+            id?: string;
+            /** @example Taifa Stars 2026 Home Jersey */
+            name: string;
+            /** @example taifa-stars-2026-home */
+            slug?: string;
+            shortDescription?: string;
+            description?: string;
+            /** @default Football jersey */
+            type: string;
+            /** @enum {string} */
+            category: "club" | "national" | "retro" | "training";
+            /**
+             * @default home
+             * @enum {string}
+             */
+            jerseyType: "home" | "away" | "third" | "goalkeeper" | "training" | "other";
+            /** @example 2026 */
+            season: string;
+            /** @example Home jersey */
+            edition?: string;
+            teamId?: string | null;
+            brandId?: string | null;
+            /** @example 65000 */
+            price: number;
+            compareAtPrice?: number | null;
+            cost?: number | null;
+            /**
+             * @default draft
+             * @enum {string}
+             */
+            status: "draft" | "active" | "archived";
+            /** @default true */
+            visible: boolean;
+            /** @default false */
+            featured: boolean;
+            fit?: string;
+            material?: string;
+            care?: string;
+            seoTitle?: string;
+            seoDescription?: string;
+            tags?: string[];
+            aliases?: string[];
+            media?: components["schemas"]["CatalogueMediaRefDto"][];
+            variants?: components["schemas"]["ProductVariantInputDto"][];
+            personalization?: components["schemas"]["ProductPersonalizationInputDto"];
+        };
+        BulkProductsOperationDto: {
+            productIds: string[];
+            /** @enum {string} */
+            action: "publish" | "unpublish" | "archive" | "assign-collection" | "set-featured";
+            collectionId?: string;
+            featured?: boolean;
+        };
+        ProductCsvImportDto: {
+            /** @description Raw CSV text (max 250KB, max 500 rows) */
+            csvText: string;
+        };
+        PatchProductDto: {
+            name?: string;
+            slug?: string;
+            shortDescription?: string;
+            description?: string;
+            type?: string;
+            /** @enum {string} */
+            category?: "club" | "national" | "retro" | "training";
+            /** @enum {string} */
+            jerseyType?: "home" | "away" | "third" | "goalkeeper" | "training" | "other";
+            season?: string;
+            edition?: string;
+            teamId?: string | null;
+            brandId?: string | null;
+            price?: number;
+            compareAtPrice?: number | null;
+            cost?: number | null;
+            /** @enum {string} */
+            status?: "draft" | "active" | "archived";
+            visible?: boolean;
+            featured?: boolean;
+            fit?: string;
+            material?: string;
+            care?: string;
+            seoTitle?: string;
+            seoDescription?: string;
+            tags?: string[];
+            aliases?: string[];
+            media?: components["schemas"]["CatalogueMediaRefDto"][];
+            variants?: components["schemas"]["ProductVariantInputDto"][];
+            personalization?: components["schemas"]["ProductPersonalizationInputDto"];
+        };
+        PatchProductVariantDto: {
+            /** @enum {string} */
+            size?: "XS" | "S" | "M" | "L" | "XL" | "XXL" | "XXXL";
+            editionCode?: string;
+            sku?: string;
+            barcode?: string;
+            price?: number | null;
+            compareAtPrice?: number | null;
+            cost?: number | null;
+            weightGrams?: number | null;
+            active?: boolean;
+            tracked?: boolean;
+            threshold?: number | null;
+            reorderQuantity?: number;
+            /** @enum {string} */
+            stockPolicy?: "deny" | "allow-backorder";
+        };
+        UpsertTeamDto: {
+            id?: string;
+            /** @example Simba SC */
+            name: string;
+            slug?: string;
+            shortName?: string;
+            /** @enum {string} */
+            type: "club" | "national";
+            country?: string;
+            leagueId?: string | null;
+            /** @description Additional competition IDs (e.g. domestic + continental leagues) */
+            competitionIds?: string[];
+            primaryColour?: string;
+            secondaryColour?: string;
+            description?: string;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "draft" | "active" | "archived";
+            featured?: boolean;
+            image?: components["schemas"]["CatalogueMediaRefDto"] | null;
+        };
+        UpsertLeagueDto: {
+            id?: string;
+            /** @example Tanzania Premier League */
+            name: string;
+            slug?: string;
+            country?: string;
+            /**
+             * @default domestic_league
+             * @enum {string}
+             */
+            competitionType: "domestic_league" | "continental" | "international" | "cup" | "other";
+            description?: string;
+            /** @default 0 */
+            order: number;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "draft" | "active" | "archived";
+            image?: components["schemas"]["CatalogueMediaRefDto"] | null;
+        };
+        UpsertBrandDto: {
+            id?: string;
+            /** @example adidas */
+            name: string;
+            slug?: string;
+            description?: string;
+            website?: string;
+            /** @default 0 */
+            order: number;
+            /** @default true */
+            visible: boolean;
+            /** @default false */
+            featured: boolean;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "draft" | "active" | "archived";
+            image?: components["schemas"]["CatalogueMediaRefDto"] | null;
+        };
+        UpsertSeasonDto: {
+            /** @example 2025/26 */
+            label: string;
+            /** @default false */
+            isRetro: boolean;
+            /** @default 0 */
+            displayOrder: number;
+            /** @default true */
+            active: boolean;
+        };
+        CollectionRuleInputDto: {
+            /** @enum {string} */
+            field: "category" | "brand" | "team" | "league" | "season" | "jerseyType" | "productType" | "price" | "featured" | "tag" | "available";
+            /** @enum {string} */
+            operator: "is" | "at-least" | "at-most";
+            /** @example club */
+            value: string;
+        };
+        PreviewCollectionRulesDto: {
+            /** @enum {string} */
+            match: "all" | "any";
+            conditions: components["schemas"]["CollectionRuleInputDto"][];
+        };
+        UpsertCollectionDto: {
+            id?: string;
+            /** @example Club Jerseys */
+            name: string;
+            slug?: string;
+            description?: string;
+            /** @enum {string} */
+            type: "manual" | "automated";
+            /**
+             * @default all
+             * @enum {string}
+             */
+            match: "all" | "any";
+            productIds?: string[];
+            conditions?: components["schemas"]["CollectionRuleInputDto"][];
+            /**
+             * @default draft
+             * @enum {string}
+             */
+            status: "draft" | "active" | "archived";
+            /** @default true */
+            visible: boolean;
+            /** @default false */
+            featured: boolean;
+            /** @default false */
+            comingSoon: boolean;
+            landing?: string;
+            /** @default 0 */
+            order: number;
+            seoTitle?: string;
+            seoDescription?: string;
+            image?: components["schemas"]["CatalogueMediaRefDto"] | null;
+        };
+        CreateLocationDto: {
+            /** @enum {string} */
+            type?: "warehouse" | "retail" | "fulfillment" | "pickup" | "personalization" | "storage";
+            region?: string;
+            district?: string;
+            street?: string;
+            contact?: string;
+            notes?: string;
+            fulfillmentEligible?: boolean;
+            pickupEligible?: boolean;
+            active?: boolean;
+            isDefault?: boolean;
+            code: string;
+            name: string;
+        };
+        UpdateLocationDto: {
+            /** @enum {string} */
+            type?: "warehouse" | "retail" | "fulfillment" | "pickup" | "personalization" | "storage";
+            region?: string;
+            district?: string;
+            street?: string;
+            contact?: string;
+            notes?: string;
+            fulfillmentEligible?: boolean;
+            pickupEligible?: boolean;
+            active?: boolean;
+            isDefault?: boolean;
+            code?: string;
+            name?: string;
+        };
+        InventoryPolicyDto: {
+            defaultLowStockThreshold: number;
+            defaultReorderQuantity: number;
+            /** @enum {string} */
+            outOfStockBehavior: "show-disabled" | "hide-variants" | "hide-products";
+            showIncoming: boolean;
+            showUnavailable: boolean;
+        };
+        ConfigureInventoryVariantsDto: {
+            variantIds: string[];
+            lowStockThreshold?: number | null;
+            reorderQuantity?: number;
+            tracked?: boolean;
+            /** @enum {string} */
+            policy?: "deny" | "allow-backorder";
+        };
+        AdjustmentLineDto: {
+            variantId: string;
+            quantity: number;
+            /** @enum {string} */
+            operation: "receive" | "remove" | "set" | "correct" | "damage" | "restore" | "opening_balance";
+        };
+        AdjustmentDto: {
+            locationId: string;
+            reason: string;
+            notes?: string;
+            externalRef?: string;
+            items: components["schemas"]["AdjustmentLineDto"][];
+        };
+        PositiveStockLineDto: {
+            variantId: string;
+            quantity: number;
+        };
+        TransferDto: {
+            sourceLocationId: string;
+            destinationLocationId: string;
+            notes?: string;
+            items: components["schemas"]["PositiveStockLineDto"][];
+        };
+        ReceiptDto: {
+            items?: components["schemas"]["PositiveStockLineDto"][];
+        };
+        StartCountDto: {
+            locationId: string;
+            notes?: string;
+            variantIds: string[];
+        };
+        CountProgressLineDto: {
+            variantId: string;
+            countedOnHand?: number | null;
+            notes?: string;
+        };
+        CountProgressDto: {
+            /** @enum {string} */
+            status?: "draft" | "in_progress" | "ready_for_review" | "cancelled";
+            lines?: components["schemas"]["CountProgressLineDto"][];
+        };
+        StockLineDto: {
+            variantId: string;
+            quantity: number;
+        };
+        CompleteCountDto: {
+            items: components["schemas"]["StockLineDto"][];
+        };
+        MediaUsageReferenceDto: {
+            /** @example product */
+            entityType: string;
+            /** @example argentina */
+            entityId: string;
+            /** @example Argentina */
+            label: string;
+        };
+        MediaAssetResponseDto: {
+            id: string;
+            storageProvider: string;
+            key: string;
+            url: string;
+            originalFilename: string;
+            mimeType: string;
+            byteSize: number;
+            width: number | null;
+            height: number | null;
+            altText: string;
+            category: string;
+            /** @enum {string} */
+            status: "pending" | "processing" | "ready" | "failed" | "archived";
+            processingError: string | null;
+            variants: Record<string, never>;
+            usageReferences: components["schemas"]["MediaUsageReferenceDto"][];
+            usageCount: number;
+            createdAt: string;
+            updatedAt: string;
+        };
+        InitiateMediaUploadDto: {
+            /** @example taifa-stars-home-front.webp */
+            filename: string;
+            /**
+             * @example image/webp
+             * @enum {string}
+             */
+            contentType: "image/jpeg" | "image/png" | "image/webp" | "image/avif";
+            /** @example 245000 */
+            byteSize: number;
+            /**
+             * @default products
+             * @enum {string}
+             */
+            category: "products" | "teams" | "leagues" | "brands" | "collections" | "storefront";
+            /** @example Tanzania 2026 Home Jersey front view */
+            altText?: string;
+        };
+        InitiateMediaUploadResponseDto: {
+            uploadId: string;
+            uploadUrl: string;
+            /** @example PUT */
+            method: string;
+            headers: Record<string, never>;
+            expiresAt: string;
+            maxBytes: number;
+        };
+        CompleteMediaUploadDto: {
+            /** @example Tanzania 2026 Home Jersey front view */
+            altText?: string;
+            /**
+             * @description When true (default for interactive product/library uploads), waits for derivative generation so the asset is immediately ready.
+             * @default true
+             */
+            awaitProcessing: boolean;
+        };
+        UpdateMediaAssetDto: {
+            /** @example Updated accessible alt description */
+            altText?: string;
+            /** @enum {string} */
+            category?: "products" | "teams" | "leagues" | "brands" | "collections" | "storefront";
         };
         CursorPaginationQueryDto: {
             /**
@@ -3293,6 +4798,1848 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getStorefrontBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_listProducts: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q?: string;
+                team?: string;
+                league?: string;
+                brand?: string;
+                season?: string;
+                size?: "XS" | "S" | "M" | "L" | "XL" | "XXL" | "XXXL";
+                edition?: string;
+                category?: "club" | "national" | "retro" | "training";
+                jerseyType?: "home" | "away" | "third" | "goalkeeper" | "training" | "other";
+                collection?: string;
+                minPrice?: number;
+                maxPrice?: number;
+                /** @description When "true", returns only jerseys with >=1 purchasable size */
+                inStock?: string;
+                sort?: "relevance" | "newest" | "price_asc" | "price_desc" | "featured";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getProductBySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_listTeams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_listLeagues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getLeague: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_listBrands: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getBrand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_listCollections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getCollectionProducts: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q?: string;
+                team?: string;
+                league?: string;
+                brand?: string;
+                season?: string;
+                size?: "XS" | "S" | "M" | "L" | "XL" | "XXL" | "XXXL";
+                edition?: string;
+                category?: "club" | "national" | "retro" | "training";
+                jerseyType?: "home" | "away" | "third" | "goalkeeper" | "training" | "other";
+                collection?: string;
+                minPrice?: number;
+                maxPrice?: number;
+                /** @description When "true", returns only jerseys with >=1 purchasable size */
+                inStock?: string;
+                sort?: "relevance" | "newest" | "price_asc" | "price_desc" | "featured";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_search: {
+        parameters: {
+            query: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getFilters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCatalogue_getSitemapEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_getWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_getOverviewMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_listProducts: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q?: string;
+                status?: "draft" | "active" | "archived";
+                category?: string;
+                teamId?: string;
+                brandId?: string;
+                season?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrUpdateProductDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_bulkProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkProductsOperationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_dryRunImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCsvImportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_applyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCsvImportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_exportProductsCsv: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q?: string;
+                status?: "draft" | "active" | "archived";
+                category?: string;
+                teamId?: string;
+                brandId?: string;
+                season?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_deleteProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchProductDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_publishProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_unpublishProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_archiveProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_duplicateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_listVariants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_createVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductVariantInputDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_updateVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchProductVariantDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_listTeams: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q?: string;
+                status?: "draft" | "active" | "archived";
+                category?: string;
+                teamId?: string;
+                brandId?: string;
+                season?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_createTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertTeamDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_getTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_deleteTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_updateTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_listLeagues: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q?: string;
+                status?: "draft" | "active" | "archived";
+                category?: string;
+                teamId?: string;
+                brandId?: string;
+                season?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_createLeague: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertLeagueDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_getLeague: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_deleteLeague: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_updateLeague: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_listBrands: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q?: string;
+                status?: "draft" | "active" | "archived";
+                category?: string;
+                teamId?: string;
+                brandId?: string;
+                season?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_createBrand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertBrandDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_getBrand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_deleteBrand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_updateBrand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_listSeasons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_upsertSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertSeasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_listCollections: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                q?: string;
+                status?: "draft" | "active" | "archived";
+                category?: string;
+                teamId?: string;
+                brandId?: string;
+                season?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_createCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertCollectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_previewCollectionRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewCollectionRulesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_getCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_deleteCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogue_updateCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_balances: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                locationId?: string;
+                variantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_lowStock: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                locationId?: string;
+                variantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_movements: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                locationId?: string;
+                variantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_locations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_createLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLocationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_editLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLocationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_updatePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryPolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_configureVariants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigureInventoryVariantsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_adjustments: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_adjust: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "x-request-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_transfers: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_createTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "x-request-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_dispatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "x-request-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_receive: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "x-request-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "x-request-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_counts: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_startCount: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "x-request-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartCountDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_updateCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountProgressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Inventory_completeCount: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "x-request-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteCountDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminMedia_listMedia: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number for bounded administrative table views. */
+                page?: number;
+                /** @description Maximum number of records per page (1–100). */
+                limit?: number;
+                /** @description Search by filename, storage key, or alt text */
+                q?: string;
+                category?: "products" | "teams" | "leagues" | "brands" | "collections" | "storefront";
+                status?: "pending" | "processing" | "ready" | "failed" | "archived";
+                usage?: "all" | "used" | "unused";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminMedia_getMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetResponseDto"];
+                };
+            };
+        };
+    };
+    AdminMedia_deleteMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminMedia_updateMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMediaAssetDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetResponseDto"];
+                };
+            };
+        };
+    };
+    AdminMedia_initiateUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InitiateMediaUploadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InitiateMediaUploadResponseDto"];
+                };
+            };
+        };
+    };
+    AdminMedia_completeUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteMediaUploadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetResponseDto"];
+                };
+            };
+        };
+    };
+    AdminMedia_retryMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetResponseDto"];
+                };
+            };
+        };
+    };
+    AdminMedia_cleanupOrphans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicMedia_putUploadContent: {
+        parameters: {
+            query: {
+                token: string;
+                expires: string;
+                sig: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicMedia_getPublicMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -15,6 +15,8 @@ import {
   DATABASE_CONFIG_KEY,
   REDIS_CONFIG_KEY,
   SECURITY_CONFIG_KEY,
+  STORAGE_CONFIG_KEY,
+  resolveStorageConfig,
   appendPoolParameters,
   parseRedisConnectionOptions,
   redactConnectionUri,
@@ -31,6 +33,8 @@ import { RequestTimingInterceptor } from './infrastructure/observability/request
 import { QueuesModule } from './infrastructure/queues/queues.module.js';
 import { RedisThrottlerStorage } from './infrastructure/redis/redis-throttler.storage.js';
 import { RedisModule } from './infrastructure/redis/redis.module.js';
+import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { CatalogueModule } from './modules/catalogue/catalogue.module.js';
 import { CustomerAuthModule } from './modules/customer-auth/customer-auth.module.js';
 import { CustomerIdentityModule } from './modules/customer-identity/customer-identity.module.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -127,6 +131,7 @@ export class AppModule implements NestModule {
             registerAs(DATABASE_CONFIG_KEY, () => dbCfg),
             registerAs(REDIS_CONFIG_KEY, () => rdCfg),
             registerAs(SECURITY_CONFIG_KEY, () => secCfg),
+            registerAs(STORAGE_CONFIG_KEY, () => resolveStorageConfig(validated)),
           ],
         }),
         LoggingModule,
@@ -159,6 +164,8 @@ export class AppModule implements NestModule {
         CustomerIdentityModule,
         StaffAuthModule,
         StaffIdentityModule,
+        CatalogueModule,
+        InventoryModule,
       ],
       providers: [
         {

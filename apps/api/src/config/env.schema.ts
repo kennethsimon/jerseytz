@@ -1,8 +1,13 @@
+import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { z } from 'zod';
 import { assertProductionSafetyInvariants, resolveRuntimeEnvironment } from '@jerseytz/config';
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
+
+export const STORAGE_PROVIDERS = ['r2', 'local-s3', 'local-test'] as const;
+export type StorageProviderKind = (typeof STORAGE_PROVIDERS)[number];
 
 export const DEV_ONLY_MFA_KEY_HEX =
   '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
@@ -57,6 +62,22 @@ function validateHttpOrigin(value: string, label: string): string {
     throw new Error(`${label} must be a bare origin without path, query, or hash ("${value}").`);
   }
   return parsed.origin;
+}
+
+function validateHttpBaseUrl(value: string, label: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(value.trim());
+  } catch {
+    throw new Error(`${label} contains malformed URL "${value}".`);
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`${label} must use http:// or https:// protocol ("${value}").`);
+  }
+  if (parsed.search || parsed.hash) {
+    throw new Error(`${label} must not contain query or hash components ("${value}").`);
+  }
+  return parsed.toString().replace(/\/+$/, '');
 }
 
 function validatePostgresUrl(value: string): string {
@@ -178,6 +199,16 @@ const rawEnvSchema = z.object({
   SMTP_FROM: z.string().trim().default('JerseyTZ Security <no-reply@jerseytz.local>'),
   SMS_PROVIDER_MODE: z.enum(['unconfigured', 'dev_sandbox']).optional(),
   ENABLE_DEV_AUTH_SANDBOX: z.string().optional(),
+  STORAGE_PROVIDER: z.enum(STORAGE_PROVIDERS).optional(),
+  R2_ACCOUNT_ID: z.string().trim().optional(),
+  R2_ACCESS_KEY_ID: z.string().trim().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET_NAME: z.string().trim().optional(),
+  R2_ENDPOINT_URL: z.string().trim().optional(),
+  R2_PUBLIC_BASE_URL: z.string().trim().optional(),
+  LOCAL_MEDIA_STORAGE_DIR: z.string().trim().optional(),
+  MEDIA_MAX_IMAGE_SIZE_MB: z.coerce.number().int().min(1).max(50).default(10),
+  MEDIA_UPLOAD_EXPIRATION_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
   APP_TIMEZONE: z.literal('Africa/Dar_es_Salaam').default('Africa/Dar_es_Salaam'),
   DEFAULT_CURRENCY: z.literal('TZS').default('TZS'),
 });
@@ -220,6 +251,16 @@ export interface ValidatedApiEnv {
   smtpFrom: string;
   smsProviderMode: 'unconfigured' | 'dev_sandbox';
   enableDevAuthSandbox: boolean;
+  storageProvider: StorageProviderKind;
+  r2AccountId?: string;
+  r2AccessKeyId?: string;
+  r2SecretAccessKey?: string;
+  r2BucketName?: string;
+  r2EndpointUrl?: string;
+  r2PublicBaseUrl?: string;
+  localMediaStorageDir: string;
+  mediaMaxImageSizeBytes: number;
+  mediaUploadExpirationSeconds: number;
   appTimezone: 'Africa/Dar_es_Salaam';
   defaultCurrency: 'TZS';
 }
@@ -286,6 +327,53 @@ export function validateApiEnvironment(rawEnv: Record<string, unknown>): Validat
     throw new Error(`ENABLE_DEV_AUTH_SANDBOX cannot be enabled when stage="${stage}".`);
   }
 
+  const storageProvider: StorageProviderKind =
+    data.STORAGE_PROVIDER ?? (isProdLike ? 'r2' : 'local-test');
+  if (isProdLike && storageProvider === 'local-test') {
+    throw new Error(
+      `STORAGE_PROVIDER="local-test" is forbidden when stage="${stage}". Configure Cloudflare R2 ("r2") or S3-compatible object storage.`,
+    );
+  }
+
+  let r2EndpointUrl: string | undefined;
+  let r2PublicBaseUrl: string | undefined;
+  if (storageProvider === 'r2') {
+    if (
+      !data.R2_ACCOUNT_ID ||
+      !data.R2_ACCESS_KEY_ID ||
+      !data.R2_SECRET_ACCESS_KEY ||
+      !data.R2_BUCKET_NAME
+    ) {
+      throw new Error(
+        'STORAGE_PROVIDER="r2" requires R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME.',
+      );
+    }
+    r2EndpointUrl = data.R2_ENDPOINT_URL
+      ? validateHttpBaseUrl(data.R2_ENDPOINT_URL, 'R2_ENDPOINT_URL')
+      : `https://${data.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+    if (data.R2_PUBLIC_BASE_URL) {
+      r2PublicBaseUrl = validateHttpBaseUrl(data.R2_PUBLIC_BASE_URL, 'R2_PUBLIC_BASE_URL');
+    }
+  } else if (storageProvider === 'local-s3') {
+    if (
+      !data.R2_ENDPOINT_URL ||
+      !data.R2_ACCESS_KEY_ID ||
+      !data.R2_SECRET_ACCESS_KEY ||
+      !data.R2_BUCKET_NAME
+    ) {
+      throw new Error(
+        'STORAGE_PROVIDER="local-s3" requires R2_ENDPOINT_URL, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME.',
+      );
+    }
+    r2EndpointUrl = validateHttpBaseUrl(data.R2_ENDPOINT_URL, 'R2_ENDPOINT_URL');
+    if (data.R2_PUBLIC_BASE_URL) {
+      r2PublicBaseUrl = validateHttpBaseUrl(data.R2_PUBLIC_BASE_URL, 'R2_PUBLIC_BASE_URL');
+    }
+  }
+
+  const localMediaStorageDir =
+    data.LOCAL_MEDIA_STORAGE_DIR || resolve(tmpdir(), `jerseytz-media-storage-${stage}`);
+
   const defaultSwagger = stage === 'development' || stage === 'test';
   const swaggerEnabled = parseBooleanFlag(data.SWAGGER_ENABLED, defaultSwagger);
   const trustProxy = parseTrustProxy(data.TRUST_PROXY);
@@ -332,6 +420,16 @@ export function validateApiEnvironment(rawEnv: Record<string, unknown>): Validat
     smtpFrom: data.SMTP_FROM,
     smsProviderMode,
     enableDevAuthSandbox,
+    storageProvider,
+    r2AccountId: data.R2_ACCOUNT_ID || undefined,
+    r2AccessKeyId: data.R2_ACCESS_KEY_ID || undefined,
+    r2SecretAccessKey: data.R2_SECRET_ACCESS_KEY || undefined,
+    r2BucketName: data.R2_BUCKET_NAME || undefined,
+    r2EndpointUrl,
+    r2PublicBaseUrl,
+    localMediaStorageDir,
+    mediaMaxImageSizeBytes: data.MEDIA_MAX_IMAGE_SIZE_MB * 1024 * 1024,
+    mediaUploadExpirationSeconds: data.MEDIA_UPLOAD_EXPIRATION_SECONDS,
     appTimezone: data.APP_TIMEZONE,
     defaultCurrency: data.DEFAULT_CURRENCY,
   };

@@ -11,7 +11,7 @@
     "build": "prisma generate && nest build",
     "start": "node dist/main.js",
     "start:prod": "node dist/main.js",
-    "start:e2e": "tsx scripts/run-e2e-server.ts",
+    "start:e2e": "pnpm build && tsx scripts/run-e2e-server.ts",
     "typecheck": "prisma generate && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
@@ -29,6 +29,8 @@
     "test:all": "vitest run test"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1181.0",
+    "@aws-sdk/s3-request-presigner": "^3.1181.0",
     "@jerseytz/config": "workspace:*",
     "@jerseytz/contracts": "workspace:*",
     "@jerseytz/domain": "workspace:*",
@@ -56,6 +58,7 @@
     "qrcode": "^1.5.4",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "sharp": "^0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {

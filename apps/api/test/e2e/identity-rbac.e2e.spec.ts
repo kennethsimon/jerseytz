@@ -7,6 +7,7 @@ import { MetadataScanner, ModulesContainer, NestFactory, Reflector } from '@nest
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import * as OTPAuth from 'otpauth';
 import request from 'supertest';
+import sharp from 'sharp';
 import { districtsFor, regions, wardsFor } from '@jerseytz/domain';
 import { AppModule } from '../../src/app.module.js';
 import { configureNestApplication } from '../../src/bootstrap.js';
@@ -346,6 +347,123 @@ describe('Phase 12.2 — API E2E, Bootstrap, MFA & Explicit RBAC Regression Matr
       .set('X-CSRF-Token', thirdPreJar.jtz_staff_csrf!)
       .send({ recoveryCode: freshCode });
     expect(reuseAttempt.status).toBe(401);
+  });
+
+  it('publishes a validated image and product, posts stock, and excludes archived catalogue data', async () => {
+    const api = request(baseUrl);
+    const staff = (call: request.Test) =>
+      call
+        .set('Origin', ADMIN_ORIGIN)
+        .set('Cookie', formatCookieHeader(ownerJar))
+        .set('X-CSRF-Token', ownerJar.jtz_staff_csrf!);
+    const image = await sharp({
+      create: { width: 64, height: 64, channels: 3, background: '#e60032' },
+    })
+      .png()
+      .toBuffer();
+    expect(
+      (
+        await api
+          .post('/api/v1/admin/media/uploads')
+          .send({ filename: 'test.png', byteSize: image.length, contentType: 'image/png' })
+      ).status,
+    ).toBe(401);
+    const grant = await staff(api.post('/api/v1/admin/media/uploads')).send({
+      filename: 'test.png',
+      byteSize: image.length,
+      contentType: 'image/png',
+    });
+    expect(grant.status, JSON.stringify(grant.body)).toBe(201);
+    const complete = () =>
+      staff(api.post(`/api/v1/admin/media/uploads/${grant.body.uploadId}/complete`)).send({
+        awaitProcessing: true,
+      });
+    expect((await complete()).status).toBe(400);
+    const upload = new URL(grant.body.uploadUrl);
+    const put = await api
+      .put(upload.pathname + upload.search)
+      .set('Content-Type', 'image/png')
+      .send(image);
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    const asset = await complete();
+    expect(asset.status, JSON.stringify(asset.body)).toBe(200);
+    expect(asset.body).toMatchObject({ width: 64, height: 64, status: 'ready' });
+    expect((await complete()).body.id).toBe(asset.body.id);
+
+    const brand = await staff(api.post('/api/v1/admin/brands')).send({
+      name: 'Test kit manufacturer',
+      slug: 'test-kit-manufacturer',
+    });
+    expect(brand.status, JSON.stringify(brand.body)).toBe(201);
+    const team = await staff(api.post('/api/v1/admin/teams')).send({
+      name: 'Test national team',
+      type: 'national',
+      country: 'Tanzania',
+    });
+    expect(team.status, JSON.stringify(team.body)).toBe(201);
+    const created = await staff(api.post('/api/v1/admin/products')).send({
+      name: 'Synthetic red shirt',
+      slug: 'synthetic-red-shirt',
+      category: 'national',
+      season: '2026',
+      type: 'Football jersey',
+      description: 'Synthetic jersey for lifecycle tests.',
+      edition: 'Home jersey',
+      brandId: brand.body.id,
+      teamId: team.body.id,
+      price: 65000,
+      cost: 22000,
+      media: [{ key: asset.body.key }],
+      variants: [{ size: 'M', sku: 'E2E-SHIRT-M', tracked: true }],
+      personalization: { enabled: true, fee: 5000 },
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const id = created.body.id;
+    const product = () => api.get('/api/v1/catalogue/products/synthetic-red-shirt');
+    expect((await product()).status).toBe(404);
+    const location = await staff(api.post('/api/v1/admin/inventory/locations')).send({
+      name: 'Test warehouse',
+      code: 'TEST-HOUSE',
+    });
+    expect(location.status, JSON.stringify(location.body)).toBe(201);
+    const adjustment = await staff(api.post('/api/v1/admin/inventory/adjustments'))
+      .set('Idempotency-Key', 'catalogue-e2e-receipt')
+      .send({
+        locationId: location.body.id,
+        reason: 'test receipt',
+        items: [{ variantId: created.body.variants[0].id, operation: 'receive', quantity: 4 }],
+      });
+    expect(adjustment.status, JSON.stringify(adjustment.body)).toBe(201);
+    const low = await staff(api.get('/api/v1/admin/inventory/low-stock')).query({
+      locationId: location.body.id,
+      variantId: created.body.variants[0].id,
+    });
+    expect(low.status, JSON.stringify(low.body)).toBe(200);
+    expect(low.body).toEqual([expect.objectContaining({ onHand: 4, available: 4 })]);
+    const published = await staff(api.post(`/api/v1/admin/products/${id}/publish`));
+    expect([200, 201], JSON.stringify(published.body)).toContain(published.status);
+    const catalogue = await api.get('/api/v1/catalogue/storefront-bundle');
+    expect(catalogue.status, JSON.stringify(catalogue.body)).toBe(200);
+    expect(catalogue.body.products.find((row: { id: string }) => row.id === id)).toMatchObject({
+      price: 65000,
+      variants: [{ size: 'M', inventory: 4 }],
+      personalization: { fee: 5000 },
+    });
+    expect(JSON.stringify(catalogue.body)).not.toContain('22000');
+    const listed = await api.get('/api/v1/catalogue/products').query({ category: 'national' });
+    expect(listed.status, JSON.stringify(listed.body)).toBe(200);
+    expect(JSON.stringify(listed.body)).toContain('synthetic-red-shirt');
+    const searched = await api.get('/api/v1/catalogue/search').query({ q: 'synthetic red' });
+    expect(searched.status, JSON.stringify(searched.body)).toBe(200);
+    expect(JSON.stringify(searched.body)).toContain('synthetic-red-shirt');
+    const derivative = await api.get(`/api/v1/media/public/${asset.body.key}?variant=card`);
+    expect(derivative.status).toBe(200);
+    expect(derivative.headers['content-type']).toMatch(/^image\/webp/);
+    expect((await staff(api.delete(`/api/v1/admin/media/${asset.body.id}`))).status).toBe(409);
+    expect((await api.get(`/api/v1/media/public/${asset.body.key}`)).status).toBe(200);
+    const archived = await staff(api.post(`/api/v1/admin/products/${id}/archive`));
+    expect([200, 201]).toContain(archived.status);
+    expect((await product()).status).toBe(404);
   });
 
   it('completes full Customer E2E lifecycle, Tanzania phone login, address CRUD & cross-customer IDOR rejection', async () => {

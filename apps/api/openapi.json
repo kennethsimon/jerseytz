@@ -2428,6 +2428,3400 @@
           "Admin Staff, Invitations & Security"
         ]
       }
+    },
+    "/api/v1/catalogue/storefront-bundle": {
+      "get": {
+        "operationId": "PublicCatalogue_getStorefrontBundle",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Retrieve published storefront catalogue bundle (products, collections, leagues, brands, teams, redirects)",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/products": {
+      "get": {
+        "operationId": "PublicCatalogue_listProducts",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "team",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "league",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL",
+                "XXXL"
+              ]
+            }
+          },
+          {
+            "name": "edition",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "club",
+                "national",
+                "retro",
+                "training"
+              ]
+            }
+          },
+          {
+            "name": "jerseyType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "home",
+                "away",
+                "third",
+                "goalkeeper",
+                "training",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "collection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "inStock",
+            "required": false,
+            "in": "query",
+            "description": "When \"true\", returns only jerseys with >=1 purchasable size",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "featured",
+              "type": "string",
+              "enum": [
+                "relevance",
+                "newest",
+                "price_asc",
+                "price_desc",
+                "featured"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List published products with filtering, deterministic sorting, and pagination",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/products/{slug}": {
+      "get": {
+        "operationId": "PublicCatalogue_getProductBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get published product detail by slug (or canonical redirect target if slug was aliased)",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/teams": {
+      "get": {
+        "operationId": "PublicCatalogue_listTeams",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List active football clubs and national teams",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/teams/{slug}": {
+      "get": {
+        "operationId": "PublicCatalogue_getTeam",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get active football team detail and published jerseys",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/leagues": {
+      "get": {
+        "operationId": "PublicCatalogue_listLeagues",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List active football leagues and competitions",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/leagues/{slug}": {
+      "get": {
+        "operationId": "PublicCatalogue_getLeague",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get active league detail and published jerseys",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/brands": {
+      "get": {
+        "operationId": "PublicCatalogue_listBrands",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List active visible kit brands",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/brands/{slug}": {
+      "get": {
+        "operationId": "PublicCatalogue_getBrand",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get active brand detail and published jerseys",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/collections": {
+      "get": {
+        "operationId": "PublicCatalogue_listCollections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List published product collections",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/collections/{slug}": {
+      "get": {
+        "operationId": "PublicCatalogue_getCollection",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get published collection metadata and eligible product IDs",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/collections/{slug}/products": {
+      "get": {
+        "operationId": "PublicCatalogue_getCollectionProducts",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "team",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "league",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL",
+                "XXXL"
+              ]
+            }
+          },
+          {
+            "name": "edition",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "club",
+                "national",
+                "retro",
+                "training"
+              ]
+            }
+          },
+          {
+            "name": "jerseyType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "home",
+                "away",
+                "third",
+                "goalkeeper",
+                "training",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "collection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "inStock",
+            "required": false,
+            "in": "query",
+            "description": "When \"true\", returns only jerseys with >=1 purchasable size",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "featured",
+              "type": "string",
+              "enum": [
+                "relevance",
+                "newest",
+                "price_asc",
+                "price_desc",
+                "featured"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List published products belonging to a published collection",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/search": {
+      "get": {
+        "operationId": "PublicCatalogue_search",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "barcelona",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Indexed PostgreSQL full-text + trigram similarity search across published catalogue",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/filters": {
+      "get": {
+        "operationId": "PublicCatalogue_getFilters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get published catalogue filter facets and counts",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/sitemap-entries": {
+      "get": {
+        "operationId": "PublicCatalogue_getSitemapEntries",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get canonical sitemap slugs for published products and collections",
+        "tags": [
+          "Public Catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/workspace": {
+      "get": {
+        "operationId": "AdminCatalogue_getWorkspace",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Hydrate administrative catalogue workspace (products, collections, teams, leagues, brands)",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/overview/catalogue-inventory-metrics": {
+      "get": {
+        "operationId": "AdminCatalogue_getOverviewMetrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Real PostgreSQL catalogue and inventory summary metrics for Administrative Overview",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products": {
+      "get": {
+        "operationId": "AdminCatalogue_listProducts",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List administrative products with search, filters, and pagination",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogue_createProduct",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrUpdateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Create a new product with variants, media, and personalization",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/bulk": {
+      "post": {
+        "operationId": "AdminCatalogue_bulkProducts",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkProductsOperationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Execute bulk product operation (publish, unpublish, archive, assign-collection, set-featured) with per-item outcomes",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/import/dry-run": {
+      "post": {
+        "operationId": "AdminCatalogue_dryRunImport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCsvImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Validate CSV product import and return dry-run preview",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/import/apply": {
+      "post": {
+        "operationId": "AdminCatalogue_applyImport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCsvImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Confirm and apply validated CSV product import (never imports stock)",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/export-csv": {
+      "get": {
+        "operationId": "AdminCatalogue_exportProductsCsv",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Export products CSV protected against formula injection (includes cost only with products.view_cost)",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}": {
+      "get": {
+        "operationId": "AdminCatalogue_getProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Get administrative product detail",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminCatalogue_updateProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update product metadata, pricing, variants, media, or personalization",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminCatalogue_deleteProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Delete an unused draft product without inventory history",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/publish": {
+      "post": {
+        "operationId": "AdminCatalogue_publishProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Validate publication readiness and publish product to storefront",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/unpublish": {
+      "post": {
+        "operationId": "AdminCatalogue_unpublishProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Transition active product back to draft",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/archive": {
+      "post": {
+        "operationId": "AdminCatalogue_archiveProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Archive product while preserving historical records",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/duplicate": {
+      "post": {
+        "operationId": "AdminCatalogue_duplicateProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Duplicate product as a new draft with unique slug and SKUs",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/variants": {
+      "get": {
+        "operationId": "AdminCatalogue_listVariants",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List variants for a product",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogue_createVariant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductVariantInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Add a new size/edition variant to a product",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/variants/{variantId}": {
+      "patch": {
+        "operationId": "AdminCatalogue_updateVariant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchProductVariantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update a product variant",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/teams": {
+      "get": {
+        "operationId": "AdminCatalogue_listTeams",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List clubs and national teams",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogue_createTeam",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Create a football club or national team",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/teams/{id}": {
+      "get": {
+        "operationId": "AdminCatalogue_getTeam",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Get team detail",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminCatalogue_updateTeam",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update a team and its competition memberships",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminCatalogue_deleteTeam",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Delete an unreferenced team",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/leagues": {
+      "get": {
+        "operationId": "AdminCatalogue_listLeagues",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List leagues and competitions",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogue_createLeague",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertLeagueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Create a league or competition",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/leagues/{id}": {
+      "get": {
+        "operationId": "AdminCatalogue_getLeague",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Get league detail",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminCatalogue_updateLeague",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update a league",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminCatalogue_deleteLeague",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Delete an unreferenced league",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/brands": {
+      "get": {
+        "operationId": "AdminCatalogue_listBrands",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List kit brands",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogue_createBrand",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertBrandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Create a kit brand",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/brands/{id}": {
+      "get": {
+        "operationId": "AdminCatalogue_getBrand",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Get brand detail",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminCatalogue_updateBrand",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update a brand",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminCatalogue_deleteBrand",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Delete an unreferenced brand",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/seasons": {
+      "get": {
+        "operationId": "AdminCatalogue_listSeasons",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List normalized seasons and retro eras",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogue_upsertSeason",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSeasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Create or update a season label",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/collections": {
+      "get": {
+        "operationId": "AdminCatalogue_listCollections",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List manual and automated collections",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogue_createCollection",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertCollectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Create a manual or automated collection",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/collections/preview-rules": {
+      "post": {
+        "operationId": "AdminCatalogue_previewCollectionRules",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewCollectionRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Preview automated collection rules using authoritative evaluator",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/collections/{id}": {
+      "get": {
+        "operationId": "AdminCatalogue_getCollection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Get collection detail",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminCatalogue_updateCollection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update a collection",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminCatalogue_deleteCollection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Delete a collection",
+        "tags": [
+          "Admin Catalogue & Taxonomy"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory": {
+      "get": {
+        "operationId": "Inventory_balances",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "locationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/low-stock": {
+      "get": {
+        "operationId": "Inventory_lowStock",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "locationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/movements": {
+      "get": {
+        "operationId": "Inventory_movements",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "locationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/locations": {
+      "get": {
+        "operationId": "Inventory_locations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      },
+      "post": {
+        "operationId": "Inventory_createLocation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/locations/{id}": {
+      "patch": {
+        "operationId": "Inventory_editLocation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/policy": {
+      "get": {
+        "operationId": "Inventory_policy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      },
+      "patch": {
+        "operationId": "Inventory_updatePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/variants/config": {
+      "patch": {
+        "operationId": "Inventory_configureVariants",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureInventoryVariantsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/adjustments": {
+      "get": {
+        "operationId": "Inventory_adjustments",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      },
+      "post": {
+        "operationId": "Inventory_adjust",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/transfers": {
+      "get": {
+        "operationId": "Inventory_transfers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      },
+      "post": {
+        "operationId": "Inventory_createTransfer",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/transfers/{id}/dispatch": {
+      "post": {
+        "operationId": "Inventory_dispatch",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/transfers/{id}/receive": {
+      "post": {
+        "operationId": "Inventory_receive",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/transfers/{id}/cancel": {
+      "post": {
+        "operationId": "Inventory_cancel",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/stock-counts": {
+      "get": {
+        "operationId": "Inventory_counts",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      },
+      "post": {
+        "operationId": "Inventory_startCount",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartCountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/stock-counts/{id}": {
+      "patch": {
+        "operationId": "Inventory_updateCount",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountProgressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory/stock-counts/{id}/complete": {
+      "post": {
+        "operationId": "Inventory_completeCount",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteCountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative inventory"
+        ]
+      }
+    },
+    "/api/v1/admin/media": {
+      "get": {
+        "operationId": "AdminMedia_listMedia",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number for bounded administrative table views.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of records per page (1–100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search by filename, storage key, or alt text",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "products",
+                "teams",
+                "leagues",
+                "brands",
+                "collections",
+                "storefront"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "processing",
+                "ready",
+                "failed",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "usage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "used",
+                "unused"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "List media assets with search, category, status, and usage filters",
+        "tags": [
+          "Admin Media Library"
+        ]
+      }
+    },
+    "/api/v1/admin/media/{id}": {
+      "get": {
+        "operationId": "AdminMedia_getMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Get media asset metadata and active catalogue usage references",
+        "tags": [
+          "Admin Media Library"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminMedia_updateMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMediaAssetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Update media asset alt text or category",
+        "tags": [
+          "Admin Media Library"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminMedia_deleteMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Archive/delete an unreferenced media asset (blocks when in use)",
+        "tags": [
+          "Admin Media Library"
+        ]
+      }
+    },
+    "/api/v1/admin/media/uploads": {
+      "post": {
+        "operationId": "AdminMedia_initiateUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitiateMediaUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitiateMediaUploadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Initiate a short-lived signed media upload authorization",
+        "tags": [
+          "Admin Media Library"
+        ]
+      }
+    },
+    "/api/v1/admin/media/uploads/{id}/complete": {
+      "post": {
+        "operationId": "AdminMedia_completeUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteMediaUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Complete a pending upload, verify binary signature & dimensions, strip EXIF, and generate derivatives",
+        "tags": [
+          "Admin Media Library"
+        ]
+      }
+    },
+    "/api/v1/admin/media/{id}/retry": {
+      "post": {
+        "operationId": "AdminMedia_retryMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Retry failed media derivative processing",
+        "tags": [
+          "Admin Media Library"
+        ]
+      }
+    },
+    "/api/v1/admin/media/cleanup-orphans": {
+      "post": {
+        "operationId": "AdminMedia_cleanupOrphans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staffSessionCookie": []
+          }
+        ],
+        "summary": "Sweep and purge expired pending media upload sessions",
+        "tags": [
+          "Admin Media Library"
+        ]
+      }
+    },
+    "/api/v1/media/uploads/{id}/content": {
+      "put": {
+        "operationId": "PublicMedia_putUploadContent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expires",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sig",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Signed upload tunnel for local/test object storage (production uploads directly to Cloudflare R2)",
+        "tags": [
+          "Public Media Delivery"
+        ]
+      }
+    },
+    "/api/v1/media/public/{key}": {
+      "get": {
+        "operationId": "PublicMedia_getPublicMedia",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Retrieve a verified ready public media asset with immutable cache headers",
+        "tags": [
+          "Public Media Delivery"
+        ]
+      }
     }
   },
   "info": {
@@ -4256,6 +7650,1471 @@
           "firstName",
           "lastName"
         ]
+      },
+      "CatalogueMediaRefDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "/images/products/argentina.webp"
+          },
+          "alt": {
+            "type": "string",
+            "default": ""
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "Front",
+              "Back",
+              "Side",
+              "Crest",
+              "Fabric",
+              "Lifestyle"
+            ]
+          },
+          "mediaAssetId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "ProductVariantInputDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "XS",
+              "S",
+              "M",
+              "L",
+              "XL",
+              "XXL",
+              "XXXL"
+            ]
+          },
+          "editionCode": {
+            "type": "string",
+            "default": "default"
+          },
+          "sku": {
+            "type": "string",
+            "example": "ARGENTINA-M"
+          },
+          "barcode": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "nullable": true
+          },
+          "compareAtPrice": {
+            "type": "number",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true
+          },
+          "weightGrams": {
+            "type": "number",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          },
+          "tracked": {
+            "type": "boolean",
+            "default": false
+          },
+          "threshold": {
+            "type": "number",
+            "default": 4,
+            "nullable": true
+          },
+          "reorderQuantity": {
+            "type": "number",
+            "default": 10
+          },
+          "stockPolicy": {
+            "type": "string",
+            "enum": [
+              "deny",
+              "allow-backorder"
+            ],
+            "default": "deny"
+          },
+          "personalizationEligible": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "size",
+          "sku"
+        ]
+      },
+      "ProductPersonalizationInputDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "allowName": {
+            "type": "boolean",
+            "default": true
+          },
+          "allowNumber": {
+            "type": "boolean",
+            "default": true
+          },
+          "fee": {
+            "type": "number",
+            "default": 5000
+          },
+          "maxNameLength": {
+            "type": "number",
+            "default": 14
+          },
+          "minNumber": {
+            "type": "number",
+            "default": 0
+          },
+          "maxNumber": {
+            "type": "number",
+            "default": 99
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "CreateOrUpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Taifa Stars 2026 Home Jersey"
+          },
+          "slug": {
+            "type": "string",
+            "example": "taifa-stars-2026-home"
+          },
+          "shortDescription": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "default": "Football jersey"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "club",
+              "national",
+              "retro",
+              "training"
+            ]
+          },
+          "jerseyType": {
+            "type": "string",
+            "enum": [
+              "home",
+              "away",
+              "third",
+              "goalkeeper",
+              "training",
+              "other"
+            ],
+            "default": "home"
+          },
+          "season": {
+            "type": "string",
+            "example": "2026"
+          },
+          "edition": {
+            "type": "string",
+            "example": "Home jersey"
+          },
+          "teamId": {
+            "type": "string",
+            "nullable": true
+          },
+          "brandId": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "number",
+            "example": 65000
+          },
+          "compareAtPrice": {
+            "type": "number",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "default": "draft"
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          },
+          "featured": {
+            "type": "boolean",
+            "default": false
+          },
+          "fit": {
+            "type": "string"
+          },
+          "material": {
+            "type": "string"
+          },
+          "care": {
+            "type": "string"
+          },
+          "seoTitle": {
+            "type": "string"
+          },
+          "seoDescription": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueMediaRefDto"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantInputDto"
+            }
+          },
+          "personalization": {
+            "$ref": "#/components/schemas/ProductPersonalizationInputDto"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "season",
+          "price"
+        ]
+      },
+      "BulkProductsOperationDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "unpublish",
+              "archive",
+              "assign-collection",
+              "set-featured"
+            ]
+          },
+          "collectionId": {
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "productIds",
+          "action"
+        ]
+      },
+      "ProductCsvImportDto": {
+        "type": "object",
+        "properties": {
+          "csvText": {
+            "type": "string",
+            "description": "Raw CSV text (max 250KB, max 500 rows)"
+          }
+        },
+        "required": [
+          "csvText"
+        ]
+      },
+      "PatchProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "shortDescription": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "club",
+              "national",
+              "retro",
+              "training"
+            ]
+          },
+          "jerseyType": {
+            "type": "string",
+            "enum": [
+              "home",
+              "away",
+              "third",
+              "goalkeeper",
+              "training",
+              "other"
+            ]
+          },
+          "season": {
+            "type": "string"
+          },
+          "edition": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string",
+            "nullable": true
+          },
+          "brandId": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "number"
+          },
+          "compareAtPrice": {
+            "type": "number",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ]
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "fit": {
+            "type": "string"
+          },
+          "material": {
+            "type": "string"
+          },
+          "care": {
+            "type": "string"
+          },
+          "seoTitle": {
+            "type": "string"
+          },
+          "seoDescription": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueMediaRefDto"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantInputDto"
+            }
+          },
+          "personalization": {
+            "$ref": "#/components/schemas/ProductPersonalizationInputDto"
+          }
+        }
+      },
+      "PatchProductVariantDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "string",
+            "enum": [
+              "XS",
+              "S",
+              "M",
+              "L",
+              "XL",
+              "XXL",
+              "XXXL"
+            ]
+          },
+          "editionCode": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "barcode": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "nullable": true
+          },
+          "compareAtPrice": {
+            "type": "number",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true
+          },
+          "weightGrams": {
+            "type": "number",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "tracked": {
+            "type": "boolean"
+          },
+          "threshold": {
+            "type": "number",
+            "nullable": true
+          },
+          "reorderQuantity": {
+            "type": "number"
+          },
+          "stockPolicy": {
+            "type": "string",
+            "enum": [
+              "deny",
+              "allow-backorder"
+            ]
+          }
+        }
+      },
+      "UpsertTeamDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Simba SC"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "club",
+              "national"
+            ]
+          },
+          "country": {
+            "type": "string"
+          },
+          "leagueId": {
+            "type": "string",
+            "nullable": true
+          },
+          "competitionIds": {
+            "description": "Additional competition IDs (e.g. domestic + continental leagues)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryColour": {
+            "type": "string"
+          },
+          "secondaryColour": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "image": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogueMediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ]
+      },
+      "UpsertLeagueDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Tanzania Premier League"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "competitionType": {
+            "type": "string",
+            "enum": [
+              "domestic_league",
+              "continental",
+              "international",
+              "cup",
+              "other"
+            ],
+            "default": "domestic_league"
+          },
+          "description": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          },
+          "image": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogueMediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpsertBrandDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "adidas"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number",
+            "default": 0
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          },
+          "featured": {
+            "type": "boolean",
+            "default": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          },
+          "image": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogueMediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpsertSeasonDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "2025/26"
+          },
+          "isRetro": {
+            "type": "boolean",
+            "default": false
+          },
+          "displayOrder": {
+            "type": "number",
+            "default": 0
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "CollectionRuleInputDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "category",
+              "brand",
+              "team",
+              "league",
+              "season",
+              "jerseyType",
+              "productType",
+              "price",
+              "featured",
+              "tag",
+              "available"
+            ]
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "is",
+              "at-least",
+              "at-most"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "example": "club"
+          }
+        },
+        "required": [
+          "field",
+          "operator",
+          "value"
+        ]
+      },
+      "PreviewCollectionRulesDto": {
+        "type": "object",
+        "properties": {
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ]
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionRuleInputDto"
+            }
+          }
+        },
+        "required": [
+          "match",
+          "conditions"
+        ]
+      },
+      "UpsertCollectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Club Jerseys"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "automated"
+            ]
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "default": "all"
+          },
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionRuleInputDto"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "default": "draft"
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          },
+          "featured": {
+            "type": "boolean",
+            "default": false
+          },
+          "comingSoon": {
+            "type": "boolean",
+            "default": false
+          },
+          "landing": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number",
+            "default": 0
+          },
+          "seoTitle": {
+            "type": "string"
+          },
+          "seoDescription": {
+            "type": "string"
+          },
+          "image": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogueMediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ]
+      },
+      "CreateLocationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "retail",
+              "fulfillment",
+              "pickup",
+              "personalization",
+              "storage"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "fulfillmentEligible": {
+            "type": "boolean"
+          },
+          "pickupEligible": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "UpdateLocationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "retail",
+              "fulfillment",
+              "pickup",
+              "personalization",
+              "storage"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "fulfillmentEligible": {
+            "type": "boolean"
+          },
+          "pickupEligible": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "InventoryPolicyDto": {
+        "type": "object",
+        "properties": {
+          "defaultLowStockThreshold": {
+            "type": "number"
+          },
+          "defaultReorderQuantity": {
+            "type": "number"
+          },
+          "outOfStockBehavior": {
+            "type": "string",
+            "enum": [
+              "show-disabled",
+              "hide-variants",
+              "hide-products"
+            ]
+          },
+          "showIncoming": {
+            "type": "boolean"
+          },
+          "showUnavailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "defaultLowStockThreshold",
+          "defaultReorderQuantity",
+          "outOfStockBehavior",
+          "showIncoming",
+          "showUnavailable"
+        ]
+      },
+      "ConfigureInventoryVariantsDto": {
+        "type": "object",
+        "properties": {
+          "variantIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lowStockThreshold": {
+            "type": "number",
+            "nullable": true
+          },
+          "reorderQuantity": {
+            "type": "number"
+          },
+          "tracked": {
+            "type": "boolean"
+          },
+          "policy": {
+            "type": "string",
+            "enum": [
+              "deny",
+              "allow-backorder"
+            ]
+          }
+        },
+        "required": [
+          "variantIds"
+        ]
+      },
+      "AdjustmentLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "receive",
+              "remove",
+              "set",
+              "correct",
+              "damage",
+              "restore",
+              "opening_balance"
+            ]
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity",
+          "operation"
+        ]
+      },
+      "AdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "externalRef": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentLineDto"
+            }
+          }
+        },
+        "required": [
+          "locationId",
+          "reason",
+          "items"
+        ]
+      },
+      "PositiveStockLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "TransferDto": {
+        "type": "object",
+        "properties": {
+          "sourceLocationId": {
+            "type": "string"
+          },
+          "destinationLocationId": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositiveStockLineDto"
+            }
+          }
+        },
+        "required": [
+          "sourceLocationId",
+          "destinationLocationId",
+          "items"
+        ]
+      },
+      "ReceiptDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositiveStockLineDto"
+            }
+          }
+        }
+      },
+      "StartCountDto": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "variantIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "locationId",
+          "variantIds"
+        ]
+      },
+      "CountProgressLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "countedOnHand": {
+            "type": "number",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "variantId"
+        ]
+      },
+      "CountProgressDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "in_progress",
+              "ready_for_review",
+              "cancelled"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountProgressLineDto"
+            }
+          }
+        }
+      },
+      "StockLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "CompleteCountDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockLineDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MediaUsageReferenceDto": {
+        "type": "object",
+        "properties": {
+          "entityType": {
+            "type": "string",
+            "example": "product"
+          },
+          "entityId": {
+            "type": "string",
+            "example": "argentina"
+          },
+          "label": {
+            "type": "string",
+            "example": "Argentina"
+          }
+        },
+        "required": [
+          "entityType",
+          "entityId",
+          "label"
+        ]
+      },
+      "MediaAssetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "storageProvider": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "byteSize": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          },
+          "altText": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "processing",
+              "ready",
+              "failed",
+              "archived"
+            ]
+          },
+          "processingError": {
+            "type": "string",
+            "nullable": true
+          },
+          "variants": {
+            "type": "object"
+          },
+          "usageReferences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaUsageReferenceDto"
+            }
+          },
+          "usageCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "storageProvider",
+          "key",
+          "url",
+          "originalFilename",
+          "mimeType",
+          "byteSize",
+          "width",
+          "height",
+          "altText",
+          "category",
+          "status",
+          "processingError",
+          "variants",
+          "usageReferences",
+          "usageCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "InitiateMediaUploadDto": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "example": "taifa-stars-home-front.webp"
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/avif"
+            ],
+            "example": "image/webp"
+          },
+          "byteSize": {
+            "type": "number",
+            "example": 245000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "products",
+              "teams",
+              "leagues",
+              "brands",
+              "collections",
+              "storefront"
+            ],
+            "default": "products"
+          },
+          "altText": {
+            "type": "string",
+            "example": "Tanzania 2026 Home Jersey front view"
+          }
+        },
+        "required": [
+          "filename",
+          "contentType",
+          "byteSize"
+        ]
+      },
+      "InitiateMediaUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "example": "PUT"
+          },
+          "headers": {
+            "type": "object"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "maxBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "uploadId",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresAt",
+          "maxBytes"
+        ]
+      },
+      "CompleteMediaUploadDto": {
+        "type": "object",
+        "properties": {
+          "altText": {
+            "type": "string",
+            "example": "Tanzania 2026 Home Jersey front view"
+          },
+          "awaitProcessing": {
+            "type": "boolean",
+            "description": "When true (default for interactive product/library uploads), waits for derivative generation so the asset is immediately ready.",
+            "default": true
+          }
+        }
+      },
+      "UpdateMediaAssetDto": {
+        "type": "object",
+        "properties": {
+          "altText": {
+            "type": "string",
+            "example": "Updated accessible alt description"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "products",
+              "teams",
+              "leagues",
+              "brands",
+              "collections",
+              "storefront"
+            ]
+          }
+        }
       },
       "CursorPaginationQueryDto": {
         "type": "object",

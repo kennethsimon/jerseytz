@@ -295,6 +295,9 @@ model StaffMemberRecord {
   sentInvitations         StaffInvitationRecord[] @relation("InvitationSentBy")
   acceptedInvitation      StaffInvitationRecord[] @relation("InvitationAcceptedBy")
   auditEvents             SecurityAuditEvent[]
+  uploadedMediaAssets     MediaAsset[]            @relation("MediaCreatedByStaff")
+  initiatedMediaUploads   MediaUpload[]           @relation("MediaUploadInitiatedByStaff")
+  inventoryMovements      InventoryMovement[]     @relation("MovementActorStaff")
 
   @@index([status, isOwner])
   @@index([department])
@@ -501,4 +504,735 @@ model StoreSecurityPolicy {
   updatedAt                        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("store_security_policies")
+}
+
+
+// ============================================================================
+// PHASE 12.3 — CATALOGUE, CLOUDFLARE R2 MEDIA & TRANSACTIONAL INVENTORY
+// ============================================================================
+
+enum CatalogueEntityStatus {
+  draft
+  active
+  archived
+}
+
+enum TeamType {
+  club
+  national
+}
+
+enum CompetitionType {
+  domestic_league
+  continental
+  international
+  cup
+  other
+}
+
+enum CollectionType {
+  manual
+  automated
+}
+
+enum CollectionRuleMatchMode {
+  all
+  any
+}
+
+enum MediaProcessingStatus {
+  pending
+  processing
+  ready
+  failed
+  archived
+}
+
+enum MediaUploadStatus {
+  pending
+  completed
+  expired
+  rejected
+}
+
+enum InventoryLocationType {
+  warehouse
+  retail
+  fulfillment
+  pickup
+  personalization
+  storage
+}
+
+enum InventoryAdjustmentStatus {
+  draft
+  posted
+  reversed
+}
+
+enum InventoryTransferStatus {
+  draft
+  ready
+  in_transit
+  partially_received
+  received
+  cancelled
+}
+
+enum StockCountLifecycleStatus {
+  draft
+  in_progress
+  ready_for_review
+  completed
+  cancelled
+}
+
+enum InventoryReservationLifecycleStatus {
+  active
+  released
+  expired
+  consumed
+}
+
+model MediaAsset {
+  id               String                @id @default(uuid()) @db.Uuid
+  storageProvider  String                @map("storage_provider") @db.VarChar(32)
+  storageKey       String                @unique @map("storage_key") @db.VarChar(500)
+  publicPath       String                @default("") @map("public_path") @db.VarChar(500)
+  originalFilename String                @map("original_filename") @db.VarChar(255)
+  mimeType         String                @map("mime_type") @db.VarChar(80)
+  byteSize         Int                   @map("byte_size")
+  width            Int?
+  height           Int?
+  sha256Checksum   String                @default("") @map("sha256_checksum") @db.VarChar(64)
+  altText          String                @default("") @map("alt_text") @db.VarChar(300)
+  category         String                @default("products") @db.VarChar(60)
+  status           MediaProcessingStatus @default(pending)
+  processingError  String?               @map("processing_error") @db.VarChar(500)
+  variantsJson     Json                  @default("{}") @map("variants_json") @db.JsonB
+  createdByStaffId String?               @map("created_by_staff_id") @db.Uuid
+  archivedAt       DateTime?             @map("archived_at") @db.Timestamptz(6)
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdByStaff   StaffMemberRecord?    @relation("MediaCreatedByStaff", fields: [createdByStaffId], references: [id], onDelete: SetNull)
+  uploads          MediaUpload[]
+  productMedia     ProductMedia[]
+  teamCrests       Team[]                @relation("TeamCrestMedia")
+  leagueLogos      League[]              @relation("LeagueLogoMedia")
+  brandLogos       Brand[]               @relation("BrandLogoMedia")
+  collectionCovers Collection[]          @relation("CollectionCoverMedia")
+
+  @@index([status, category, createdAt(sort: Desc)])
+  @@index([sha256Checksum])
+  @@map("media_assets")
+}
+
+model MediaUpload {
+  id                 String             @id @default(uuid()) @db.Uuid
+  storageProvider    String             @map("storage_provider") @db.VarChar(32)
+  storageKey         String             @unique @map("storage_key") @db.VarChar(500)
+  originalFilename   String             @map("original_filename") @db.VarChar(255)
+  declaredMimeType   String             @map("declared_mime_type") @db.VarChar(80)
+  declaredByteSize   Int                @map("declared_byte_size")
+  category           String             @default("products") @db.VarChar(60)
+  altText            String             @default("") @map("alt_text") @db.VarChar(300)
+  tokenDigest        String             @unique @map("token_digest") @db.VarChar(64)
+  status             MediaUploadStatus  @default(pending)
+  rejectionReason    String?            @map("rejection_reason") @db.VarChar(500)
+  mediaAssetId       String?            @map("media_asset_id") @db.Uuid
+  initiatedByStaffId String?            @map("initiated_by_staff_id") @db.Uuid
+  expiresAt          DateTime           @map("expires_at") @db.Timestamptz(6)
+  completedAt        DateTime?          @map("completed_at") @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mediaAsset         MediaAsset?        @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  initiatedByStaff   StaffMemberRecord? @relation("MediaUploadInitiatedByStaff", fields: [initiatedByStaffId], references: [id], onDelete: SetNull)
+
+  @@index([status, expiresAt])
+  @@index([initiatedByStaffId, createdAt(sort: Desc)])
+  @@map("media_uploads")
+}
+
+model League {
+  id              String                @id @db.VarChar(80)
+  slug            String                @unique @db.VarChar(120)
+  name            String                @db.VarChar(160)
+  country         String                @default("") @db.VarChar(120)
+  competitionType CompetitionType       @default(domestic_league) @map("competition_type")
+  description     String                @default("") @db.Text
+  displayOrder    Int                   @default(0) @map("display_order")
+  status          CatalogueEntityStatus @default(active)
+  logoMediaId     String?               @map("logo_media_id") @db.Uuid
+  logoKey         String?               @map("logo_key") @db.VarChar(500)
+  logoAlt         String                @default("") @map("logo_alt") @db.VarChar(300)
+  archivedAt      DateTime?             @map("archived_at") @db.Timestamptz(6)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  logoMedia       MediaAsset?           @relation("LeagueLogoMedia", fields: [logoMediaId], references: [id], onDelete: Restrict)
+  primaryTeams    Team[]                @relation("TeamPrimaryLeague")
+  teamMemberships TeamLeague[]
+
+  @@index([status, displayOrder])
+  @@map("leagues")
+}
+
+model Brand {
+  id           String                @id @db.VarChar(80)
+  slug         String                @unique @db.VarChar(120)
+  name         String                @db.VarChar(160)
+  description  String                @default("") @db.Text
+  website      String                @default("") @db.VarChar(300)
+  displayOrder Int                   @default(0) @map("display_order")
+  visible      Boolean               @default(true)
+  featured     Boolean               @default(false)
+  status       CatalogueEntityStatus @default(active)
+  logoMediaId  String?               @map("logo_media_id") @db.Uuid
+  logoKey      String?               @map("logo_key") @db.VarChar(500)
+  logoAlt      String                @default("") @map("logo_alt") @db.VarChar(300)
+  archivedAt   DateTime?             @map("archived_at") @db.Timestamptz(6)
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  logoMedia    MediaAsset?           @relation("BrandLogoMedia", fields: [logoMediaId], references: [id], onDelete: Restrict)
+  products     Product[]
+
+  @@index([status, visible, displayOrder])
+  @@map("brands")
+}
+
+model Team {
+  id              String                @id @db.VarChar(80)
+  slug            String                @unique @db.VarChar(120)
+  name            String                @db.VarChar(160)
+  shortName       String                @default("") @map("short_name") @db.VarChar(80)
+  type            TeamType              @default(club)
+  country         String                @default("") @db.VarChar(120)
+  primaryLeagueId String?               @map("primary_league_id") @db.VarChar(80)
+  primaryColour   String                @default("") @map("primary_colour") @db.VarChar(32)
+  secondaryColour String                @default("") @map("secondary_colour") @db.VarChar(32)
+  description     String                @default("") @db.Text
+  featured        Boolean               @default(false)
+  status          CatalogueEntityStatus @default(active)
+  crestMediaId    String?               @map("crest_media_id") @db.Uuid
+  crestKey        String?               @map("crest_key") @db.VarChar(500)
+  crestAlt        String                @default("") @map("crest_alt") @db.VarChar(300)
+  archivedAt      DateTime?             @map("archived_at") @db.Timestamptz(6)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  primaryLeague   League?               @relation("TeamPrimaryLeague", fields: [primaryLeagueId], references: [id], onDelete: Restrict)
+  crestMedia      MediaAsset?           @relation("TeamCrestMedia", fields: [crestMediaId], references: [id], onDelete: Restrict)
+  competitions    TeamLeague[]
+  products        Product[]
+
+  @@index([status, type])
+  @@index([primaryLeagueId])
+  @@map("teams")
+}
+
+model TeamLeague {
+  teamId    String   @map("team_id") @db.VarChar(80)
+  leagueId  String   @map("league_id") @db.VarChar(80)
+  isPrimary Boolean  @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  league    League   @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+
+  @@id([teamId, leagueId])
+  @@index([leagueId])
+  @@map("team_leagues")
+}
+
+model Season {
+  id           String    @id @db.VarChar(80)
+  slug         String    @unique @db.VarChar(80)
+  label        String    @unique @db.VarChar(40)
+  isRetro      Boolean   @default(false) @map("is_retro")
+  displayOrder Int       @default(0) @map("display_order")
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  products     Product[]
+
+  @@index([active, displayOrder])
+  @@map("seasons")
+}
+
+model Product {
+  id                String                        @id @db.VarChar(80)
+  slug              String                        @unique @db.VarChar(120)
+  name              String                        @db.VarChar(200)
+  shortDescription  String                        @default("") @map("short_description") @db.VarChar(500)
+  description       String                        @default("") @db.Text
+  productType       String                        @default("Football jersey") @map("product_type") @db.VarChar(80)
+  category          String                        @db.VarChar(32)
+  jerseyType        String                        @default("home") @map("jersey_type") @db.VarChar(32)
+  edition           String                        @default("Home jersey") @db.VarChar(120)
+  seasonLabel       String                        @map("season_label") @db.VarChar(40)
+  seasonId          String?                       @map("season_id") @db.VarChar(80)
+  teamId            String?                       @map("team_id") @db.VarChar(80)
+  brandId           String?                       @map("brand_id") @db.VarChar(80)
+  country           String                        @default("") @db.VarChar(120)
+  fit               String                        @default("") @db.VarChar(120)
+  material          String                        @default("") @db.VarChar(240)
+  care              String                        @default("") @db.VarChar(300)
+  audience          String                        @default("unisex") @db.VarChar(40)
+  currency          String                        @default("TZS") @db.VarChar(8)
+  basePriceTzs      Int                           @map("base_price_tzs")
+  compareAtPriceTzs Int?                          @map("compare_at_price_tzs")
+  costPriceTzs      Int?                          @map("cost_price_tzs")
+  status            CatalogueEntityStatus         @default(draft)
+  visible           Boolean                       @default(true)
+  featured          Boolean                       @default(false)
+  tags              String[]                      @default([])
+  seoTitle          String                        @default("") @map("seo_title") @db.VarChar(200)
+  seoDescription    String                        @default("") @map("seo_description") @db.VarChar(500)
+  publishedAt       DateTime?                     @map("published_at") @db.Timestamptz(6)
+  archivedAt        DateTime?                     @map("archived_at") @db.Timestamptz(6)
+  createdAt         DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  season            Season?                       @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  team              Team?                         @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  brand             Brand?                        @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  media             ProductMedia[]
+  variants          ProductVariant[]
+  personalization   ProductPersonalizationConfig?
+  slugRedirects     ProductSlugRedirect[]
+  collectionLinks   CollectionProduct[]
+
+  @@index([status, visible, featured])
+  @@index([teamId])
+  @@index([brandId])
+  @@index([category, status])
+  @@index([seasonLabel])
+  @@index([createdAt(sort: Desc)])
+  @@map("products")
+}
+
+model ProductSlugRedirect {
+  slug      String   @id @db.VarChar(120)
+  productId String   @map("product_id") @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_slug_redirects")
+}
+
+model ProductMedia {
+  id           String      @id @default(uuid()) @db.Uuid
+  productId    String      @map("product_id") @db.VarChar(80)
+  mediaAssetId String?     @map("media_asset_id") @db.Uuid
+  mediaKey     String      @map("media_key") @db.VarChar(500)
+  altText      String      @default("") @map("alt_text") @db.VarChar(300)
+  viewType     String      @default("Front") @map("view_type") @db.VarChar(32)
+  position     Int         @default(0)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  product      Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  mediaAsset   MediaAsset? @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+
+  @@index([productId, position])
+  @@index([mediaAssetId])
+  @@map("product_media")
+}
+
+model ProductVariant {
+  id                        String                     @id @db.VarChar(80)
+  productId                 String                     @map("product_id") @db.VarChar(80)
+  sku                       String                     @unique @db.VarChar(80)
+  size                      String                     @db.VarChar(16)
+  editionCode               String                     @default("default") @map("edition_code") @db.VarChar(60)
+  barcode                   String                     @default("") @db.VarChar(80)
+  priceOverrideTzs          Int?                       @map("price_override_tzs")
+  compareAtPriceOverrideTzs Int?                       @map("compare_at_price_override_tzs")
+  costOverrideTzs           Int?                       @map("cost_override_tzs")
+  weightGrams               Int?                       @map("weight_grams")
+  active                    Boolean                    @default(true)
+  tracked                   Boolean                    @default(false)
+  lowStockThreshold         Int?                       @map("low_stock_threshold")
+  reorderQuantity           Int                        @default(10) @map("reorder_quantity")
+  stockPolicy               String                     @default("deny") @map("stock_policy") @db.VarChar(24)
+  personalizationEligible   Boolean                    @default(true) @map("personalization_eligible")
+  position                  Int                        @default(0)
+  archivedAt                DateTime?                  @map("archived_at") @db.Timestamptz(6)
+  createdAt                 DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  product                   Product                    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  balances                  InventoryBalance[]
+  movements                 InventoryMovement[]
+  adjustmentItems           InventoryAdjustmentItem[]
+  transferItems             InventoryTransferItem[]
+  stockCountItems           StockCountItem[]
+  reservationItems          InventoryReservationItem[]
+
+  @@unique([productId, size, editionCode])
+  @@index([productId, active, position])
+  @@map("product_variants")
+}
+
+model ProductPersonalizationConfig {
+  productId         String   @id @map("product_id") @db.VarChar(80)
+  enabled           Boolean  @default(false)
+  allowName         Boolean  @default(true) @map("allow_name")
+  allowNumber       Boolean  @default(true) @map("allow_number")
+  surchargeTzs      Int      @default(5000) @map("surcharge_tzs")
+  maxNameLength     Int      @default(14) @map("max_name_length")
+  minNumber         Int      @default(0) @map("min_number")
+  maxNumber         Int      @default(99) @map("max_number")
+  allowedCharacters String   @default("latin-extended") @map("allowed_characters") @db.VarChar(120)
+  instructions      String   @default("") @db.VarChar(500)
+  styleConfig       Json     @default("{}") @map("style_config") @db.JsonB
+  playersJson       Json     @default("[]") @map("players_json") @db.JsonB
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_personalization_configs")
+}
+
+model Collection {
+  id             String                  @id @db.VarChar(80)
+  slug           String                  @unique @db.VarChar(120)
+  name           String                  @db.VarChar(160)
+  description    String                  @default("") @db.Text
+  type           CollectionType          @default(manual)
+  matchMode      CollectionRuleMatchMode @default(all) @map("match_mode")
+  status         CatalogueEntityStatus   @default(draft)
+  visible        Boolean                 @default(true)
+  featured       Boolean                 @default(false)
+  comingSoon     Boolean                 @default(false) @map("coming_soon")
+  landingPath    String?                 @map("landing_path") @db.VarChar(200)
+  displayOrder   Int                     @default(0) @map("display_order")
+  coverMediaId   String?                 @map("cover_media_id") @db.Uuid
+  coverKey       String?                 @map("cover_key") @db.VarChar(500)
+  coverAlt       String                  @default("") @map("cover_alt") @db.VarChar(300)
+  seoTitle       String                  @default("") @map("seo_title") @db.VarChar(200)
+  seoDescription String                  @default("") @map("seo_description") @db.VarChar(500)
+  publishedAt    DateTime?               @map("published_at") @db.Timestamptz(6)
+  archivedAt     DateTime?               @map("archived_at") @db.Timestamptz(6)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  coverMedia     MediaAsset?             @relation("CollectionCoverMedia", fields: [coverMediaId], references: [id], onDelete: Restrict)
+  products       CollectionProduct[]
+  rules          CollectionRule[]
+
+  @@index([status, visible, displayOrder])
+  @@map("collections")
+}
+
+model CollectionProduct {
+  collectionId String     @map("collection_id") @db.VarChar(80)
+  productId    String     @map("product_id") @db.VarChar(80)
+  position     Int        @default(0)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, productId])
+  @@index([productId])
+  @@index([collectionId, position])
+  @@map("collection_products")
+}
+
+model CollectionRule {
+  id           String     @id @default(uuid()) @db.Uuid
+  collectionId String     @map("collection_id") @db.VarChar(80)
+  field        String     @db.VarChar(40)
+  operator     String     @db.VarChar(24)
+  value        String     @db.VarChar(160)
+  position     Int        @default(0)
+
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@index([collectionId, position])
+  @@map("collection_rules")
+}
+
+model InventoryLocation {
+  id                  String                     @id @db.VarChar(80)
+  code                String                     @unique @db.VarChar(40)
+  name                String                     @db.VarChar(160)
+  type                InventoryLocationType      @default(warehouse)
+  region              String                     @default("") @db.VarChar(80)
+  district            String                     @default("") @db.VarChar(80)
+  ward                String                     @default("") @db.VarChar(80)
+  street              String                     @default("") @db.VarChar(240)
+  contact             String                     @default("") @db.VarChar(200)
+  active              Boolean                    @default(true)
+  isDefault           Boolean                    @default(false) @map("is_default")
+  isSynthetic         Boolean                    @default(false) @map("is_synthetic")
+  fulfillmentEligible Boolean                    @default(true) @map("fulfillment_eligible")
+  pickupEligible      Boolean                    @default(false) @map("pickup_eligible")
+  notes               String                     @default("") @db.VarChar(500)
+  archivedAt          DateTime?                  @map("archived_at") @db.Timestamptz(6)
+  createdAt           DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  balances            InventoryBalance[]
+  movements           InventoryMovement[]
+  adjustments         InventoryAdjustment[]
+  outgoingTransfers   InventoryTransfer[]        @relation("TransferSourceLocation")
+  incomingTransfers   InventoryTransfer[]        @relation("TransferDestinationLocation")
+  stockCounts         StockCount[]
+  reservationItems    InventoryReservationItem[]
+
+  @@index([active, isDefault])
+  @@map("inventory_locations")
+}
+
+model InventoryStorePolicy {
+  id                       String   @id @default("default") @db.VarChar(32)
+  defaultTracking          Boolean  @default(false) @map("default_tracking")
+  defaultLowStockThreshold Int      @default(4) @map("default_low_stock_threshold")
+  defaultReorderQuantity   Int      @default(10) @map("default_reorder_quantity")
+  defaultLocationId        String   @default("dev-main") @map("default_location_id") @db.VarChar(80)
+  outOfStockBehavior       String   @default("show-disabled") @map("out_of_stock_behavior") @db.VarChar(32)
+  unverifiedBehavior       String   @default("require-initialization") @map("unverified_behavior") @db.VarChar(32)
+  showIncoming             Boolean  @default(true) @map("show_incoming")
+  showUnavailable          Boolean  @default(true) @map("show_unavailable")
+  updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("inventory_store_policies")
+}
+
+model InventoryBalance {
+  id                        String            @id @default(uuid()) @db.Uuid
+  variantId                 String            @map("variant_id") @db.VarChar(80)
+  locationId                String            @map("location_id") @db.VarChar(80)
+  onHand                    Int               @default(0) @map("on_hand")
+  reserved                  Int               @default(0)
+  unavailable               Int               @default(0)
+  incoming                  Int               @default(0)
+  verified                  Boolean           @default(false)
+  lowStockThresholdOverride Int?              @map("low_stock_threshold_override")
+  version                   Int               @default(1)
+  createdAt                 DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  variant                   ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  location                  InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([variantId, locationId])
+  @@index([locationId, verified])
+  @@map("inventory_balances")
+}
+
+model InventoryMovement {
+  id                  String             @id @default(uuid()) @db.Uuid
+  reference           String             @unique @db.VarChar(48)
+  idempotencyKey      String?            @unique @map("idempotency_key") @db.VarChar(128)
+  variantId           String             @map("variant_id") @db.VarChar(80)
+  locationId          String             @map("location_id") @db.VarChar(80)
+  movementType        String             @map("movement_type") @db.VarChar(40)
+  delta               Int
+  previousOnHand      Int                @map("previous_on_hand")
+  newOnHand           Int                @map("new_on_hand")
+  previousReserved    Int                @default(0) @map("previous_reserved")
+  newReserved         Int                @default(0) @map("new_reserved")
+  previousUnavailable Int                @default(0) @map("previous_unavailable")
+  newUnavailable      Int                @default(0) @map("new_unavailable")
+  previousAvailable   Int                @map("previous_available")
+  newAvailable        Int                @map("new_available")
+  reason              String             @default("other") @db.VarChar(60)
+  referenceType       String             @default("manual") @map("reference_type") @db.VarChar(40)
+  referenceId         String             @default("") @map("reference_id") @db.VarChar(120)
+  externalRef         String             @default("") @map("external_ref") @db.VarChar(120)
+  notes               String             @default("") @db.VarChar(500)
+  actorStaffId        String?            @map("actor_staff_id") @db.Uuid
+  actorLabel          String             @default("System") @map("actor_label") @db.VarChar(160)
+  requestId           String?            @map("request_id") @db.VarChar(128)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  variant             ProductVariant     @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  location            InventoryLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  actorStaff          StaffMemberRecord? @relation("MovementActorStaff", fields: [actorStaffId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([variantId, locationId, createdAt(sort: Desc)])
+  @@index([locationId, createdAt(sort: Desc)])
+  @@index([movementType, createdAt(sort: Desc)])
+  @@map("inventory_movements")
+}
+
+model InventoryAdjustment {
+  id               String                    @id @default(uuid()) @db.Uuid
+  reference        String                    @unique @db.VarChar(48)
+  idempotencyKey   String?                   @unique @map("idempotency_key") @db.VarChar(128)
+  locationId       String                    @map("location_id") @db.VarChar(80)
+  status           InventoryAdjustmentStatus @default(draft)
+  reason           String                    @default("correction") @db.VarChar(60)
+  externalRef      String                    @default("") @map("external_ref") @db.VarChar(120)
+  notes            String                    @default("") @db.VarChar(500)
+  reversalOfId     String?                   @unique @map("reversal_of_id") @db.Uuid
+  createdByStaffId String?                   @map("created_by_staff_id") @db.Uuid
+  createdByLabel   String                    @default("System") @map("created_by_label") @db.VarChar(160)
+  postedByStaffId  String?                   @map("posted_by_staff_id") @db.Uuid
+  postedByLabel    String?                   @map("posted_by_label") @db.VarChar(160)
+  postedAt         DateTime?                 @map("posted_at") @db.Timestamptz(6)
+  reversedAt       DateTime?                 @map("reversed_at") @db.Timestamptz(6)
+  createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  location         InventoryLocation         @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  items            InventoryAdjustmentItem[]
+
+  @@index([locationId, status, createdAt(sort: Desc)])
+  @@map("inventory_adjustments")
+}
+
+model InventoryAdjustmentItem {
+  id           String              @id @default(uuid()) @db.Uuid
+  adjustmentId String              @map("adjustment_id") @db.Uuid
+  variantId    String              @map("variant_id") @db.VarChar(80)
+  operation    String              @db.VarChar(32)
+  quantity     Int
+  movementId   String?             @map("movement_id") @db.Uuid
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  adjustment   InventoryAdjustment @relation(fields: [adjustmentId], references: [id], onDelete: Cascade)
+  variant      ProductVariant      @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([adjustmentId])
+  @@map("inventory_adjustment_items")
+}
+
+model InventoryTransfer {
+  id                    String                  @id @default(uuid()) @db.Uuid
+  reference             String                  @unique @db.VarChar(48)
+  idempotencyKey        String?                 @unique @map("idempotency_key") @db.VarChar(128)
+  sourceLocationId      String                  @map("source_location_id") @db.VarChar(80)
+  destinationLocationId String                  @map("destination_location_id") @db.VarChar(80)
+  status                InventoryTransferStatus @default(draft)
+  notes                 String                  @default("") @db.VarChar(500)
+  createdByStaffId      String?                 @map("created_by_staff_id") @db.Uuid
+  createdByLabel        String                  @default("System") @map("created_by_label") @db.VarChar(160)
+  dispatchedByStaffId   String?                 @map("dispatched_by_staff_id") @db.Uuid
+  dispatchedByLabel     String?                 @map("dispatched_by_label") @db.VarChar(160)
+  receivedByStaffId     String?                 @map("received_by_staff_id") @db.Uuid
+  receivedByLabel       String?                 @map("received_by_label") @db.VarChar(160)
+  dispatchedAt          DateTime?               @map("dispatched_at") @db.Timestamptz(6)
+  receivedAt            DateTime?               @map("received_at") @db.Timestamptz(6)
+  cancelledAt           DateTime?               @map("cancelled_at") @db.Timestamptz(6)
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sourceLocation        InventoryLocation       @relation("TransferSourceLocation", fields: [sourceLocationId], references: [id], onDelete: Restrict)
+  destinationLocation   InventoryLocation       @relation("TransferDestinationLocation", fields: [destinationLocationId], references: [id], onDelete: Restrict)
+  items                 InventoryTransferItem[]
+
+  @@index([sourceLocationId, status])
+  @@index([destinationLocationId, status])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("inventory_transfers")
+}
+
+model InventoryTransferItem {
+  id            String            @id @default(uuid()) @db.Uuid
+  transferId    String            @map("transfer_id") @db.Uuid
+  variantId     String            @map("variant_id") @db.VarChar(80)
+  requestedQty  Int               @map("requested_qty")
+  dispatchedQty Int               @default(0) @map("dispatched_qty")
+  receivedQty   Int               @default(0) @map("received_qty")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  transfer      InventoryTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  variant       ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([transferId, variantId])
+  @@map("inventory_transfer_items")
+}
+
+model StockCount {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  reference          String                    @unique @db.VarChar(48)
+  idempotencyKey     String?                   @unique @map("idempotency_key") @db.VarChar(128)
+  locationId         String                    @map("location_id") @db.VarChar(80)
+  status             StockCountLifecycleStatus @default(draft)
+  notes              String                    @default("") @db.VarChar(500)
+  createdByStaffId   String?                   @map("created_by_staff_id") @db.Uuid
+  createdByLabel     String                    @default("System") @map("created_by_label") @db.VarChar(160)
+  completedByStaffId String?                   @map("completed_by_staff_id") @db.Uuid
+  completedByLabel   String?                   @map("completed_by_label") @db.VarChar(160)
+  completedAt        DateTime?                 @map("completed_at") @db.Timestamptz(6)
+  cancelledAt        DateTime?                 @map("cancelled_at") @db.Timestamptz(6)
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  location           InventoryLocation         @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  items              StockCountItem[]
+
+  @@index([locationId, status, createdAt(sort: Desc)])
+  @@map("stock_counts")
+}
+
+model StockCountItem {
+  id              String         @id @default(uuid()) @db.Uuid
+  stockCountId    String         @map("stock_count_id") @db.Uuid
+  variantId       String         @map("variant_id") @db.VarChar(80)
+  expectedOnHand  Int            @map("expected_on_hand")
+  snapshotVersion Int            @default(0) @map("snapshot_version")
+  countedOnHand   Int?           @map("counted_on_hand")
+  appliedDelta    Int?           @map("applied_delta")
+  notes           String         @default("") @db.VarChar(300)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  stockCount      StockCount     @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
+  variant         ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([stockCountId, variantId])
+  @@map("stock_count_items")
+}
+
+model InventoryReservation {
+  id             String                              @id @default(uuid()) @db.Uuid
+  reference      String                              @unique @db.VarChar(48)
+  idempotencyKey String?                             @unique @map("idempotency_key") @db.VarChar(128)
+  purpose        String                              @default("checkout_hold") @db.VarChar(60)
+  externalRef    String                              @default("") @map("external_ref") @db.VarChar(120)
+  status         InventoryReservationLifecycleStatus @default(active)
+  expiresAt      DateTime?                           @map("expires_at") @db.Timestamptz(6)
+  releasedAt     DateTime?                           @map("released_at") @db.Timestamptz(6)
+  expiredAt      DateTime?                           @map("expired_at") @db.Timestamptz(6)
+  consumedAt     DateTime?                           @map("consumed_at") @db.Timestamptz(6)
+  releaseReason  String?                             @map("release_reason") @db.VarChar(200)
+  actorStaffId   String?                             @map("actor_staff_id") @db.Uuid
+  actorLabel     String                              @default("System") @map("actor_label") @db.VarChar(160)
+  createdAt      DateTime                            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  items          InventoryReservationItem[]
+
+  @@index([status, expiresAt])
+  @@index([externalRef])
+  @@map("inventory_reservations")
+}
+
+model InventoryReservationItem {
+  id            String               @id @default(uuid()) @db.Uuid
+  reservationId String               @map("reservation_id") @db.Uuid
+  variantId     String               @map("variant_id") @db.VarChar(80)
+  locationId    String               @map("location_id") @db.VarChar(80)
+  quantity      Int
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  reservation   InventoryReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  variant       ProductVariant       @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  location      InventoryLocation    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([reservationId, variantId, locationId])
+  @@index([variantId, locationId])
+  @@map("inventory_reservation_items")
 }
