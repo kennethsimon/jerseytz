@@ -66,11 +66,11 @@ export function HeroCampaign({
           />
         </picture>
       )}
-      <div className="hero-content" style={section?.align === 'center' ? { marginInline: 'auto', textAlign: 'center', alignItems: 'center' } : undefined}>
+      <div className="hero-content" data-align={section?.align ?? 'center'}>
         {section?.eyebrow && <p style={{ textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 12, fontWeight: 700, marginBottom: 6 }}>{section.eyebrow}</p>}
         <h1 id="hero-title">{headline}</h1>
         {description && <p>{description}</p>}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <div className="hero-actions">
           {primaryLabel && <Link className="pill" href={primaryHref}>{primaryLabel} <ArrowRight size={16} /></Link>}
           {section?.secondaryLabel && section.secondaryHref && (
             <Link className="pill" href={section.secondaryHref} style={{ background: 'transparent', color: '#fff', border: '1px solid #fff' }}>

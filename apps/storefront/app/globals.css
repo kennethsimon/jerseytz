@@ -185,3 +185,9 @@ dialog::backdrop { background: rgba(0,0,0,.57); }
 .product-info { overflow-wrap: anywhere; }
 .hero-content { max-width: min(950px, 100%); }
 .hero p { max-width: 55ch; margin-inline: auto; }
+
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.hero-actions .pill { min-height: 44px; padding-inline: var(--space-5); }
+.hero-content[data-align=start] { text-align: start; }
+.hero-content[data-align=start] p { margin-inline: 0; }
+.hero-content[data-align=start] .hero-actions { justify-content: flex-start; }

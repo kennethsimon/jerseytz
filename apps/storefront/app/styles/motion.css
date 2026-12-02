@@ -8,11 +8,11 @@
   from { opacity: .75; transform: translateY(5px); }
 }
 
-.hero-content > :is(h1, p, a) { animation: editorial-reveal var(--motion-editorial) var(--ease-enter) both; }
+.hero-content > :is(h1, p, .hero-actions) { animation: editorial-reveal var(--motion-editorial) var(--ease-enter) both; }
 .hero-content > p { animation-delay: 35ms; }
-.hero-content > a { animation-delay: 65ms; }
+.hero-content > .hero-actions { animation-delay: 65ms; }
 .nav-actions .count { animation: count-change var(--motion-normal) var(--ease-standard); }
-.post-order-heading, .shop-active-filters, .pdp-print-fields { animation: section-reveal var(--motion-normal) var(--ease-enter) both; }
+.post-order-heading, .pdp-print-fields { animation: section-reveal var(--motion-normal) var(--ease-enter) both; }
 
 :is(.mobile-drawer, .shopping-drawer, .shop-drawer) {
   opacity: 0;

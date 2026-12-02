@@ -178,7 +178,7 @@ test.describe('Phase 12.2 — Administrative Staff Login, TOTP MFA, Invitations 
       await page.getByLabel('Enable personalization').check();
       await page
         .getByLabel('Upload images')
-        .setInputFiles('apps/storefront/public/images/products/argentina.webp');
+        .setInputFiles('apps/storefront/public/images/catalogue/argentina.webp');
       await page.getByLabel('Primary image alt text').fill('Synthetic catalogue test jersey');
       await page.getByRole('button', { name: 'Save as draft' }).click();
       await expect(page).toHaveURL(/\/admin\/products\/[0-9a-f-]{36}$/);
