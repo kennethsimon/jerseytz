@@ -5,8 +5,7 @@ test('command palette keeps focus, filters destinations and supports keyboard na
 }) => {
   await page.goto('/admin');
   const trigger = page.getByRole('button', { name: 'Search admin' });
-  await trigger.focus();
-  await page.keyboard.press('Control+k');
+  await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Quick jump' });
   const input = dialog.getByRole('searchbox', { name: 'Search admin destinations' });
   await expect(input).toBeFocused();
@@ -21,7 +20,7 @@ test('command palette keeps focus, filters destinations and supports keyboard na
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 
-  await trigger.click();
+  await page.keyboard.press('Control+k');
   await expect(input).toHaveValue('');
   await input.fill('Staff & invitations');
   await page.keyboard.press('Enter');
