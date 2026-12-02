@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feat/phase-12.4-commerce-engine
   pull_request:
 
 permissions:

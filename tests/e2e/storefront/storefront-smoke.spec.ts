@@ -149,6 +149,61 @@ test.describe('Storefront smoke, shopping journey, responsive & accessibility', 
     }
   });
 
+  test('creates an unpaid order and tracks it through the guest cart cookie @prod-smoke', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'storefront-prod-smoke',
+      'Requires the PostgreSQL-backed storefront.',
+    );
+    await page.goto('/products/argentina');
+    await page.locator('fieldset.pdp-options label', { hasText: /^M$/ }).click();
+    await page
+      .getByRole('button', { name: /Add to Bag/i })
+      .first()
+      .click();
+    await page.goto('/checkout');
+    await page.getByLabel('First name').fill('Browser');
+    await page.getByLabel('Last name').fill('Shopper');
+    await page.getByLabel('Phone number').fill('0712345678');
+    await page.getByLabel('Email address').fill('browser-commerce@example.test');
+    await page.locator('#checkout-region').click();
+    await page.getByRole('option', { name: 'Dar es Salaam' }).click();
+    await page.locator('#checkout-district').click();
+    await page.getByRole('option', { name: 'Kinondoni' }).click();
+    await page.locator('#checkout-ward').click();
+    await page.getByRole('option').filter({ hasText: 'Mikocheni' }).first().click();
+    await page.getByLabel('Street or area').fill('Browser test street');
+    await page.getByRole('radio', { name: /Browser delivery/i }).check();
+    await page.getByRole('button', { name: 'Review quote' }).click();
+    await expect(page.getByText('Quoted total').last()).toBeVisible();
+    const commerceScreenshots = process.env.COMMERCE_SCREENSHOT_DIR;
+    if (commerceScreenshots) {
+      mkdirSync(commerceScreenshots, { recursive: true });
+      await page.screenshot({ path: resolve(commerceScreenshots, 'checkout-desktop.png') });
+    }
+    await page.getByRole('button', { name: 'Place order' }).click();
+    await expect(page).toHaveURL(/checkout\/placed\//);
+    await expect(page.getByText('Payment pending')).toBeVisible();
+    if (commerceScreenshots) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: resolve(commerceScreenshots, 'confirmation-mobile.png') });
+    }
+    const reference = await page.getByText(/^JTZ-[0-9A-F]{20}$/).textContent();
+    const trackingPath = '/track-order/' + reference;
+    await page.goto(trackingPath);
+    await expect(page.getByText(reference!, { exact: false }).first()).toBeVisible();
+    const stranger = await browser.newContext();
+    try {
+      const other = await stranger.newPage();
+      await other.goto(new URL(trackingPath, page.url()).href);
+      await expect(other.getByText(reference!, { exact: false })).toHaveCount(0);
+    } finally {
+      await stranger.close();
+    }
+  });
+
   test('maintains layout integrity without horizontal overflow across 375px, 390px, 768px, 1024px, and 1440px viewports', async ({
     page,
   }) => {

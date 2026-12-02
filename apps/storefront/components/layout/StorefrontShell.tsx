@@ -23,6 +23,7 @@ import { BagPreview } from '../bag/BagPreview';
 import { BagProvider, useBag } from '../bag/BagProvider';
 import { quantityTotal } from '../../lib/bag';
 import { StorefrontContext } from './StorefrontContext';
+import { commerceApi } from '../../lib/commerce-api';
 import { createBehavioralTracker } from '../../lib/analytics/posthog';
 
 const storefrontTracker = createBehavioralTracker();
@@ -61,7 +62,7 @@ export function StorefrontShell({
 }) {
   const products = catalogue?.products ?? seedProducts;
   return (
-    <BagProvider key={catalogue?.revision ?? 0} products={products}>
+    <BagProvider key={catalogue?.revision ?? 0} products={products} live={liveCatalogue}>
       <StorefrontContent
         images={images}
         catalogue={catalogue}
@@ -110,6 +111,8 @@ function StorefrontContent({
   const [saved, setSaved] = useState<string[]>([]);
   const latestSaved = useRef<string[] | null>(null);
   const [wishlistLoaded, setWishlistLoaded] = useState(false);
+  const wishlistAuthenticated = useRef(false);
+  const wishlistQueue = useRef<Promise<void>>(Promise.resolve());
   const dialog = useRef<HTMLDialogElement>(null);
   const productIds = useMemo(() => new Set(products.map(product => product.id)), [products]);
   const imageSet = useMemo(() => new Set(images), [images]);
@@ -127,17 +130,56 @@ function StorefrontContent({
   useEffect(() => {
     setSaved(currentSaved());
     setWishlistLoaded(true);
+    let mounted = true;
+    if (liveCatalogue) {
+      void commerceApi<string[]>('account/wishlist')
+        .then(ids => {
+          if (!mounted) return;
+          wishlistAuthenticated.current = true;
+          latestSaved.current = ids;
+          setSaved(ids);
+        })
+        .catch(() => undefined);
+    }
     function sync(event: StorageEvent) {
-      if (event.storageArea !== localStorage || (event.key !== wishlistKey && event.key !== null))
+      if (
+        wishlistAuthenticated.current ||
+        event.storageArea !== localStorage ||
+        (event.key !== wishlistKey && event.key !== null)
+      )
         return;
       latestSaved.current = readWishlist(event.newValue, products);
       setSaved(latestSaved.current);
     }
     window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, []);
+    return () => {
+      mounted = false;
+      window.removeEventListener('storage', sync);
+    };
+  }, [liveCatalogue]);
 
   function updateSaved(next: string[]) {
+    const previous = currentSaved();
+    if (wishlistAuthenticated.current) {
+      const added = next.find(id => !previous.includes(id));
+      const removed = previous.find(id => !next.includes(id));
+      if (!added && !removed) return;
+      wishlistQueue.current = wishlistQueue.current.then(async () => {
+        try {
+          const ids = added
+            ? await commerceApi<string[]>('account/wishlist/items', 'POST', { productId: added })
+            : await commerceApi<string[]>(
+                'account/wishlist/items/' + encodeURIComponent(removed!),
+                'DELETE',
+              );
+          latestSaved.current = ids;
+          setSaved(ids);
+        } catch {
+          /* Keep the most recently verified list. */
+        }
+      });
+      return;
+    }
     latestSaved.current = next;
     setSaved(next);
     try {

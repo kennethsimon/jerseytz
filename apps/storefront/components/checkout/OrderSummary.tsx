@@ -8,8 +8,8 @@ import { formatPrice } from '../../lib/catalogue';
 import type { DeliveryQuote } from '../../lib/checkout/model';
 import { BagPhoto, PrintDetails } from '../bag/ShoppingUI';
 
-export function OrderSummary({ items, totals, delivery }: {
-  items: readonly BagItem[]; totals: ReturnType<typeof orderTotals>; delivery: DeliveryQuote;
+export function OrderSummary({ items, totals, delivery, quoted = false }: {
+  items: readonly BagItem[]; totals: ReturnType<typeof orderTotals>; delivery: DeliveryQuote; quoted?: boolean;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function OrderSummary({ items, totals, delivery }: {
     <details ref={details} open>
       <summary>
         <span><ShoppingBag size={17} aria-hidden="true" /> Order summary <ChevronDown size={15} aria-hidden="true" /></span>
-        <strong className="checkout-mobile-estimate"><small>Estimated total</small>{formatPrice(totals.total)}</strong>
+        <strong className="checkout-mobile-estimate"><small>{quoted ? 'Quoted total' : 'Estimated total'}</small>{formatPrice(totals.total)}</strong>
       </summary>
       <div className="checkout-order-content">
         <div className="checkout-order-heading">
@@ -50,7 +50,7 @@ export function OrderSummary({ items, totals, delivery }: {
           {totals.personalization > 0 && <div><dt>Personalization fees</dt><dd>{formatPrice(totals.personalization)}</dd></div>}
           {totals.discount > 0 && <div><dt>Discounts</dt><dd>−{formatPrice(totals.discount)}</dd></div>}
           <div><dt>Delivery</dt><dd>{delivery.status === 'quoted' ? formatPrice(delivery.amount) : delivery.status === 'unsupported' ? 'Unavailable' : 'Pending'}</dd></div>
-          <div className="checkout-estimate"><dt>Estimated total</dt><dd>{formatPrice(totals.total)}</dd></div>
+          <div className="checkout-estimate"><dt>{quoted ? 'Quoted total' : 'Estimated total'}</dt><dd>{formatPrice(totals.total)}</dd></div>
         </dl>
         {delivery.status !== 'quoted' && <p className="checkout-estimate-note">Delivery is excluded from this estimate.</p>}
       </div>

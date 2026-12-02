@@ -1,4 +1,6 @@
 import 'server-only';
+import type { CommerceOrder } from '../commerce-api';
+import type { TrackingStage } from '../orders/model';
 import { cookies } from 'next/headers';
 import type { TanzanianPhone } from '../checkout/model';
 import { readCustomerSession, type AuthSession } from '../auth/service';
@@ -29,6 +31,91 @@ async function serializeRequestCookieHeader(): Promise<string> {
     .getAll()
     .map(item => `${item.name}=${encodeURIComponent(item.value)}`)
     .join('; ');
+}
+
+const stages: Record<string, TrackingStage> = {
+  OrderCreated: 'received',
+  OrderConfirmed: 'confirmed',
+  FulfillmentCreated: 'preparing',
+  PersonalizationCompleted: 'personalizing',
+  FulfillmentPacked: 'ready',
+  ShipmentDispatched: 'dispatched',
+  ShipmentDelivered: 'delivered',
+};
+
+export function accountOrder(row: CommerceOrder): AccountOrder {
+  const timeline = row.timeline.flatMap(event =>
+    stages[event.kind] ? [{ stage: stages[event.kind], at: event.createdAt }] : [],
+  );
+  const delivered = row.items.length > 0 && row.items.every(item => item.delivered);
+  const latestShipment = row.shipments.find(shipment => shipment.tracking);
+  return {
+    liveOrderId: row.id,
+    reference: row.reference,
+    createdAt: row.createdAt,
+    status: delivered
+      ? 'completed'
+      : row.status === 'pending_payment'
+        ? 'pending-payment'
+        : row.status === 'confirmed'
+          ? 'confirmed'
+          : 'cancelled',
+    payment:
+      row.paymentState === 'paid' ? 'paid' : row.status === 'expired' ? 'expired' : 'pending',
+    fulfillment: delivered
+      ? 'delivered'
+      : row.shipments.some(
+            shipment => shipment.status === 'dispatched' || shipment.status === 'delivered',
+          )
+        ? 'dispatched'
+        : row.shipments.length
+          ? 'preparing'
+          : 'unfulfilled',
+    items: row.items.map(item => ({
+      id: item.id,
+      product: {
+        productId: item.slug,
+        slug: item.slug,
+        name: item.title,
+        image: item.image ?? undefined,
+        unitPrice: item.unitPriceTzs,
+      },
+      configuration: {
+        variantId: item.variantId,
+        size: item.size,
+        edition: item.edition,
+        editionId: 'standard',
+        personalization: item.printing ?? undefined,
+      },
+      quantity: item.quantity,
+      total: (item.unitPriceTzs + item.unitPrintingTzs) * item.quantity,
+    })),
+    pricing: {
+      currency: 'TZS',
+      merchandise: row.subtotalTzs,
+      personalization: row.printingTzs,
+      discount: 0,
+      delivery: row.deliveryTzs,
+      total: row.totalTzs,
+    },
+    contact: { name: '' },
+    delivery: {
+      method: row.deliveryMethod,
+      maskedAddress: [],
+      trackingNumber: latestShipment?.tracking ?? undefined,
+    },
+    timeline,
+    plannedStages: [],
+    returnableItemIds: row.items.filter(item => item.delivered).map(item => item.id),
+  };
+}
+
+async function commerce(path: string, cookieHeader: string) {
+  return fetch(`${resolveUpstreamBaseUrl()}/api/v1/account/${path}`, {
+    headers: { Accept: 'application/json', Cookie: cookieHeader },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5000),
+  });
 }
 
 const httpAccountService: AccountService = {
@@ -93,7 +180,11 @@ const httpAccountService: AccountService = {
             emailVerified: body.customer.emailVerified,
             phoneVerified: body.customer.phoneVerified,
           },
-          orders: [],
+          orders: await commerce('orders', cookieHeader)
+            .then(async response =>
+              response.ok ? ((await response.json()) as CommerceOrder[]).map(accountOrder) : [],
+            )
+            .catch(() => []),
           addresses: mappedAddresses,
           preferences: body.preferences,
           sessions: body.sessions,
@@ -124,9 +215,14 @@ const httpAccountService: AccountService = {
     };
   },
 
-  async readOrder(): Promise<AccountOrder | null> {
-    // Customer order history belongs to Phase 12.4; never fabricate order records.
-    return null;
+  async readOrder(_session, reference): Promise<AccountOrder | null> {
+    const response = await commerce(
+      'orders/' + encodeURIComponent(reference),
+      await serializeRequestCookieHeader(),
+    );
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('Order details are temporarily unavailable.');
+    return accountOrder((await response.json()) as CommerceOrder);
   },
 };
 

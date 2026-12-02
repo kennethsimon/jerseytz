@@ -31,10 +31,12 @@ export type Shipment = Readonly<{
 
 export type AccountOrder = Readonly<
   Order & {
+    liveOrderId?: string;
     paymentMethod?: string;
     deliveryAddress?: readonly string[];
     shipment?: Shipment;
     receiptHref?: string;
+    returnableItemIds?: readonly string[];
   }
 >;
 

@@ -36,6 +36,7 @@ async function proxyToNestApi(
     'cookie',
     'user-agent',
     'x-csrf-token',
+    'idempotency-key',
     'x-request-id',
     'x-forwarded-for',
   ];

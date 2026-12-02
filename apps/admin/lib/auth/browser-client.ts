@@ -41,12 +41,14 @@ export async function callStaffApi<T>(
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     csrfTokenOverride?: string;
+    idempotencyKey?: string;
   },
 ): Promise<StaffApiCallResult<T>> {
   const method = options?.method ?? 'GET';
   const headers: Record<string, string> = {
     Accept: 'application/json',
   };
+  if (options?.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
   if (options?.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
