@@ -5406,6 +5406,1317 @@
         ]
       }
     },
+    "/api/v1/cart": {
+      "get": {
+        "operationId": "Commerce_cart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/cart/items": {
+      "post": {
+        "operationId": "Commerce_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCartItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/cart/items/{id}": {
+      "patch": {
+        "operationId": "Commerce_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCartItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      },
+      "delete": {
+        "operationId": "Commerce_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/account/wishlist": {
+      "get": {
+        "operationId": "Commerce_wishlist",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/account/wishlist/items": {
+      "post": {
+        "operationId": "Commerce_saveWish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WishlistItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/account/wishlist/items/{id}": {
+      "delete": {
+        "operationId": "Commerce_removeWish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/delivery/options": {
+      "get": {
+        "operationId": "Commerce_delivery",
+        "parameters": [
+          {
+            "name": "region",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/checkout/sessions": {
+      "post": {
+        "operationId": "Commerce_checkout",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/checkout/sessions/{id}/quote": {
+      "post": {
+        "operationId": "Commerce_quote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutQuoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/checkout/sessions/{id}/confirm": {
+      "post": {
+        "operationId": "Commerce_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmCheckoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/orders/confirmation/{id}": {
+      "get": {
+        "operationId": "Commerce_confirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/orders/tracking": {
+      "get": {
+        "operationId": "Commerce_tracking",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/account/orders": {
+      "get": {
+        "operationId": "Commerce_orders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/account/orders/{id}": {
+      "get": {
+        "operationId": "Commerce_order",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/account/orders/{id}/cancel": {
+      "post": {
+        "operationId": "Commerce_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Storefront commerce"
+        ]
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "operationId": "AdminCommerce_orders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCommerce_createDraft[0]",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/drafts": {
+      "get": {
+        "operationId": "AdminCommerce_drafts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCommerce_createDraft[1]",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/drafts/options": {
+      "get": {
+        "operationId": "AdminCommerce_draftOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/drafts/{id}": {
+      "patch": {
+        "operationId": "AdminCommerce_editDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminCommerce_archiveDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/drafts/{id}/convert": {
+      "post": {
+        "operationId": "AdminCommerce_convertDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}": {
+      "get": {
+        "operationId": "AdminCommerce_order",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/cancel": {
+      "post": {
+        "operationId": "AdminCommerce_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery/commerce-rates": {
+      "get": {
+        "operationId": "AdminCommerce_rates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCommerce_rate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Administrative commerce"
+        ]
+      }
+    },
+    "/api/v1/account/returns": {
+      "get": {
+        "operationId": "CommerceOperations_customerReturns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      },
+      "post": {
+        "operationId": "CommerceOperations_requestReturn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/account/returns/{id}": {
+      "get": {
+        "operationId": "CommerceOperations_customerReturn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/personalization/jobs": {
+      "get": {
+        "operationId": "CommerceOperations_jobs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/personalization/jobs/{id}": {
+      "get": {
+        "operationId": "CommerceOperations_job",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/personalization/jobs/{id}/assign": {
+      "post": {
+        "operationId": "CommerceOperations_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/personalization/jobs/{id}/start": {
+      "post": {
+        "operationId": "CommerceOperations_start",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/personalization/jobs/{id}/submit-for-review": {
+      "post": {
+        "operationId": "CommerceOperations_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/personalization/jobs/{id}/inspect": {
+      "post": {
+        "operationId": "CommerceOperations_inspectPrint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/personalization/jobs/{id}/rework": {
+      "post": {
+        "operationId": "CommerceOperations_rework",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/fulfillments": {
+      "get": {
+        "operationId": "CommerceOperations_shipments[0]",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      },
+      "post": {
+        "operationId": "CommerceOperations_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FulfillmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/shipments": {
+      "get": {
+        "operationId": "CommerceOperations_shipments[1]",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/fulfillments/{id}": {
+      "get": {
+        "operationId": "CommerceOperations_shipment[0]",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/shipments/{id}": {
+      "get": {
+        "operationId": "CommerceOperations_shipment[1]",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/fulfillments/{id}/pick": {
+      "post": {
+        "operationId": "CommerceOperations_pick",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/shipments/{id}/events": {
+      "post": {
+        "operationId": "CommerceOperations_exception",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/fulfillments/{id}/pack": {
+      "post": {
+        "operationId": "CommerceOperations_pack",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/fulfillments/{id}/dispatch": {
+      "post": {
+        "operationId": "CommerceOperations_dispatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/shipments/{id}/confirm-delivery": {
+      "post": {
+        "operationId": "CommerceOperations_deliver",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns": {
+      "get": {
+        "operationId": "CommerceOperations_returns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns/{id}": {
+      "get": {
+        "operationId": "CommerceOperations_returnDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns/{id}/approve": {
+      "post": {
+        "operationId": "CommerceOperations_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns/{id}/reject": {
+      "post": {
+        "operationId": "CommerceOperations_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns/{id}/receive": {
+      "post": {
+        "operationId": "CommerceOperations_receive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns/{id}/inspect": {
+      "post": {
+        "operationId": "CommerceOperations_inspectReturn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnInspectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns/{id}/restock": {
+      "post": {
+        "operationId": "CommerceOperations_restock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns/{id}/close": {
+      "post": {
+        "operationId": "CommerceOperations_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
+    "/api/v1/admin/returns/{id}/refund-review": {
+      "post": {
+        "operationId": "CommerceOperations_refundReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Commerce operations"
+        ]
+      }
+    },
     "/api/v1/admin/media": {
       "get": {
         "operationId": "AdminMedia_listMedia",
@@ -8890,6 +10201,308 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "PrintingDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "player"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "AddCartItemDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "printing": {
+            "$ref": "#/components/schemas/PrintingDto"
+          }
+        },
+        "required": [
+          "quantity",
+          "variantId"
+        ]
+      },
+      "UpdateCartItemDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "printing": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrintingDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "quantity"
+        ]
+      },
+      "WishlistItemDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "productId"
+        ]
+      },
+      "DestinationDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "ward": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "district",
+          "ward",
+          "street"
+        ]
+      },
+      "CheckoutQuoteDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/DestinationDto"
+          },
+          "rateId": {
+            "type": "string"
+          },
+          "pickupId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone"
+        ]
+      },
+      "ConfirmCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactDto"
+          }
+        },
+        "required": [
+          "version",
+          "contact"
+        ]
+      },
+      "DraftOrderDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "instagram",
+              "phone",
+              "walk_in",
+              "other"
+            ]
+          },
+          "customerId": {
+            "type": "string"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactDto"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddCartItemDto"
+            }
+          },
+          "selection": {
+            "$ref": "#/components/schemas/CheckoutQuoteDto"
+          }
+        },
+        "required": [
+          "source",
+          "contact",
+          "items",
+          "selection"
+        ]
+      },
+      "CreateRateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "amountTzs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "region",
+          "amountTzs"
+        ]
+      },
+      "ReturnDto": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string"
+          },
+          "orderItemId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "notes",
+          "orderItemId"
+        ]
+      },
+      "NoteDto": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "notes"
+        ]
+      },
+      "FulfillmentDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "orderId",
+          "itemIds"
+        ]
+      },
+      "PickDto": {
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "itemIds"
+        ]
+      },
+      "DispatchDto": {
+        "type": "object",
+        "properties": {
+          "carrier": {
+            "type": "string"
+          },
+          "tracking": {
+            "type": "string"
+          }
+        }
+      },
+      "ReturnInspectionDto": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string"
+          },
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "sellable",
+              "damaged",
+              "quarantine",
+              "rework"
+            ]
+          }
+        },
+        "required": [
+          "notes",
+          "disposition"
         ]
       },
       "MediaUsageReferenceDto": {

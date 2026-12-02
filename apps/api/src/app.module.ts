@@ -35,6 +35,7 @@ import { RedisThrottlerStorage } from './infrastructure/redis/redis-throttler.st
 import { RedisModule } from './infrastructure/redis/redis.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { CatalogueModule } from './modules/catalogue/catalogue.module.js';
+import { CommerceModule } from './modules/commerce/commerce.module.js';
 import { CustomerAuthModule } from './modules/customer-auth/customer-auth.module.js';
 import { CustomerIdentityModule } from './modules/customer-identity/customer-identity.module.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -166,6 +167,7 @@ export class AppModule implements NestModule {
         StaffIdentityModule,
         CatalogueModule,
         InventoryModule,
+        CommerceModule,
       ],
       providers: [
         {

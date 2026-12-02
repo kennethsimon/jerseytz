@@ -86,6 +86,10 @@ enum AuditOutcome {
 }
 
 model Customer {
+  shoppingCarts ShoppingCart[]
+  commerceOrders CommerceOrder[]
+  wishlistItems CustomerWishlistItem[]
+  commerceDraftOrders CommerceDraftOrder[]
   id                      String                @id @default(uuid()) @db.Uuid
   firstName               String                @map("first_name") @db.VarChar(80)
   lastName                String                @map("last_name") @db.VarChar(80)
@@ -264,6 +268,7 @@ model RolePermission {
 }
 
 model StaffMemberRecord {
+  commerceDraftOrders CommerceDraftOrder[]
   id                      String                  @id @default(uuid()) @db.Uuid
   firstName               String                  @map("first_name") @db.VarChar(80)
   lastName                String                  @map("last_name") @db.VarChar(80)
@@ -764,6 +769,7 @@ model Season {
 }
 
 model Product {
+  wishlistItems CustomerWishlistItem[]
   id                String                        @id @db.VarChar(80)
   slug              String                        @unique @db.VarChar(120)
   name              String                        @db.VarChar(200)
@@ -845,6 +851,8 @@ model ProductMedia {
 }
 
 model ProductVariant {
+  cartItems ShoppingCartItem[]
+  commerceOrderItems CommerceOrderItem[]
   id                        String                     @id @db.VarChar(80)
   productId                 String                     @map("product_id") @db.VarChar(80)
   sku                       String                     @unique @db.VarChar(80)
@@ -960,6 +968,7 @@ model CollectionRule {
 }
 
 model InventoryLocation {
+  commerceOrders CommerceOrder[]
   id                  String                     @id @db.VarChar(80)
   code                String                     @unique @db.VarChar(40)
   name                String                     @db.VarChar(160)
@@ -1197,6 +1206,7 @@ model StockCountItem {
 }
 
 model InventoryReservation {
+  commerceOrderItem CommerceOrderItem?
   id             String                              @id @default(uuid()) @db.Uuid
   reference      String                              @unique @db.VarChar(48)
   idempotencyKey String?                             @unique @map("idempotency_key") @db.VarChar(128)
@@ -1235,4 +1245,277 @@ model InventoryReservationItem {
   @@unique([reservationId, variantId, locationId])
   @@index([variantId, locationId])
   @@map("inventory_reservation_items")
+}
+
+
+enum CartStatus {
+  active
+  merged
+  converted
+}
+
+enum CommerceOrderStatus {
+  pending_payment
+  confirmed
+  cancelled
+  expired
+}
+
+model ShoppingCart {
+  commerceDraft CommerceDraftOrder?
+  id          String             @id @default(uuid()) @db.Uuid
+  customerId  String?            @map("customer_id") @db.Uuid
+  guestDigest String?            @map("guest_digest") @db.Char(64)
+  status      CartStatus         @default(active)
+  version     Int                @default(0)
+  expiresAt   DateTime           @map("expires_at") @db.Timestamptz(6)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customer    Customer?          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items       ShoppingCartItem[]
+  checkouts   CommerceCheckout[]
+
+  @@index([status, expiresAt])
+  @@map("shopping_carts")
+}
+
+model ShoppingCartItem {
+  id            String         @id @default(uuid()) @db.Uuid
+  cartId        String         @map("cart_id") @db.Uuid
+  variantId     String         @map("variant_id") @db.VarChar(80)
+  configuration String         @db.Char(64)
+  quantity      Int
+  printing      Json?
+  observedPrice Int            @map("observed_price")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  cart          ShoppingCart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, variantId, configuration])
+  @@map("shopping_cart_items")
+}
+
+model CustomerWishlistItem {
+  customerId String   @map("customer_id") @db.Uuid
+  productId  String   @map("product_id") @db.VarChar(80)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([customerId, productId])
+  @@map("customer_wishlist_items")
+}
+
+model CommerceDeliveryRate {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(120)
+  region    String   @db.VarChar(120)
+  district  String   @default("") @db.VarChar(120)
+  amountTzs Int      @map("amount_tzs")
+  active    Boolean  @default(true)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([region, district, name])
+  @@index([region, district, active])
+  @@map("commerce_delivery_rates")
+}
+
+model CommerceCheckout {
+  id             String         @id @default(uuid()) @db.Uuid
+  cartId         String         @map("cart_id") @db.Uuid
+  version        Int            @default(0)
+  cartVersion    Int            @map("cart_version")
+  expiresAt      DateTime       @map("expires_at") @db.Timestamptz(6)
+  quoteExpiresAt DateTime?      @map("quote_expires_at") @db.Timestamptz(6)
+  quoteDigest    String?        @map("quote_digest") @db.Char(64)
+  destination    Json?
+  rateId         String?        @map("rate_id") @db.Uuid
+  pickupId       String?        @map("pickup_id") @db.VarChar(80)
+  cart           ShoppingCart   @relation(fields: [cartId], references: [id], onDelete: Restrict)
+  order          CommerceOrder?
+
+  @@index([cartId])
+  @@map("commerce_checkouts")
+}
+
+model CommerceOrder {
+  draft CommerceDraftOrder?
+  shipments        CommerceShipment[]
+  paymentReference String?              @unique @map("payment_reference") @db.VarChar(160)
+  id               String               @id @default(uuid()) @db.Uuid
+  reference        String               @unique @db.VarChar(48)
+  checkoutId       String               @unique @map("checkout_id") @db.Uuid
+  customerId       String?              @map("customer_id") @db.Uuid
+  locationId       String               @map("location_id") @db.VarChar(80)
+  status           CommerceOrderStatus  @default(pending_payment)
+  paymentState     String               @default("unpaid") @map("payment_state") @db.VarChar(32)
+  currency         String               @default("TZS") @db.Char(3)
+  subtotalTzs      Int                  @map("subtotal_tzs")
+  printingTzs      Int                  @map("printing_tzs")
+  deliveryTzs      Int                  @map("delivery_tzs")
+  totalTzs         Int                  @map("total_tzs")
+  deliveryMethod   String               @map("delivery_method") @db.VarChar(120)
+  contact          Json
+  destination      Json
+  requestKey       String               @map("request_key") @db.Char(64)
+  requestDigest    String               @map("request_digest") @db.Char(64)
+  expiresAt        DateTime             @map("expires_at") @db.Timestamptz(6)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  checkout         CommerceCheckout     @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
+  customer         Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  location         InventoryLocation    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  items            CommerceOrderItem[]
+  events           CommerceOrderEvent[]
+
+  @@index([customerId, createdAt])
+  @@index([status, paymentState, expiresAt])
+  @@index([locationId, createdAt])
+  @@map("commerce_orders")
+}
+
+model CommerceOrderItem {
+  shipmentId      String?              @map("shipment_id") @db.Uuid
+  shipment        CommerceShipment?    @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+  printingJob     JerseyPrintingJob?
+  returnRecord    CommerceReturn?
+  id              String               @id @default(uuid()) @db.Uuid
+  orderId         String               @map("order_id") @db.Uuid
+  variantId       String               @map("variant_id") @db.VarChar(80)
+  reservationId   String               @unique @map("reservation_id") @db.Uuid
+  title           String               @db.VarChar(200)
+  slug            String               @db.VarChar(120)
+  sku             String               @db.VarChar(80)
+  size            String               @db.VarChar(16)
+  edition         String               @db.VarChar(120)
+  image           String?              @db.VarChar(500)
+  quantity        Int
+  unitPriceTzs    Int                  @map("unit_price_tzs")
+  unitPrintingTzs Int                  @map("unit_printing_tzs")
+  printing        Json?
+  order           CommerceOrder        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  variant         ProductVariant       @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  reservation     InventoryReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("commerce_order_items")
+}
+
+model CommerceOrderEvent {
+  id        String        @id @default(uuid()) @db.Uuid
+  orderId   String        @map("order_id") @db.Uuid
+  kind      String        @db.VarChar(80)
+  actorId   String?       @map("actor_id") @db.Uuid
+  public    Boolean       @default(true)
+  details   Json?
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  order     CommerceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("commerce_order_events")
+}
+
+model CommerceOutboxEvent {
+  id           String    @id @default(uuid()) @db.Uuid
+  aggregateId  String    @map("aggregate_id") @db.Uuid
+  kind         String    @db.VarChar(80)
+  payload      Json
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  dispatchedAt DateTime? @map("dispatched_at") @db.Timestamptz(6)
+
+  @@index([dispatchedAt, createdAt])
+  @@map("commerce_outbox_events")
+}
+
+enum PrintingJobStatus {
+  queued
+  in_production
+  inspection
+  rework
+  passed
+}
+
+enum CommerceShipmentStatus {
+  picking
+  packed
+  dispatched
+  delivered
+}
+
+enum CommerceReturnStatus {
+  requested
+  approved
+  rejected
+  received
+  inspected
+  closed
+}
+
+model JerseyPrintingJob {
+  id          String            @id @default(uuid()) @db.Uuid
+  orderItemId String            @unique @map("order_item_id") @db.Uuid
+  status      PrintingJobStatus @default(queued)
+  assigneeId  String?           @map("assignee_id") @db.Uuid
+  inspection  String            @default("") @db.VarChar(500)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  orderItem   CommerceOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([status, updatedAt])
+  @@map("jersey_printing_jobs")
+}
+
+model CommerceShipment {
+  pickedAt DateTime? @map("picked_at") @db.Timestamptz(6)
+  exceptionNote String? @map("exception_note") @db.VarChar(500)
+  id          String                 @id @default(uuid()) @db.Uuid
+  orderId     String                 @map("order_id") @db.Uuid
+  status      CommerceShipmentStatus @default(picking)
+  carrier     String?                @db.VarChar(120)
+  tracking    String?                @db.VarChar(160)
+  updatedAt   DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  deliveredAt DateTime?              @map("delivered_at") @db.Timestamptz(6)
+  order       CommerceOrder          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  items       CommerceOrderItem[]
+
+  @@index([orderId, status])
+  @@map("commerce_shipments")
+}
+
+model CommerceReturn {
+  disposition String? @db.VarChar(32)
+  id             String               @id @default(uuid()) @db.Uuid
+  orderItemId    String               @unique @map("order_item_id") @db.Uuid
+  status         CommerceReturnStatus @default(requested)
+  reason         String               @db.VarChar(500)
+  inspection     String?              @db.VarChar(500)
+  restock        Boolean?             @map("restock")
+  refundReviewAt DateTime?            @map("refund_review_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  orderItem      CommerceOrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@map("commerce_returns")
+}
+
+model CommerceDraftOrder {
+  cart ShoppingCart @relation(fields: [cartId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  ownerStaff StaffMemberRecord @relation(fields: [ownerStaffId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  order CommerceOrder? @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id           String @id @default(uuid()) @db.Uuid
+  cartId       String @unique @map("cart_id") @db.Uuid
+  ownerStaffId String @map("owner_staff_id") @db.Uuid
+  customerId   String? @map("customer_id") @db.Uuid
+  source       String @db.VarChar(32)
+  contact      Json
+  selection    Json
+  orderId      String? @unique @map("order_id") @db.Uuid
+  archivedAt   DateTime? @map("archived_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([ownerStaffId, archivedAt, updatedAt])
+  @@map("commerce_draft_orders")
 }

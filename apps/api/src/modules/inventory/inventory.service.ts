@@ -400,6 +400,7 @@ export class InventoryService {
       items: (Line & { operation: InventoryAdjustmentOperation })[];
     },
     permissions: ReadonlySet<GranularPermission>,
+    transaction?: Tx,
   ) {
     for (const item of input.items) {
       const permission = item.operation === 'receive' ? 'inventory.receive' : 'inventory.adjust';
@@ -412,7 +413,7 @@ export class InventoryService {
       }
     }
     const key = this.key(context, 'adjust', input.locationId);
-    return this.transact(async tx => {
+    const execute = async (tx: Tx) => {
       await this.location(tx, input.locationId, context.actor, false);
       const existing = await tx.inventoryAdjustment.findUnique({
         where: { idempotencyKey: key },
@@ -496,7 +497,8 @@ export class InventoryService {
         where: { id: adjustment.id },
         include: { items: true },
       });
-    });
+    };
+    return transaction ? execute(transaction) : this.transact(execute);
   }
 
   private distinct(keys: string[]) {
@@ -886,12 +888,13 @@ export class InventoryService {
   async reserve(
     context: Operation,
     input: { items: ReservationLine[]; expiresAt: Date; externalRef?: string },
+    transaction?: Tx,
   ) {
     const sort = (a: ReservationLine, b: ReservationLine) =>
       a.variantId.localeCompare(b.variantId) || a.locationId.localeCompare(b.locationId);
     this.distinct(input.items.map(line => JSON.stringify([line.variantId, line.locationId])));
     const key = this.key(context, 'reserve', '');
-    return this.transact(async tx => {
+    const execute = async (tx: Tx) => {
       for (const line of input.items) await this.location(tx, line.locationId, context.actor);
       const existing = await tx.inventoryReservation.findUnique({
         where: { idempotencyKey: key },
@@ -958,15 +961,17 @@ export class InventoryService {
       }
       await this.auditEvent(tx, context, 'reserved', row.id);
       return row;
-    });
+    };
+    return transaction ? execute(transaction) : this.transact(execute);
   }
 
   async resolveReservation(
     context: Operation,
     id: string,
     to: 'released' | 'expired' | 'consumed',
+    transaction?: Tx,
   ) {
-    return this.transact(async tx => {
+    const execute = async (tx: Tx) => {
       const row = await tx.inventoryReservation.findUnique({
         where: { id },
         include: { items: { orderBy: [{ variantId: 'asc' }, { locationId: 'asc' }] } },
@@ -1012,12 +1017,22 @@ export class InventoryService {
               : { consumedAt: date }),
         },
       });
+    };
+    return transaction ? execute(transaction) : this.transact(execute);
+  }
+
+  async preserveOrderReservations(transaction: Tx, reservationIds: string[]) {
+    const updated = await transaction.inventoryReservation.updateMany({
+      where: { id: { in: reservationIds }, status: 'active', expiresAt: { gt: new Date() } },
+      data: { expiresAt: null },
     });
+    if (updated.count !== reservationIds.length)
+      throw new ConflictException('The order no longer has all its stock holds.');
   }
 
   async expireReservations() {
     const rows = await this.prisma.inventoryReservation.findMany({
-      where: { status: 'active', expiresAt: { lte: new Date() } },
+      where: { status: 'active', expiresAt: { lte: new Date() }, commerceOrderItem: { is: null } },
       orderBy: { expiresAt: 'asc' },
       take: 100,
       select: { id: true },
