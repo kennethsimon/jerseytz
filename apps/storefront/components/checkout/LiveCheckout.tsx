@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ShoppingBag } from 'lucide-react';
 import { commerceApi, type CommerceOrder } from '../../lib/commerce-api';
 import { formatPrice } from '../../lib/catalogue';
+import { authHref } from '../../lib/auth/routes';
 import { orderTotals } from '../../lib/bag';
 import { normalizeTanzaniaPhone } from '../../lib/checkout/model';
 import { districtsFor, regions, wardsFor } from '../../lib/checkout/tanzania';
@@ -36,10 +37,12 @@ export function LiveCheckout() {
   const [quote, setQuote] = useState<Quote>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
+  const [accountAddresses, setAccountAddresses] = useState<CustomerAddress[]>();
+  const addresses = accountAddresses ?? [];
   const [addressId, setAddressId] = useState('');
   const [optionsError, setOptionsError] = useState('');
   const idempotency = useRef('');
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
   const pickup = options.pickup.find(option => option.id === method);
   const districts = districtsFor(draft.region);
@@ -49,13 +52,17 @@ export function LiveCheckout() {
     let active = true;
     void commerceApi<CustomerAddress[]>('account/addresses')
       .then(rows => {
-        if (active) setAddresses(rows);
+        if (active) setAccountAddresses(rows);
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (quote) reviewHeading.current?.focus();
+  }, [quote]);
 
   function applyAddress(id: string) {
     setAddressId(id);
@@ -106,11 +113,18 @@ export function LiveCheckout() {
       | 'district'
       | 'ward'
       | 'street'
+      | 'building'
+      | 'landmark'
       | 'instructions',
     value: string,
   ) {
     setQuote(undefined);
-    if (['region', 'district', 'ward', 'street', 'instructions'].includes(name)) setAddressId('');
+    if (
+      ['region', 'district', 'ward', 'street', 'building', 'landmark', 'instructions'].includes(
+        name,
+      )
+    )
+      setAddressId('');
     if (name === 'region' || name === 'district') setMethod('');
     change({
       ...draft,
@@ -206,10 +220,121 @@ export function LiveCheckout() {
   const delivery = quote
     ? { status: 'quoted' as const, amount: quote.deliveryTzs }
     : { status: 'pending' as const };
+  const draftPrivacy = (
+    <details className="checkout-privacy" id="checkout-privacy">
+      <summary>Draft privacy</summary>
+      <p>
+        This tab remembers your region, district and ward on refresh. JerseyTZ uses your delivery
+        address to quote delivery and saves your contact details when you place the order.
+      </p>
+    </details>
+  );
+
+  if (quote && items.length) {
+    const deliveryName = pickup?.name ?? options.rates.find(rate => rate.id === method)?.name;
+    const address =
+      pickup?.street ??
+      [
+        draft.street,
+        draft.building,
+        wards.find(place => place.id === draft.ward)?.label,
+        districts.find(place => place.id === draft.district)?.label,
+        regions.find(place => place.id === draft.region)?.label,
+      ]
+        .filter(Boolean)
+        .join(', ');
+
+    return (
+      <div className="shell checkout-shell post-page">
+        <div className="post-heading">
+          <h1 ref={reviewHeading} tabIndex={-1}>
+            Review &amp; payment
+          </h1>
+          <p>Review your delivery quote and order total.</p>
+        </div>
+        <div className="post-split post-live-payment">
+          <OrderSummary items={items} totals={totals} delivery={delivery} quoted />
+          <form className="post-stack" onSubmit={event => void submit(event)}>
+            <section className="post-section">
+              <h2>Contact and delivery</h2>
+              <div className="post-meta">
+                <div>
+                  <span>Contact</span>
+                  <strong>
+                    {draft.firstName} {draft.lastName}
+                  </strong>
+                  <p>
+                    {draft.phone} · {draft.email}
+                  </p>
+                </div>
+                <div>
+                  <span>{deliveryName ?? 'Delivery'}</span>
+                  <strong>{address}</strong>
+                  <p>{formatPrice(quote.deliveryTzs)}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="checkout-link"
+                disabled={busy}
+                onClick={() => {
+                  setError('');
+                  setQuote(undefined);
+                }}
+              >
+                Edit details or refresh quote
+              </button>
+            </section>
+            <section className="post-section">
+              <h2>Payment method</h2>
+              <p>
+                Online payment is currently unavailable. You can place your order with payment
+                pending.
+              </p>
+            </section>
+            {error && (
+              <p className="checkout-alert" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="post-actions">
+              <div className="checkout-action-total">
+                <span>Quoted total</span>
+                <strong>{formatPrice(quote.totalTzs)}</strong>
+              </div>
+              <button className="shopping-primary" type="submit" disabled={busy}>
+                {busy ? 'Placing order…' : 'Place order'}{' '}
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </div>
+          </form>
+        </div>
+        {draftPrivacy}
+      </div>
+    );
+  }
+
   return (
     <div className="shell checkout-shell checkout-page">
       <div className="checkout-title">
         <h1>Checkout</h1>
+        {items.length > 0 && (
+          <p>
+            {accountAddresses ? 'Account checkout' : 'Guest checkout'}{' '}
+            <span aria-hidden="true">·</span> Tanzania
+            {!accountAddresses && (
+              <>
+                {' '}
+                <Link
+                  className="checkout-link checkout-account-link"
+                  href={authHref('login', '/checkout')}
+                >
+                  Sign in
+                </Link>
+              </>
+            )}
+          </p>
+        )}
       </div>
       {commerceError && (
         <p className="checkout-alert" role="alert">
@@ -217,17 +342,21 @@ export function LiveCheckout() {
         </p>
       )}
       {!ready || !draftReady ? (
-        <p role="status">Loading checkout…</p>
+        <p className="checkout-loading" role="status">
+          Loading your checkout…
+        </p>
       ) : !items.length ? (
         <section className="checkout-empty">
-          <h2>Your bag is empty</h2>
+          <ShoppingBag size={29} strokeWidth={1.5} aria-hidden="true" />
+          <h2>Your bag is empty.</h2>
+          <p>Add a jersey to your bag to start checkout.</p>
           <Link className="shopping-primary" href="/shop">
-            Explore Jerseys
+            Explore Jerseys <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </section>
       ) : (
         <div className="checkout-layout">
-          <OrderSummary items={items} totals={totals} delivery={delivery} quoted={!!quote} />
+          <OrderSummary items={items} totals={totals} delivery={delivery} />
           <form className="checkout-form" onSubmit={event => void submit(event)}>
             <section className="checkout-section">
               <h2>Contact information</h2>
@@ -325,12 +454,27 @@ export function LiveCheckout() {
                     autoComplete="address-line1"
                   />
                   <DraftField
-                    name="instructions"
-                    label="Delivery instructions"
-                    value={draft.instructions}
-                    onChange={value => update('instructions', value)}
-                    multiline
+                    name="building"
+                    label="Building or house"
+                    value={draft.building}
+                    onChange={value => update('building', value)}
+                    autoComplete="address-line2"
                   />
+                  <DraftField
+                    name="landmark"
+                    label="Nearby landmark"
+                    value={draft.landmark}
+                    onChange={value => update('landmark', value)}
+                  />
+                  <div className="checkout-field-wide">
+                    <DraftField
+                      name="instructions"
+                      label="Delivery instructions"
+                      value={draft.instructions}
+                      onChange={value => update('instructions', value)}
+                      multiline
+                    />
+                  </div>
                 </div>
               </section>
             )}
@@ -365,36 +509,24 @@ export function LiveCheckout() {
             </section>
             <section className="checkout-section checkout-review">
               <h2>Order review</h2>
-              {quote && (
-                <div className="checkout-action-total">
-                  <span>Quoted total</span>
-                  <strong>{formatPrice(quote.totalTzs)}</strong>
-                </div>
-              )}
+              <div className="checkout-action-total">
+                <span>Estimated total</span>
+                <strong>{formatPrice(totals.total)}</strong>
+              </div>
               {error && (
                 <p className="checkout-error" role="alert">
                   {error}
                 </p>
               )}
               <button className="shopping-primary" type="submit" disabled={busy}>
-                {busy ? 'Please wait…' : quote ? 'Place order' : 'Review quote'}{' '}
+                {busy ? 'Getting quote…' : 'Review quote'}{' '}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
-              {quote && (
-                <button
-                  className="checkout-link"
-                  type="button"
-                  onClick={() => setQuote(undefined)}
-                  disabled={busy}
-                >
-                  Refresh quote
-                </button>
-              )}
-              <p className="checkout-help">Orders are placed with payment pending.</p>
             </section>
           </form>
         </div>
       )}
+      {draftPrivacy}
     </div>
   );
 }

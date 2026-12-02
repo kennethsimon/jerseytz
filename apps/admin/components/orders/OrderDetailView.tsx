@@ -19,6 +19,7 @@ import {
   type ReturnReason,
 } from '../../lib/orders/model';
 import { Amount, ConfirmDialog, Field, PageHeading, Section, Thumbnail } from '../catalogue/Controls';
+import { OrderDetailLayout } from './OrderDetailLayout';
 import { Drawer } from '../inventory/InventoryShell';
 import {
   FulfillmentStatusBadge,
@@ -98,8 +99,7 @@ export function OrderDetailView({ orderId, initialOrders, initialInventory, init
       <a className="catalog-link" href={trackingHref} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>Customer tracking <ArrowUpRight size={13} style={{ display: 'inline' }} /></a>
     </div>
 
-    <div className="catalog-editor-grid">
-      <div className="catalog-form-main">
+    <OrderDetailLayout main={<>
         <Section title="Order items" description="Historical product snapshots recorded when this order was placed.">
           <div className="admin-table-scroll">
             <table className="admin-table catalog-table" style={{ minWidth: 620 }}>
@@ -174,9 +174,7 @@ export function OrderDetailView({ orderId, initialOrders, initialInventory, init
             </li>)}
           </ul>
         </Section>
-      </div>
-
-      <aside className="catalog-form-side">
+    </>} sidebar={<>
         <Section title="Customer">
           <dl className="inv-dl" style={{ gridTemplateColumns: '1fr' }}>
             <div><dt>Name</dt><dd>{customerFullName(order.customer)} {order.customer.isGuest ? '(Guest)' : ''}</dd></div>
@@ -207,8 +205,7 @@ export function OrderDetailView({ orderId, initialOrders, initialInventory, init
             {order.notes.map(n => <div key={n.id} className="ord-note">{n.text}<small>{n.author} · {formatDateTime.format(new Date(n.at))}</small></div>)}
           </div>
         </Section>
-      </aside>
-    </div>
+    </>} />
 
     {payOpen && <ConfirmDialog
       title="Record manual development payment"

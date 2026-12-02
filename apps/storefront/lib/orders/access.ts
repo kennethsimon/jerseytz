@@ -1,4 +1,8 @@
 import 'server-only';
+import { cookies } from 'next/headers';
+import { accountOrder } from '../account/service';
+import type { CommerceOrder } from '../commerce-api';
+import { catalogueApiBase } from '../local-catalogue';
 import type { PaymentAttempt } from '../checkout/payment-provider';
 import type { Order } from './model';
 
@@ -51,4 +55,18 @@ export async function readProtectedPayment(
   if (!service) return null;
   const access = await service.resolveAccess(reference);
   return access ? service.readPayment(reference, access) : null;
+}
+
+export async function readLiveOrderByReference(reference: string): Promise<Order | null> {
+  if (!/^JTZ-[0-9A-F]{20}$/i.test(reference)) return null;
+  const cookie = (await cookies()).toString();
+  const response = await fetch(
+    catalogueApiBase() + '/api/v1/orders/tracking?' + new URLSearchParams({ reference }),
+    {
+      headers: { Cookie: cookie },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    },
+  ).catch(() => null);
+  return response?.ok ? accountOrder((await response.json()) as CommerceOrder) : null;
 }

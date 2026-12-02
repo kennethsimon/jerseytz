@@ -4,6 +4,7 @@ import { readLocalCheckoutConfiguration } from '../../lib/checkout/local-config'
 import { LiveCheckout } from '../../components/checkout/LiveCheckout';
 import { usesCatalogueApi } from '../../lib/local-catalogue';
 import './checkout.css';
+import '../(orders)/post-checkout.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Checkout | JerseyTZ', robots: { index: false } };

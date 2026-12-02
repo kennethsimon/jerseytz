@@ -1,7 +1,8 @@
 import {
-  LiveCommerceWorkspace,
-  type LiveRecord,
-} from '../../../../../components/orders/LiveCommerceWorkspace';
+  LiveOrderDetail,
+  type LiveOrderDetailRecord,
+} from '../../../../../components/orders/LiveOrderDetail';
+import { PageHeading } from '../../../../../components/catalogue/Controls';
 import { readCommerceAdmin } from '../../../../../lib/orders/backend';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -12,16 +13,28 @@ export const metadata: Metadata = { title: 'Order details' };
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const live = await readCommerceAdmin<LiveRecord>('orders/' + encodeURIComponent(id));
-  if (live.live)
+  const live = await readCommerceAdmin<LiveOrderDetailRecord>('orders/' + encodeURIComponent(id));
+  if (live.live) {
+    if (live.error) return (
+      <div className="inv-stack">
+        <PageHeading title="Order details" back={{ href: '/admin/orders', label: 'Orders' }} />
+        <p className="catalog-feedback catalog-alert" role="alert">{live.error}</p>
+      </div>
+    );
+    if (!live.value) notFound();
+    const permissions = new Set(live.permissions);
     return (
-      <LiveCommerceWorkspace
-        area="orders"
-        records={live.value ? [live.value] : []}
-        error={live.error}
-        details
+      <LiveOrderDetail
+        key={id}
+        order={live.value}
+        asOf={Date.now()}
+        canCancel={permissions.has('orders.cancel')}
+        canCreateFulfillment={permissions.has('fulfillment.prepare')}
+        canViewFulfillment={permissions.has('fulfillment.read')}
+        canViewPrinting={permissions.has('personalization.read')}
       />
     );
+  }
   const { orders, inventory, catalogue, assets, storefront } = await readOrdersWorkspace();
   if (!orders.orders.some(o => o.id === id)) notFound();
   return (

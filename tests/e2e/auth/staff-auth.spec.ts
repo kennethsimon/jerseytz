@@ -81,6 +81,98 @@ test.describe('Phase 12.2 — Administrative Staff Login, TOTP MFA, Invitations 
     expect(staffSid?.httpOnly).toBe(true);
     expect(staffSid?.sameSite).toBe('Strict');
 
+    await test.step('Open authenticated dashboard sections without falling back to preview data', async () => {
+      const sections = [
+        ['customers', 'Customers'],
+        ['delivery', 'Delivery'],
+        ['payments', 'Payments'],
+        ['discounts', 'Discounts'],
+        ['marketing', 'Campaigns'],
+        ['storefront', 'Storefront Content'],
+        ['analytics', 'Analytics'],
+        ['reports', 'Reports'],
+        ['support', 'Customer Support'],
+      ];
+      for (const [path, title] of sections) {
+        const response = await page.goto('/admin/' + path);
+        expect(response?.status(), path).toBe(200);
+        await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+        if (path === 'delivery' || path === 'storefront') {
+          const links = page
+            .locator('.catalog-section')
+            .filter({ has: page.getByRole('heading', { name: 'Available workspaces' }) });
+          await expect(
+            links.getByRole('link', {
+              name: path === 'delivery' ? 'Shipments' : 'Media library',
+            }),
+          ).toBeVisible();
+        } else {
+          await expect(page.getByRole('heading', { name: 'Workspace pending' })).toBeVisible();
+        }
+      }
+    });
+
+    await test.step('Show and cancel a live order from the restored details layout', async () => {
+      const csrf = ownerCookies.find(cookie => cookie.name === 'jtz_staff_csrf')!.value;
+      const headers = { Origin: 'http://127.0.0.1:3101', 'X-CSRF-Token': csrf };
+      const options = await context.request.get(
+        `${apiOrigin}/api/v1/delivery/options?region=07&district=07-01`,
+      );
+      expect(options.ok()).toBeTruthy();
+      const { rates } = await options.json();
+      const draft = await context.request.post(`${apiOrigin}/api/v1/admin/orders/drafts`, {
+        headers,
+        data: {
+          source: 'phone',
+          contact: {
+            name: 'Order Review Shopper',
+            email: 'review@example.test',
+            phone: '0712345678',
+          },
+          items: [{ variantId: 'e2e-argentina-m', quantity: 1 }],
+          selection: {
+            version: 0,
+            rateId: rates[0].id,
+            destination: {
+              region: '07',
+              district: '07-01',
+              ward: '07-01-152-14',
+              street: 'Review test street',
+            },
+          },
+        },
+      });
+      expect(draft.ok(), await draft.text()).toBeTruthy();
+      const { id: draftId } = await draft.json();
+      const converted = await context.request.post(
+        `${apiOrigin}/api/v1/admin/orders/drafts/${draftId}/convert`,
+        {
+          headers: { ...headers, 'Idempotency-Key': randomUUID() },
+        },
+      );
+      expect(converted.ok(), await converted.text()).toBeTruthy();
+      const order = await converted.json();
+      await page.goto('/admin/orders/' + order.id);
+      await expect(page.getByRole('heading', { name: 'Order #' + order.reference })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Order items' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Financial summary' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Order timeline' })).toBeVisible();
+      await expect(page.getByText('Order Review Shopper')).toBeVisible();
+      const screenshots = process.env.COMMERCE_SCREENSHOT_DIR;
+      if (screenshots) {
+        mkdirSync(screenshots, { recursive: true });
+        await page.screenshot({ path: join(screenshots, 'order-details-desktop.png') });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(page.getByRole('heading', { name: 'Delivery information' })).toBeVisible();
+        await page.screenshot({ path: join(screenshots, 'order-details-mobile.png') });
+        await page.setViewportSize({ width: 1440, height: 900 });
+      }
+      await page.getByRole('button', { name: 'Cancel order' }).click();
+      await page.getByRole('button', { name: 'Confirm cancellation' }).click();
+      await expect(page.getByText('Order cancelled.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Cancel order' })).toHaveCount(0);
+    });
+
     await test.step('Create live stock and receive a partial transfer through the admin', async () => {
       const csrf = ownerCookies.find(cookie => cookie.name === 'jtz_staff_csrf')?.value;
       expect(csrf).toBeTruthy();

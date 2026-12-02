@@ -931,12 +931,59 @@ export class CommerceService {
         };
   }
 
-  adminOrders(staff: StaffScope, id?: string) {
+  adminOrders(staff: StaffScope) {
     return this.prisma.commerceOrder.findMany({
-      where: { ...this.scope(staff), id },
+      where: this.scope(staff),
       orderBy: { createdAt: 'desc' },
-      take: id ? 1 : 100,
+      take: 100,
       include: { ...orderContents, location: { select: { name: true, code: true } } },
+    });
+  }
+
+  adminOrder(staff: StaffScope, id: string) {
+    return this.prisma.commerceOrder.findFirst({
+      where: { ...this.scope(staff), id },
+      select: {
+        id: true,
+        reference: true,
+        createdAt: true,
+        status: true,
+        paymentState: true,
+        paymentReference: true,
+        subtotalTzs: true,
+        printingTzs: true,
+        deliveryTzs: true,
+        totalTzs: true,
+        deliveryMethod: true,
+        contact: true,
+        customerId: true,
+        destination: true,
+        location: { select: { name: true } },
+        draft: { select: { id: true } },
+        items: {
+          select: {
+            id: true,
+            title: true,
+            size: true,
+            sku: true,
+            edition: true,
+            image: true,
+            quantity: true,
+            unitPriceTzs: true,
+            unitPrintingTzs: true,
+            printing: true,
+            shipmentId: true,
+            shipment: { select: { status: true } },
+            reservation: { select: { status: true, expiresAt: true } },
+            printingJob: { select: { id: true, status: true } },
+          },
+        },
+        shipments: { select: { id: true, status: true, carrier: true, tracking: true } },
+        events: {
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, kind: true, createdAt: true, public: true },
+        },
+      },
     });
   }
 

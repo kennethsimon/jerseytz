@@ -276,7 +276,7 @@ export class AdminCommerceController {
     @CurrentStaff() principal: ResolvedAuthenticatedStaff,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const [order] = await this.commerce.adminOrders(principal.staff, id);
+    const order = await this.commerce.adminOrder(principal.staff, id);
     if (!order) throw new NotFoundException('Order not found.');
     return order;
   }

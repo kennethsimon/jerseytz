@@ -177,7 +177,14 @@ test.describe('Storefront smoke, shopping journey, responsive & accessibility', 
     await page.getByLabel('Street or area').fill('Browser test street');
     await page.getByRole('radio', { name: /Browser delivery/i }).check();
     await page.getByRole('button', { name: 'Review quote' }).click();
+    await expect(page.getByRole('heading', { name: 'Review & payment' })).toBeVisible();
+    await expect(
+      page.getByText('Online payment is currently unavailable.', { exact: false }),
+    ).toBeVisible();
     await expect(page.getByText('Quoted total').last()).toBeVisible();
+    await page.getByRole('link', { name: 'Draft privacy' }).click();
+    await expect(page.getByText('This tab remembers your region', { exact: false })).toBeVisible();
+    await page.locator('#checkout-privacy summary').click();
     const commerceScreenshots = process.env.COMMERCE_SCREENSHOT_DIR;
     if (commerceScreenshots) {
       mkdirSync(commerceScreenshots, { recursive: true });
@@ -185,12 +192,15 @@ test.describe('Storefront smoke, shopping journey, responsive & accessibility', 
     }
     await page.getByRole('button', { name: 'Place order' }).click();
     await expect(page).toHaveURL(/checkout\/placed\//);
-    await expect(page.getByText('Payment pending')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your order is pending.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your jerseys' })).toBeVisible();
     if (commerceScreenshots) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: resolve(commerceScreenshots, 'confirmation-mobile.png') });
     }
     const reference = await page.getByText(/^JTZ-[0-9A-F]{20}$/).textContent();
+    await page.goto('/order-confirmation/' + reference);
+    await expect(page.getByRole('heading', { name: 'Your order is pending.' })).toBeVisible();
     const trackingPath = '/track-order/' + reference;
     await page.goto(trackingPath);
     await expect(page.getByText(reference!, { exact: false }).first()).toBeVisible();
