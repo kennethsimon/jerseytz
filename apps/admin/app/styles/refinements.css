@@ -284,3 +284,42 @@ a.admin-nav-link:not([aria-current]):hover { background: var(--admin-dim); color
   .admin-profile[open] .admin-profile-menu { animation: none; }
   .admin-nav-link, .admin-sidebar-account, .admin-top-search { transition: none; }
 }
+
+
+/* Phase 12.5.3.3 — product catalogue and editor */
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-table-panel { border-radius: 12px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-tabs { gap: 22px; padding-inline: 20px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-tabs button { min-height: 50px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-toolbar { padding: 16px 20px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-search { width: min(100%, 520px); background: var(--admin-white); }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-filters { padding: 12px 20px 16px; background: var(--admin-surface); border-block: 1px solid var(--admin-line); margin: 0 0 12px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-table :is(th,td) { padding-block: 12px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-thumb { width: 48px; height: 48px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-surface); }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-row-name { gap: 12px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-row-name small { margin-top: 4px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-bulk { padding: 12px 20px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-pagination { padding: 14px 20px; }
+.catalog-listing:has(.catalog-tabs[aria-label="Product statuses"]) .catalog-empty { min-height: 260px; }
+.catalog-editor-grid:has(.catalog-variants), .catalog-editor-grid:has(.catalog-variant-toolbar) { gap: 20px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-section { padding: 24px; gap: 16px; border-radius: 12px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-section header { padding-bottom: 4px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-field :is(input:not([type=checkbox], [type=radio]),select,textarea) { min-height: 40px; padding-inline: 11px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-drop { min-height: 130px; justify-content: center; padding: 20px; border-radius: 10px; text-align: center; flex-direction: column; gap: 8px; transition: background 150ms ease, border-color 150ms ease; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-drop:hover { background: var(--admin-dim); border-color: var(--admin-secondary); }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-drop .catalog-link { text-decoration: underline; text-underline-offset: 3px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-media-list li { padding-block: 14px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-media-list .catalog-thumb { width: 64px; height: 64px; border: 1px solid var(--admin-line); border-radius: 8px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-variant-toolbar { justify-content: flex-start; gap: 8px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-variant-scroll { margin-inline: 0; border: 1px solid var(--admin-line); border-radius: 8px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-variants input:not([type=checkbox]) { min-height: 36px; }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-cost { padding: 12px; border-radius: 8px; background: var(--admin-surface); }
+.catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-seo-preview { padding: 16px; border-radius: 8px; }
+@media (max-width: 780px) {
+  .catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-section { padding: 16px; }
+  .catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-form-side { grid-template-columns: minmax(0,1fr); grid-row: auto; }
+  .catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-media-list li { grid-template-columns: auto minmax(0,1fr); }
+  .catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-media-list li > .catalog-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-drop { transition: none; }
+}
