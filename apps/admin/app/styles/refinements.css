@@ -230,3 +230,57 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-overview .admin-workflow-links a { transition: none; }
 }
+
+
+/* Phase 12.5.3.2 — shared navigation chrome */
+.admin-sidebar { background: #fafafa; }
+.admin-sidebar-brand { border-bottom: 0; padding-block: 20px 12px; }
+.admin-sidebar .admin-navigation { flex: 1; padding-block: 8px 16px; }
+.admin-brand-mark { border-radius: 9px; }
+.admin-brand-name strong { letter-spacing: -.035em; }
+.admin-nav-heading { padding-inline: 10px; font-size: 11px; font-weight: 650; }
+.admin-nav-group ul { gap: 3px; }
+.admin-nav-link { min-height: 37px; padding-inline: 10px; gap: 10px; transition: background var(--admin-motion-fast), color var(--admin-motion-fast); }
+.admin-nav-link svg { stroke-width: 1.75; }
+.admin-nav-link[aria-current="page"] { background: #f9e9ed; color: var(--admin-red-text); }
+.admin-nav-link[aria-current="page"]::before { display: none; }
+a.admin-nav-link[aria-current="page"]:hover { background: #f6e0e6; }
+a.admin-nav-link:not([aria-current]):hover { background: var(--admin-dim); color: var(--admin-ink); }
+.admin-sidebar-bottom { padding: 10px 12px 14px; }
+.admin-sidebar-account { min-height: 48px; padding: 8px; border-radius: 8px; transition: background var(--admin-motion-fast); }
+.admin-sidebar-account:hover, .admin-collapse:hover { background: var(--admin-dim); }
+.admin-sidebar-account .admin-avatar { width: 32px; height: 32px; }
+.admin-sidebar-account strong { line-height: 1.4; }
+.admin-top { background: var(--admin-white); }
+.admin-top-start { flex: 1; }
+.admin-top-actions { flex-shrink: 0; gap: 8px; }
+.admin-breadcrumb { font-size: 13px; }
+.admin-top-search { gap: 10px; min-width: 210px; padding-inline: 12px 8px; background: var(--admin-surface); transition: border-color var(--admin-motion-fast), background var(--admin-motion-fast); }
+.admin-top-search:hover { background: var(--admin-white); border-color: var(--admin-line-strong); }
+.admin-top-search kbd { padding: 2px 5px; background: var(--admin-white); }
+.admin-view-store { min-height: 36px; padding-inline: 10px; border-radius: 7px; }
+.admin-view-store:hover { background: var(--admin-surface); text-decoration: none; }
+.admin-profile summary { min-height: 38px; padding-inline: 6px; }
+.admin-profile-menu { max-width: calc(100vw - 24px); padding: 12px; transform-origin: top right; }
+.admin-profile-menu :is(a, button) { border-radius: 6px; }
+.admin-profile-menu :is(a, button):hover { background: var(--admin-surface); text-decoration: none; }
+.admin-profile[open] .admin-profile-menu { animation: admin-profile-enter 160ms var(--admin-ease-enter) both; }
+@keyframes admin-profile-enter { from { opacity: 0; transform: translateY(-5px) scale(.98); } to { opacity: 1; transform: none; } }
+.admin-shell[data-collapsed] .admin-sidebar-brand { padding-inline: 15px; }
+.admin-shell[data-collapsed] .admin-sidebar-account { padding-inline: 0; }
+.admin-drawer .admin-navigation { flex: 1; }
+@media (max-width: 1100px) {
+  .admin-top-search { min-width: 160px; }
+  .admin-top-actions { gap: 5px; }
+}
+@media (max-width: 670px) {
+  .admin-top-search { min-width: 0; width: 38px; padding: 0; justify-content: center; }
+  .admin-top-actions { gap: 3px; }
+  .admin-breadcrumb { font-size: 12px; }
+  .admin-view-store { padding-inline: 4px; }
+  .admin-drawer .admin-nav-link { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-profile[open] .admin-profile-menu { animation: none; }
+  .admin-nav-link, .admin-sidebar-account, .admin-top-search { transition: none; }
+}
