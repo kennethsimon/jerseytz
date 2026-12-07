@@ -97,7 +97,7 @@ export function CustomersDirectory({ initialCustomers, initialOrders }: {
     setPage(1);
   }
 
-  return <div className="catalog-listing">
+  return <div className="catalog-listing crm-workspace">
     <PageHeading
       title="Customers"
       description="Manage customer relationships, purchase history and preferences."
@@ -137,7 +137,7 @@ export function CustomersDirectory({ initialCustomers, initialOrders }: {
       <div className="catalog-toolbar">
         <label className="catalog-search">
           <Search size={16} aria-hidden="true" />
-          <input type="search" value={query} placeholder="Search name, phone, email, customer ref or order ref" onChange={e => { setQuery(e.target.value); setPage(1); }} />
+          <input type="search" aria-label="Search customers" value={query} placeholder="Search name, phone, email, customer ref or order ref" onChange={e => { setQuery(e.target.value); setPage(1); }} />
         </label>
         <button type="button" className="catalog-button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
           <SlidersHorizontal size={15} />Filters{activeChips.length > 0 && ` · ${activeChips.length}`}
@@ -172,7 +172,7 @@ export function CustomersDirectory({ initialCustomers, initialOrders }: {
         <button type="button" className="catalog-link" onClick={() => setSelected([])}>Clear</button>
       </div>}
 
-      {shown.length ? <div className="admin-table-scroll catalog-scroll">
+      {shown.length ? <div className="admin-table-scroll catalog-scroll" role="region" aria-label="Customer directory, scrollable table" tabIndex={0}>
         <table className="admin-table catalog-table">
           <thead><tr>
             <th><input type="checkbox" aria-label="Select visible customers" checked={shown.every(e => validSelected.includes(e.customer.id))}
