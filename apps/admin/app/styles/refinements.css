@@ -179,3 +179,54 @@
 @media (max-width: 440px) {
   .admin-kpi-currency { display: block; margin-bottom: 2px; font-size: var(--admin-type-caption); }
 }
+
+
+/* Phase 12.5.3.1 — overview only; keep operational workspaces unchanged. */
+.admin-overview {
+  max-width: 1500px;
+  margin-inline: auto;
+}
+.admin-overview .admin-page-heading { margin-bottom: 28px; }
+.admin-overview .admin-page-heading h1 { font-size: clamp(28px, 2.5vw, 36px); }
+.admin-overview .admin-metrics { gap: 0; border: 1px solid var(--admin-line); border-radius: 12px; overflow: hidden; }
+.admin-overview .admin-metric { border: 0; border-radius: 0; padding: 20px; }
+.admin-overview .admin-metric + .admin-metric { border-inline-start: 1px solid var(--admin-line); }
+.admin-overview .admin-metric h2 { gap: 8px; }
+.admin-overview .admin-metric h2 svg { flex-shrink: 0; }
+.admin-overview .admin-metric > p { margin-block: 16px 12px; font-size: clamp(21px, 2vw, 32px); }
+.admin-overview .admin-panel { border-radius: 12px; }
+.admin-overview .admin-panel-heading { padding: 22px 24px 18px; }
+.admin-overview .admin-panel-heading p { margin-top: 5px; }
+.admin-overview .admin-split { align-items: start; gap: 20px; }
+.admin-overview .admin-chart { height: 260px; margin-inline: 16px 24px; }
+.admin-overview .admin-chart-grid { stroke-dasharray: 3 4; }
+.admin-overview .admin-chart-y, .admin-overview .admin-chart-x { font-size: 11px; }
+.admin-overview .admin-attention { padding-inline: 24px; }
+.admin-overview .admin-attention li { padding-block: 16px; }
+.admin-overview .admin-attention :is(strong, a) { font-size: 13px; }
+.admin-overview .admin-attention p { margin-top: 4px; line-height: 1.5; }
+.admin-overview .admin-workflow-links { gap: 0; }
+.admin-overview .admin-workflow-links a { border: 0; border-bottom: 1px solid var(--admin-line); border-radius: 0; min-height: 54px; padding-inline: 8px; transition: background var(--admin-motion-fast) var(--admin-ease); }
+.admin-overview .admin-workflow-links li:last-child a { border-bottom: 0; }
+.admin-overview .admin-workflow-links a span { gap: 12px; font-weight: 500; }
+.admin-overview .admin-workflow-links a span svg { color: var(--admin-secondary); }
+.admin-live-overview .admin-stock-kpis { gap: 0; border: 1px solid var(--admin-line); border-radius: 10px; overflow: hidden; }
+.admin-live-overview .admin-stock-kpis > div { border: 0; border-radius: 0; padding: 18px; box-shadow: 1px 0 var(--admin-line), 0 1px var(--admin-line); }
+.admin-live-overview .admin-stock-kpis dd strong { font-weight: var(--admin-weight-heading); }
+.admin-live-overview .admin-live-access { background: var(--admin-surface); }
+@media (max-width: 1000px) {
+  .admin-overview .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-overview .admin-metric:nth-child(3) { border-inline-start: 0; }
+  .admin-overview .admin-metric:nth-child(n+3) { border-top: 1px solid var(--admin-line); }
+  .admin-overview .admin-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 670px) {
+  .admin-overview .admin-metric { padding: 14px; }
+  .admin-overview .admin-panel-heading { padding: 16px; flex-wrap: wrap; }
+  .admin-overview .admin-chart { height: 190px; margin-inline: 8px 16px; }
+  .admin-overview .admin-attention { padding-inline: 16px; }
+  .admin-live-overview .admin-stock-kpis > div { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-overview .admin-workflow-links a { transition: none; }
+}
