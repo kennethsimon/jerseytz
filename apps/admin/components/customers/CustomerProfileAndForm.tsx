@@ -71,7 +71,7 @@ export function CustomerForm({ initialCustomers, catalogue, existing }: {
     if (res.ok && res.meta?.customerId) router.push(`/admin/customers/${res.meta.customerId}`);
   }
 
-  return <div className="inv-stack">
+  return <div className="inv-stack crm-workspace">
     <PageHeading
       title={existing ? `Edit ${customerDisplayName(existing)}` : 'Create customer'}
       description="Tanzanian phone numbers are normalized to +255 format. Potential duplicates are flagged before saving."
@@ -181,7 +181,7 @@ export function CustomerDetailView({ customerId, initialCustomers, initialOrders
   const natName = catalogue.teams.find(t => t.id === customer.preferences.favouriteNationalTeamId)?.name;
   const brandName = catalogue.brands.find(b => b.id === customer.preferences.preferredBrandId)?.name;
 
-  return <div className="inv-stack">
+  return <div className="inv-stack crm-workspace">
     <PageHeading
       title={customerDisplayName(customer)}
       description={`${customer.reference} · ${customer.type === 'registered' ? 'Registered account' : 'Guest contact'} · Customer since ${formatDateTime.format(new Date(customer.createdAt))}`}
