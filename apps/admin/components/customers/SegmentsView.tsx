@@ -67,7 +67,7 @@ export function SegmentsListing({ initialCustomers, initialOrders, catalogue }: 
     setBuilderOpen(true);
   }
 
-  return <div className="inv-stack">
+  return <div className="inv-stack crm-workspace">
     <PageHeading
       title="Customer segments"
       description="Group customers dynamically by purchase behaviour, location, tags, and support activity."
@@ -175,7 +175,7 @@ export function SegmentDetailView({ segmentId, initialCustomers, initialOrders, 
   const totalRevenue = matches.reduce((sum, c) => sum + computeCustomerStats(c, initialOrders.orders, initialOrders.returns).totalNetSpent, 0);
   const totalOrders = matches.reduce((sum, c) => sum + computeCustomerStats(c, initialOrders.orders, initialOrders.returns).totalOrders, 0);
 
-  return <div className="inv-stack">
+  return <div className="inv-stack crm-workspace">
     <PageHeading
       title={segment.name}
       description={segment.description || `${segment.kind} segment · Match ${segment.match.toUpperCase()}`}
