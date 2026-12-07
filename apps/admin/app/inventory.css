@@ -130,3 +130,52 @@
   .inv-dl { grid-template-columns: 1fr; }
   .inv-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* Phase 12.5.3.5 — inventory workspace presentation. */
+.inv-subnav { gap: 24px; scrollbar-width: thin; }
+.inv-subnav a { min-height: 46px; transition: color var(--admin-motion-fast) var(--admin-ease); }
+.inv-subnav a[aria-current="page"] { font-weight: var(--admin-weight-heading); }
+.inv-subnav-badge { font-size: 11px; padding: 2px 7px; }
+.inv-summary { gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.inv-stat { min-width: 0; padding: 18px; border-radius: 10px; gap: 8px; align-content: start; }
+.inv-stat dt { font-size: var(--admin-type-label); font-weight: var(--admin-weight-medium); }
+.inv-stat dd { font-size: clamp(24px, 2.1vw, 32px); font-weight: var(--admin-weight-heading); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.inv-stat dd.inv-stat-sub, .inv-stat small { font-size: var(--admin-type-caption); line-height: 1.5; letter-spacing: normal; }
+.inv-num, .inv-delta { font-variant-numeric: tabular-nums; }
+.inv-group-row { background: var(--admin-surface); }
+.inv-group-toggle { min-height: 32px; gap: 10px; }
+.inv-group-toggle:hover { color: var(--admin-red-text); }
+.inv-drawer { width: min(100vw, 540px); box-shadow: var(--admin-shadow); color: var(--admin-ink); }
+.inv-drawer-inner { grid-template-rows: auto minmax(0, 1fr) auto; }
+.inv-drawer-header { padding: 20px 24px; }
+.inv-drawer-body { padding: 24px; gap: 20px; min-width: 0; overscroll-behavior: contain; }
+.inv-drawer-body > .catalog-muted { font-size: var(--admin-type-label); line-height: 1.65; overflow-wrap: anywhere; }
+.inv-drawer-body .catalog-actions { justify-content: flex-start; }
+.inv-drawer-footer { padding: 16px 24px max(16px, env(safe-area-inset-bottom)); flex-wrap: wrap; background: var(--admin-white); }
+.inv-drawer-footer .catalog-button { min-height: 42px; }
+.inv-dl { gap: 16px; }
+.inv-dl div { min-width: 0; gap: 6px; }
+.inv-dl dt { font-size: var(--admin-type-caption); font-weight: var(--admin-weight-medium); }
+.inv-dl dd { font-size: var(--admin-type-body); font-weight: var(--admin-weight-action); overflow-wrap: anywhere; }
+.inv-progress { height: 8px; }
+.inv-count-input, .inv-notes-input { min-height: 38px; border-color: var(--admin-line-strong); border-radius: var(--admin-radius-control); padding: 8px 10px; }
+.inv-count-input:disabled, .inv-notes-input:disabled { background: var(--admin-surface); }
+.inv-col-popover { min-width: 210px; padding: 12px; border-radius: 10px; box-shadow: var(--admin-shadow); gap: 10px; }
+.inv-preview-table { min-width: 560px; font-size: var(--admin-type-label); }
+.inv-preview-table thead { background: var(--admin-surface); }
+.inv-preview-table :is(th,td) { padding: 10px 12px; }
+.inv-preview-table th { font-weight: var(--admin-weight-action); }
+.inv-preview-table td.inv-num { text-align: right; }
+@media (max-width: 640px) {
+  .inv-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .inv-stat { padding: 14px; }
+  .inv-subnav { gap: 18px; }
+  .inv-drawer-header, .inv-drawer-body { padding: 16px; }
+  .inv-drawer-footer { padding-inline: 16px; }
+  .inv-drawer-footer .catalog-button { flex: 1 1 auto; }
+  .inv-count-input, .inv-notes-input { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-subnav a, .inv-progress > span { transition: none; }
+}
