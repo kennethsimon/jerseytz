@@ -323,3 +323,42 @@ a.admin-nav-link:not([aria-current]):hover { background: var(--admin-dim); color
 @media (prefers-reduced-motion: reduce) {
   .catalog-editor-grid:has(.catalog-variant-toolbar) .catalog-drop { transition: none; }
 }
+
+
+/* Phase 12.5.3.6 — CRM and support, scoped to existing preview workspaces. */
+.crm-workspace { min-width: 0; }
+.crm-workspace.inv-stack { gap: 20px; }
+.crm-workspace > .inv-subnav { margin-bottom: 0; }
+.crm-workspace .catalog-table-panel, .crm-workspace .catalog-section { border-radius: 12px; }
+.crm-workspace .catalog-tabs { gap: 22px; padding-inline: 20px; }
+.crm-workspace .catalog-tabs button { min-height: 48px; }
+.crm-workspace .catalog-toolbar { padding: 16px 20px; }
+.crm-workspace .catalog-search { width: min(100%, 520px); }
+.crm-workspace .catalog-filters { margin: 0 0 12px; padding: 14px 20px; background: var(--admin-surface); border-block: 1px solid var(--admin-line); }
+.crm-workspace .catalog-table :is(th,td) { padding-block: 13px; }
+.crm-workspace .catalog-table small { line-height: 1.7; overflow-wrap: anywhere; }
+.crm-workspace .catalog-pagination { padding: 14px 20px; }
+.crm-workspace .catalog-editor-grid { gap: 20px; }
+.crm-workspace .catalog-section { padding: 22px; gap: 16px; }
+.crm-workspace .catalog-form-side .catalog-section { padding: 18px; }
+.crm-workspace .catalog-picker-row { padding-block: 12px; overflow-wrap: anywhere; }
+.crm-workspace .catalog-field textarea { line-height: 1.6; }
+.crm-workspace .crm-message { background: var(--admin-surface); border-color: var(--admin-line); border-radius: 10px; padding: 16px; }
+.crm-workspace .crm-message[data-kind="customer"] { background: var(--admin-blue-bg); border-color: #d4defa; }
+.crm-workspace .crm-message[data-kind="internal-note"] { background: var(--admin-amber-bg); border-color: #e7d2ad; }
+.crm-workspace .crm-message[data-kind="system"] { border-style: dashed; }
+.crm-message-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.crm-message-heading strong { font-size: 13px; font-weight: var(--admin-weight-action); overflow-wrap: anywhere; }
+.crm-message-heading small { font-variant-numeric: tabular-nums; }
+.crm-workspace .crm-message p { font-size: var(--admin-type-body); line-height: 1.65; }
+.crm-workspace .crm-reply-input { width: 100%; min-height: 120px; resize: vertical; line-height: 1.6; }
+.crm-workspace .catalog-actions button { transition: background var(--admin-motion-fast) var(--admin-ease); }
+@media (max-width: 780px) {
+  .crm-workspace .catalog-section, .crm-workspace .catalog-form-side .catalog-section { padding: 16px; }
+  .crm-workspace .catalog-form-side { grid-template-columns: minmax(0,1fr); grid-row: auto; }
+  .crm-workspace .catalog-toolbar, .crm-workspace .catalog-filters { padding-inline: 14px; }
+  .crm-workspace .crm-reply-input { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crm-workspace .catalog-actions button { transition: none; }
+}
