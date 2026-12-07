@@ -59,7 +59,7 @@ export function SupportInbox({ initialCustomers }: { initialCustomers: Customers
 
   const active = filtered.find(t => t.id === selectedId) ?? filtered[0];
 
-  return <div className="inv-stack">
+  return <div className="inv-stack crm-workspace">
     <PageHeading
       title="Customer support"
       description="Manage inquiries, order issues, and saved response templates."
@@ -190,7 +190,7 @@ export function NewSupportTicketForm({ initialCustomers, initialOrders }: {
     if (res.ok && res.meta?.ticketId) router.push(`/admin/support/${res.meta.ticketId}`);
   }
 
-  return <div className="inv-stack">
+  return <div className="inv-stack crm-workspace">
     <PageHeading
       title="Create support ticket"
       description="Log a customer inquiry from website, WhatsApp, phone, email, Instagram, or walk-in."
@@ -251,7 +251,7 @@ export function SupportTicketDetailView({ ticketId, initialCustomers, initialOrd
     if (res.ok) setBody('');
   }
 
-  return <div className="inv-stack">
+  return <div className="inv-stack crm-workspace">
     <PageHeading
       title={`${ticket.reference} · ${ticket.subject}`}
       description={`${ticket.customerName} · ${catMap.get(ticket.category) ?? ticket.category} · Source: ${ticket.source}`}
@@ -271,8 +271,8 @@ export function SupportTicketDetailView({ ticketId, initialCustomers, initialOrd
       <div className="catalog-form-main">
         <Section title="Conversation" description="Local development conversation log (no external email, SMS, or WhatsApp delivery). Internal notes are strictly hidden from customers.">
           <div style={{ display: 'grid', gap: 10 }}>
-            {ticket.messages.map(m => <div key={m.id} className="ord-note" style={m.kind === 'internal-note' ? { background: '#fff8eb', borderColor: '#f3d9a4' } : m.kind === 'customer' ? { background: '#f4f6ff', borderColor: '#d4defa' } : undefined}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            {ticket.messages.map(m => <div key={m.id} className="ord-note crm-message" data-kind={m.kind}>
+              <div className="crm-message-heading">
                 <strong>{m.author} {m.kind === 'internal-note' ? '(Internal note — private)' : m.kind === 'customer' ? '(Customer)' : m.kind === 'system' ? '(System)' : '(Staff reply)'}</strong>
                 <small style={{ margin: 0 }}>{formatDateTime.format(new Date(m.at))}</small>
               </div>
@@ -283,8 +283,8 @@ export function SupportTicketDetailView({ ticketId, initialCustomers, initialOrd
 
         <Section title="Reply composer">
           <div className="catalog-actions" style={{ justifyContent: 'flex-start' }}>
-            <button type="button" className={`catalog-button ${replyKind === 'staff-reply' ? 'catalog-primary' : ''}`} onClick={() => setReplyKind('staff-reply')}>Customer reply</button>
-            <button type="button" className={`catalog-button ${replyKind === 'internal-note' ? 'catalog-primary' : ''}`} onClick={() => setReplyKind('internal-note')}>Internal note (private)</button>
+            <button type="button" className={`catalog-button ${replyKind === 'staff-reply' ? 'catalog-primary' : ''}`} onClick={() => setReplyKind('staff-reply')} aria-pressed={replyKind === 'staff-reply'}>Customer reply</button>
+            <button type="button" className={`catalog-button ${replyKind === 'internal-note' ? 'catalog-primary' : ''}`} onClick={() => setReplyKind('internal-note')} aria-pressed={replyKind === 'internal-note'}>Internal note (private)</button>
             <select aria-label="Insert saved response" style={{ padding: '6px 8px', border: '1px solid #d4d4d8', borderRadius: 5 }} value="" onChange={e => {
               const tpl = state.templates.find(t => t.id === e.target.value);
               if (tpl) setBody(renderSupportTemplate(tpl.body, { firstName: customer?.firstName, orderReference: ticket.orderReference, ticketReference: ticket.reference }));
@@ -293,7 +293,7 @@ export function SupportTicketDetailView({ ticketId, initialCustomers, initialOrd
               {state.templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </div>
-          <textarea rows={4} value={body} placeholder={replyKind === 'internal-note' ? 'Write a private staff note…' : 'Write a customer-visible reply (review before sending)…'} style={{ padding: 8, border: '1px solid #d4d4d8', borderRadius: 5, font: 'inherit' }} onChange={e => setBody(e.target.value)} />
+          <textarea className="crm-reply-input" aria-label={replyKind === 'internal-note' ? 'Private staff note' : 'Customer reply'} rows={4} value={body} placeholder={replyKind === 'internal-note' ? 'Write a private staff note…' : 'Write a customer-visible reply (review before sending)…'} style={{ padding: 8, border: '1px solid #d4d4d8', borderRadius: 5, font: 'inherit' }} onChange={e => setBody(e.target.value)} />
           <div className="catalog-actions" style={{ justifyContent: 'flex-start' }}>
             <button type="button" className="catalog-button catalog-primary" disabled={pending || !body.trim()} onClick={() => void send()}>
               {replyKind === 'internal-note' ? 'Add internal note' : 'Send reply'}
