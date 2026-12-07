@@ -77,3 +77,34 @@
   .ord-slip { border: 0; padding: 0; max-width: none; box-shadow: none; }
   @page { size: A4; margin: 14mm; }
 }
+
+
+/* Phase 12.5.3.4 — order detail presentation; screen only. */
+@media screen {
+  .ord-timeline { gap: 0; }
+  .ord-timeline li { position: relative; grid-template-columns: 12px minmax(0,1fr); gap: 14px; padding-bottom: 22px; border-bottom: 0; }
+  .ord-timeline li:not(:last-child)::before { content: ''; position: absolute; inset: 12px auto 0 5px; width: 1px; background: var(--admin-line-strong); }
+  .ord-dot { position: relative; width: 10px; height: 10px; margin-top: 4px; background: var(--admin-white); border: 2px solid var(--admin-secondary); }
+  .ord-timeline strong { font-weight: var(--admin-weight-action); line-height: 1.5; }
+  .ord-timeline p { margin-top: 4px; line-height: 1.6; overflow-wrap: anywhere; }
+  .ord-timeline small { margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .ord-fin { gap: 12px; font-variant-numeric: tabular-nums; }
+  .ord-fin > div { align-items: baseline; }
+  .ord-fin > div > :last-child { text-align: right; }
+  .ord-fin-total { padding-top: 14px; font-size: 17px; letter-spacing: -.025em; }
+  .ord-note { padding: 14px 16px; border-radius: 8px; line-height: 1.6; overflow-wrap: anywhere; }
+  .ord-note small { margin-top: 8px; }
+  .ord-print-preview { min-height: 240px; border-radius: 12px; background: var(--admin-surface); }
+  .ord-jersey-back { border-radius: 10px; max-width: 100%; min-width: min(190px,100%); overflow-wrap: anywhere; }
+  .ord-jersey-name { font-size: clamp(14px,2vw,18px); }
+  .ord-checklist { gap: 12px; }
+  .ord-badge-row { gap: 6px; }
+  .ord-slip { border-radius: 12px; }
+}
+@media screen and (max-width: 670px) {
+  .ord-slip { padding: 16px; }
+  .ord-slip-head { flex-wrap: wrap; }
+  .ord-slip-grid, .ord-slip-check { grid-template-columns: minmax(0,1fr); }
+  .ord-print-preview { padding: 16px; min-height: 200px; }
+  .ord-jersey-back { padding: 20px; }
+}
