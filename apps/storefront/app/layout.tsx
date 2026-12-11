@@ -15,6 +15,7 @@ import './search.css';
 import './styles/primitives.css';
 import './styles/motion.css';
 import './styles/feedback.css';
+import './styles/loading.css';
 
 const jakarta = localFont({ src: './fonts/plus-jakarta-sans.woff2', variable: '--font-jakarta', weight: '400 800', display: 'swap' });
 const interTight = localFont({ src: './fonts/inter-tight.woff2', variable: '--font-inter-tight', weight: '100 900', display: 'swap' });

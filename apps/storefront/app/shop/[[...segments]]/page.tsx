@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { Catalogue } from '../../../components/shop/Catalogue';
 import { readStoreCatalogue } from '../../../lib/local-catalogue';
 import { resolveScope } from '../../../lib/shop';
 import { editorialRoutes } from '../../../lib/storefront-config';
-import '../../shop.css';
 
 type Props = { params: Promise<{ segments?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -26,5 +24,5 @@ export default async function ShopPage({ params, searchParams }: Props) {
     permanentRedirect(scope.path + (query.size ? `?${query}` : ''));
   }
   await connection();
-  return <Catalogue scope={scope} />;
+  return null;
 }

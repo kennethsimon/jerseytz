@@ -1,5 +1,6 @@
 'use client';
 
+import { CheckoutLoading } from './CheckoutLoading';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,6 +12,8 @@ import { orderTotals } from '../../lib/bag';
 import { normalizeTanzaniaPhone } from '../../lib/checkout/model';
 import { districtsFor, regions, wardsFor } from '../../lib/checkout/tanzania';
 import { useBag } from '../bag/BagProvider';
+import { Skeleton } from '../shared/Loading';
+import { useDelayedPending } from '../shared/useDelayedPending';
 import { DraftField } from './DraftField';
 import { LocationField } from './LocationField';
 import { OrderSummary } from './OrderSummary';
@@ -29,10 +32,13 @@ type Options = {
   pickup: { id: string; name: string; street: string }[];
 };
 
+const emptyOptions: Options = { rates: [], pickup: [] };
+
 export function LiveCheckout() {
   const { items, ready, commerceError, syncCommerce } = useBag();
   const { draft, change, draftReady } = useCheckoutDraft();
-  const [options, setOptions] = useState<Options>({ rates: [], pickup: [] });
+  const [deliveryOptions, setDeliveryOptions] = useState<{ requestKey: string; options?: Options }>();
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
   const [method, setMethod] = useState('');
   const [quote, setQuote] = useState<Quote>();
   const [busy, setBusy] = useState(false);
@@ -40,7 +46,13 @@ export function LiveCheckout() {
   const [accountAddresses, setAccountAddresses] = useState<CustomerAddress[]>();
   const addresses = accountAddresses ?? [];
   const [addressId, setAddressId] = useState('');
-  const [optionsError, setOptionsError] = useState('');
+  const locationQuery = new URLSearchParams({ region: draft.region, district: draft.district }).toString();
+  const optionsRequestKey = `${optionsAttempt}:${locationQuery}`;
+  const optionsPending = deliveryOptions?.requestKey !== optionsRequestKey;
+  const options = optionsPending ? emptyOptions : deliveryOptions?.options ?? emptyOptions;
+  const optionsError = !optionsPending && !deliveryOptions?.options;
+  const showDeliverySkeleton = useDelayedPending(optionsPending);
+  const quoteRevision = useRef(0);
   const idempotency = useRef('');
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
@@ -69,6 +81,7 @@ export function LiveCheckout() {
     const address = addresses.find(row => row.id === id);
     if (!address) return;
     setMethod('');
+    quoteRevision.current++;
     setQuote(undefined);
     const { region, district, ward, street, building, landmark, instructions } = address;
     change({
@@ -86,22 +99,17 @@ export function LiveCheckout() {
 
   useEffect(() => {
     let current = true;
-    const query = new URLSearchParams({ region: draft.region, district: draft.district });
-    setOptionsError('');
-    void commerceApi<Options>('delivery/options?' + query)
+    void commerceApi<Options>('delivery/options?' + locationQuery)
       .then(result => {
-        if (current) setOptions(result);
+        if (current) setDeliveryOptions({ requestKey: optionsRequestKey, options: result });
       })
       .catch(() => {
-        if (current) {
-          setOptions({ rates: [], pickup: [] });
-          setOptionsError('Delivery options could not be loaded.');
-        }
+        if (current) setDeliveryOptions({ requestKey: optionsRequestKey });
       });
     return () => {
       current = false;
     };
-  }, [draft.region, draft.district]);
+  }, [locationQuery, optionsRequestKey]);
 
   function update(
     name:
@@ -118,6 +126,7 @@ export function LiveCheckout() {
       | 'instructions',
     value: string,
   ) {
+    quoteRevision.current++;
     setQuote(undefined);
     if (
       ['region', 'district', 'ward', 'street', 'building', 'landmark', 'instructions'].includes(
@@ -136,7 +145,7 @@ export function LiveCheckout() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || optionsPending) return;
     setError('');
     const phone = normalizeTanzaniaPhone(draft.phone);
     if (!phone || !draft.email.trim() || !draft.firstName.trim() || !draft.lastName.trim()) {
@@ -147,6 +156,7 @@ export function LiveCheckout() {
       setError('Choose an available delivery or pickup option.');
       return;
     }
+    const revision = quoteRevision.current;
     setBusy(true);
     try {
       if (quote) {
@@ -197,10 +207,13 @@ export function LiveCheckout() {
               }),
         },
       );
-      idempotency.current = crypto.randomUUID();
-      setQuote(quoted);
+      if (revision === quoteRevision.current) {
+        idempotency.current = crypto.randomUUID();
+        setQuote(quoted);
+      }
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Checkout is temporarily unavailable.');
+      if (revision === quoteRevision.current)
+        setError(failure instanceof Error ? failure.message : 'Checkout is temporarily unavailable.');
     } finally {
       setBusy(false);
     }
@@ -342,9 +355,7 @@ export function LiveCheckout() {
         </p>
       )}
       {!ready || !draftReady ? (
-        <p className="checkout-loading" role="status">
-          Loading your checkout…
-        </p>
+        <CheckoutLoading />
       ) : !items.length ? (
         <section className="checkout-empty">
           <ShoppingBag size={29} strokeWidth={1.5} aria-hidden="true" />
@@ -356,7 +367,7 @@ export function LiveCheckout() {
         </section>
       ) : (
         <div className="checkout-layout">
-          <OrderSummary items={items} totals={totals} delivery={delivery} />
+          <OrderSummary items={items} totals={totals} delivery={delivery} updating={busy ? 'Calculating your delivery quote…' : undefined} />
           <form className="checkout-form" onSubmit={event => void submit(event)}>
             <section className="checkout-section">
               <h2>Contact information</h2>
@@ -480,7 +491,8 @@ export function LiveCheckout() {
             )}
             <section className="checkout-section">
               <h2>Delivery method</h2>
-              <fieldset className="checkout-methods">
+              {optionsPending && <p className="shopping-sr-only" role="status">Loading delivery options…</p>}
+              <fieldset className="checkout-methods" aria-busy={optionsPending}>
                 <legend className="shopping-sr-only">Choose a delivery method</legend>
                 {[
                   ...options.rates.map(rate => ({ ...rate, text: formatPrice(rate.amountTzs) })),
@@ -492,6 +504,7 @@ export function LiveCheckout() {
                       name="delivery"
                       checked={method === option.id}
                       onChange={() => {
+                        quoteRevision.current++;
                         setMethod(option.id);
                         setQuote(undefined);
                       }}
@@ -503,8 +516,17 @@ export function LiveCheckout() {
                   </label>
                 ))}
               </fieldset>
-              {!options.rates.length && !options.pickup.length && (
-                <p>{optionsError || 'Select your delivery district to see available options.'}</p>
+              {showDeliverySkeleton && <div className="store-skeleton-rows" aria-hidden="true">
+                <Skeleton className="store-skeleton-field" />
+                <Skeleton className="store-skeleton-field" />
+              </div>}
+              {optionsError ? <div role="alert">
+                <p>Delivery options could not be loaded.</p>
+                <button type="button" className="checkout-link" onClick={() => setOptionsAttempt(attempt => attempt + 1)}>
+                  Try again
+                </button>
+              </div> : !optionsPending && !options.rates.length && !options.pickup.length && (
+                <p>Select your delivery district to see available options.</p>
               )}
             </section>
             <section className="checkout-section checkout-review">
@@ -518,7 +540,7 @@ export function LiveCheckout() {
                   {error}
                 </p>
               )}
-              <button className="shopping-primary" type="submit" disabled={busy}>
+              <button className="shopping-primary" type="submit" disabled={busy || optionsPending || optionsError}>
                 {busy ? 'Getting quote…' : 'Review quote'}{' '}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>

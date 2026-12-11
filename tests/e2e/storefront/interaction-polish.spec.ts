@@ -58,7 +58,7 @@ test('wishlist feedback replaces the previous status and cart validates size inl
   page,
 }) => {
   await page.goto('/products/argentina');
-  const save = page.locator('.pdp-save');
+  const save = page.getByRole('button', { name: 'Save Argentina' });
   await expect(save).toHaveAttribute('aria-pressed', 'false');
   await save.click();
   await expect(page.getByText('Saved to your wishlist', { exact: true })).toBeVisible();
@@ -73,12 +73,108 @@ test('a cart connection failure leaves the purchase unconfirmed @prod-smoke', as
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'storefront-prod-smoke', 'Requires the production cart API.');
+  await page.route('**/api/v1/cart', route => route.fulfill({ json: { items: [] } }));
   await page.route('**/api/v1/cart/items', route => route.abort('failed'));
   await page.goto('/products/argentina');
-  await page.locator('fieldset.pdp-options label', { hasText: /^M$/ }).click();
+  await page.locator('fieldset.pdp-options:visible label', { hasText: /^M$/ }).click();
   await page.getByRole('button', { name: 'Add to Bag' }).first().click();
   await expect(
     page.getByRole('alert').filter({ hasText: 'Couldn’t update your bag.' }),
   ).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Your Bag' })).toBeHidden();
+});
+
+const cartItem = {
+  id: 'line-1',
+  productId: 'argentina',
+  variantId: 'argentina-M',
+  slug: 'argentina',
+  name: 'Argentina',
+  size: 'M',
+  edition: 'Stadium',
+  editionId: 'stadium',
+  quantity: 1,
+  unitPrice: 65000,
+  currency: 'TZS',
+  inventory: 5,
+  issues: [],
+  priceChanged: false,
+};
+
+test('delivery option failure and retry preserve checkout contact fields @prod-smoke', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'storefront-prod-smoke', 'Requires the live checkout UI.');
+
+  await page.route('**/api/v1/cart', route => route.fulfill({ json: { items: [cartItem] } }));
+
+  let requests = 0;
+  const releases: (() => void)[] = [];
+  await page.route('**/api/v1/delivery/options?*', async route => {
+    const attempt = ++requests;
+    await new Promise<void>(resolve => {
+      releases.push(resolve);
+    });
+    if (attempt === 1) {
+      await route.fulfill({ status: 503, json: {} });
+    } else {
+      await route.fulfill({
+        json: { rates: [], pickup: [{ id: 'pickup-1', name: 'Store pickup', street: 'Tanzania' }] },
+      });
+    }
+  });
+
+  await page.goto('/checkout');
+  const firstName = page.getByLabel(/First name/i);
+  await firstName.fill('Amani');
+  const section = page.locator('.checkout-section').filter({ hasText: 'Delivery method' });
+  const review = page.getByRole('button', { name: 'Review quote' });
+  try {
+    await expect(section.locator('.store-skeleton')).toHaveCount(2);
+    await expect(review).toBeDisabled();
+    releases[0]();
+    await expect(section.getByRole('alert')).toContainText('Delivery options could not be loaded.');
+    await expect(firstName).toHaveValue('Amani');
+
+    await section.getByRole('button', { name: 'Try again' }).click();
+    await expect(section.locator('.store-skeleton')).toHaveCount(2);
+    releases[1]();
+    await expect(section.getByRole('radio', { name: /Store pickup/ })).toBeVisible();
+    await expect(section.locator('.store-skeleton')).toHaveCount(0);
+    await expect(firstName).toHaveValue('Amani');
+  } finally {
+    for (const release of releases) release();
+  }
+});
+
+test('bag quantity waits for the confirmed cart and disables duplicate row updates @prod-smoke', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'storefront-prod-smoke', 'Requires the live shopping bag.');
+
+  let finish!: () => void;
+  const gate = new Promise<void>(resolve => {
+    finish = resolve;
+  });
+  await page.route('**/api/v1/cart', route => route.fulfill({ json: { items: [cartItem] } }));
+  await page.route('**/api/v1/cart/items/line-1', async route => {
+    expect(route.request().method()).toBe('PATCH');
+    expect(route.request().postDataJSON()).toEqual({ quantity: 2 });
+    await gate;
+    await route.fulfill({ json: { items: [{ ...cartItem, quantity: 2 }] } });
+  });
+  await page.goto('/bag');
+  const row = page.locator('.shopping-item');
+  const increase = row.getByRole('button', { name: 'Increase quantity' });
+  try {
+    await increase.click();
+    await expect(row).toHaveAttribute('aria-busy', 'true');
+    await expect(increase).toBeDisabled();
+    await expect(row.locator('output')).toHaveText('1');
+  } finally {
+    finish();
+  }
+  await expect(row).toHaveAttribute('aria-busy', 'false');
+  await expect(row.locator('output')).toHaveText('2');
+  await expect(increase).toBeEnabled();
 });

@@ -1,0 +1,48 @@
+.store-skeleton {
+  display: block;
+  background-color: var(--surface, #f3f3f3);
+  animation: store-skeleton-pulse 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes store-skeleton-pulse {
+  to { opacity: .65; }
+}
+
+.store-skeleton-grid .product-info {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+}
+
+.store-skeleton-heart {
+  position: absolute;
+  inset: 10px 10px auto auto;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  background-color: #fff;
+}
+
+.store-skeleton-title,
+.store-skeleton-meta,
+.store-skeleton-price,
+.store-skeleton-line {
+  block-size: .72rem;
+  inline-size: 76%;
+  border-radius: 2px;
+}
+
+.store-skeleton-title { block-size: .9rem; }
+.store-skeleton-meta { inline-size: 53%; }
+.store-skeleton-price { inline-size: 34%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .store-skeleton { animation: none; }
+}
+
+.store-skeleton-field { min-block-size: 46px; }
+
+.store-skeleton-rows {
+  display: grid;
+  gap: 12px;
+}

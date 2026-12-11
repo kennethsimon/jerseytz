@@ -1,8 +1,8 @@
 'use client';
 
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, useTransition, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { formatPrice } from '../../lib/catalogue';
 import { catalogueMatches, filterLabels, filterOptions, readSelections, scopedProducts, searchSortOptions, sortOptions, visibleFilters, type Filter, type Scope } from '../../lib/shop';
@@ -11,14 +11,22 @@ import { curatedSearchesFor, selectedProductsFor } from '../../lib/search-discov
 import { rememberSearch } from '../search/recent';
 import { useStorefront } from '../layout/StorefrontContext';
 import { ProductGrid } from '../products/ProductGrid';
+import { ProductGridSkeleton } from '../shared/Loading';
+import { useDelayedPending } from '../shared/useDelayedPending';
 import { Discovery } from './Discovery';
 import { FilterGroups } from './Filters';
 
 const pageSize = 4;
+const sharedDiscoveryFilters = ['size', 'brand', 'season', 'type'] as const;
 const catalogueSizes = 'auto, (max-width: 610px) 46vw, (max-width: 950px) 31vw, (max-width: 1500px) 24vw, 330px';
 
 export function Catalogue({ scope }: { scope: Scope }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [intent, setIntent] = useState<{ href: string; label: string }>();
+  const pending = isPending ? intent : undefined;
+  const showSkeleton = useDelayedPending(isPending);
   const { catalogue, liveCatalogue, products } = useStorefront();
   const searchMode = scope.path === '/search';
   const options = useMemo(() => filterOptions(scope, catalogue), [scope, catalogue]);
@@ -26,6 +34,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
   const sorts = useMemo(() => searchMode ? searchSortOptions(items) : sortOptions, [items, searchMode]);
   const selected = readSelections(searchParams, options, sorts);
   const { filters, query, sort, min, max, page } = selected;
+  const pendingSelections = pending ? readSelections(new URLSearchParams(pending.href.split('?')[1]), options, sorts) : undefined;
   const ranked = useMemo(() => searchProducts(items, query), [items, query]);
   const { results, counts } = catalogueMatches(ranked, selected, !!scope.collectionIds);
   const shown = Math.min(page * pageSize, results.length);
@@ -35,13 +44,39 @@ export function Catalogue({ scope }: { scope: Scope }) {
   const [filtersHidden, setFiltersHidden] = useState(false);
   const teamLabel = scope.category === 'club' ? 'Club' : scope.category === 'national' ? 'National team' : filterLabels.team;
 
+  function navigate(href: string, label: string) {
+    if (href === pending?.href || (!pending && href === withQuery(scope.path, searchParams))) return;
+    setIntent({ href, label });
+    startTransition(() => router.push(href, { scroll: false }));
+  }
+
+  const discoverySelections = pendingSelections ?? selected;
+
+  function discoveryHref(href: string) {
+    const [path, queryString] = href.split('?');
+    if (path !== '/shop' && !path.startsWith('/shop/')) return href;
+    const destination = new URLSearchParams(queryString);
+    // Discovery chooses the category, league or team. Carry the shared refinements.
+    for (const key of sharedDiscoveryFilters) {
+      for (const value of discoverySelections.filters[key]) destination.append(key, value);
+    }
+    if (discoverySelections.min !== undefined) destination.set('min', String(discoverySelections.min));
+    if (discoverySelections.max !== undefined) destination.set('max', String(discoverySelections.max));
+    if (discoverySelections.sort !== sorts[0][0]) destination.set('sort', discoverySelections.sort);
+    if (discoverySelections.query) destination.set('q', discoverySelections.query);
+    return withQuery(path, destination);
+  }
+
   function change(update: (next: URLSearchParams) => void, pagination = false) {
-    const next = new URLSearchParams(window.location.search);
+    const [path, query] = pending?.href.split('?') ?? [scope.path, window.location.search];
+    const next = new URLSearchParams(query);
     const current = next.toString();
     if (!pagination) next.delete('page');
     update(next);
-    const suffix = next.toString();
-    if (suffix !== current) window.history.pushState(null, '', suffix ? `${scope.path}?${suffix}` : scope.path);
+    if (next.toString() === current) return;
+    const href = withQuery(path, next);
+    if (pending) navigate(href, pending.label);
+    else window.history.pushState(null, '', href);
   }
 
   function toggle(key: Filter, value: string) {
@@ -86,10 +121,11 @@ export function Catalogue({ scope }: { scope: Scope }) {
 
   const count = `${results.length} ${results.length === 1 ? 'jersey' : 'jerseys'}`;
   const resultCount = searchMode ? `${results.length} ${results.length === 1 ? 'result' : 'results'}${query ? ` for “${query}”` : ''}` : count;
+  const unavailable = catalogue?.revision === -1;
   const comingSoon = !items.length && !query && !chips.length;
   const groupProps = {
     options, groups: visibleFilters(scope, filters).filter(key => !searchMode || options[key].length > 0), counts,
-    teamLabel, filters, min, max, onToggle: toggle, onPrice: updatePrice,
+    teamLabel, filters: pendingSelections?.filters ?? filters, min, max, onToggle: toggle, onPrice: updatePrice,
   };
 
   return (
@@ -113,10 +149,13 @@ export function Catalogue({ scope }: { scope: Scope }) {
         )}
       </header>
 
-      {!searchMode && <Discovery scope={scope} filters={filters} />}
+      {!searchMode && <Discovery scope={scope} filters={filters} hrefFor={discoveryHref} navigate={navigate} pendingHref={pending?.href} />}
 
       <div className="shop-toolbar">
-        <p className="shop-total" role="status">{resultCount}</p>
+        <p className="shop-total" role="status">
+          {pending ? <>Updating results<span className="shopping-sr-only"> for {pending.label}</span>…</>
+            : isPending ? 'Updating results…' : unavailable ? 'Results unavailable' : resultCount}
+        </p>
         <div className="shop-toolbar-actions">
           <button type="button" className="shop-outline shop-desktop-trigger" aria-expanded={!filtersHidden} aria-controls={sidebarId}
             onClick={() => setFiltersHidden(hidden => !hidden)}>
@@ -127,7 +166,7 @@ export function Catalogue({ scope }: { scope: Scope }) {
           </button>
           <label className="shop-sort">
             <span>Sort by</span>
-            <select aria-label="Sort by" value={sort} onChange={event => change(next => {
+            <select aria-label="Sort by" value={pendingSelections?.sort ?? sort} onChange={event => change(next => {
               if (event.target.value === sorts[0][0]) next.delete('sort');
               else next.set('sort', event.target.value);
             })}>
@@ -146,35 +185,49 @@ export function Catalogue({ scope }: { scope: Scope }) {
       )}
 
       <div className="shop-layout" data-filters-hidden={filtersHidden ? '' : undefined}>
-        <aside id={sidebarId} className="shop-sidebar" aria-label="Catalogue filters" hidden={filtersHidden}>
+        <aside id={sidebarId} className="shop-sidebar" aria-label="Catalogue filters" aria-busy={isPending} hidden={filtersHidden}>
           <div className="shop-filter-heading"><h2>Filters</h2>{!!chips.length && <button type="button" className="shop-clear" onClick={clear}>Clear all</button>}</div>
           <FilterGroups {...groupProps} />
         </aside>
-        <section className="shop-results" aria-label="Catalogue results">
-          {results.length > 0 ? (
-            <>
-              <ProductGrid products={results.slice(0, shown)} sizes={catalogueSizes} />
-              {results.length > pageSize && (
-                <div className="shop-pagination">
-                  <span>Showing {shown} of {results.length} jerseys</span>
-                  {shown < results.length && <button className="shop-outline" type="button" onClick={() => change(next => next.set('page', String(page + 1)), true)}>Load more <ArrowRight size={15} aria-hidden="true" /></button>}
+        <section className="shop-results" aria-label="Catalogue results" aria-busy={isPending}>
+          <div className="shop-results-stack">
+            <div inert={isPending} data-obscured={showSkeleton || (isPending && !results.length && !unavailable) ? '' : undefined}>
+              {unavailable ? (
+                <div className="shop-empty">
+                  <h2>{searchMode ? 'Search temporarily unavailable' : 'Catalogue temporarily unavailable'}</h2>
+                  <p>Try again to load the latest jerseys.</p>
+                  <button type="button" className="shop-dark-button" onClick={() => {
+                    setIntent(undefined);
+                    startTransition(() => router.refresh());
+                  }}>Try again</button>
+                </div>
+              ) : results.length > 0 ? (
+                <>
+                  <ProductGrid products={results.slice(0, shown)} sizes={catalogueSizes} />
+                  {results.length > pageSize && (
+                    <div className="shop-pagination">
+                      <span>Showing {shown} of {results.length} jerseys</span>
+                      {shown < results.length && <button className="shop-outline" type="button" onClick={() => change(next => next.set('page', String(page + 1)), true)}>Load more <ArrowRight size={15} aria-hidden="true" /></button>}
+                    </div>
+                  )}
+                </>
+              ) : searchMode ? (
+                <SearchEmpty query={query} chips={chips.length} clear={clear}
+                  edit={() => { searchInput.current?.scrollIntoView({ block: 'center' }); searchInput.current?.focus(); }}
+                  suggest={value => { rememberSearch(value, products); change(next => next.set('q', value)); }} />
+              ) : (
+                <div className="shop-empty">
+                  <h2>{comingSoon ? 'Coming Soon' : 'No Jerseys Found'}</h2>
+                  <p>{comingSoon ? 'This collection is still being prepared. Explore the jerseys in our current catalogue.' : 'Try adjusting your filters to discover more jerseys.'}</p>
+                  {chips.length ? <button type="button" className="shop-dark-button" onClick={clear}>Clear Filters</button> : query
+                    ? <button type="button" className="shop-dark-button" onClick={() => change(next => next.delete('q'))}>Clear Search</button>
+                    : <Link className="shop-dark-button" href="/shop">Shop All Jerseys <ArrowRight size={16} aria-hidden="true" /></Link>}
                 </div>
               )}
-            </>
-          ) : searchMode ? (
-            <SearchEmpty query={query} chips={chips.length} clear={clear}
-              edit={() => { searchInput.current?.scrollIntoView({ block: 'center' }); searchInput.current?.focus(); }}
-              suggest={value => { rememberSearch(value, products); change(next => next.set('q', value)); }} />
-          ) : (
-            <div className="shop-empty">
-              <h2>{comingSoon ? 'Coming Soon' : 'No Jerseys Found'}</h2>
-              <p>{comingSoon ? 'This collection is still being prepared. Explore the jerseys in our current catalogue.' : 'Try adjusting your filters to discover more jerseys.'}</p>
-              {chips.length ? <button type="button" className="shop-dark-button" onClick={clear}>Clear Filters</button> : query
-                ? <button type="button" className="shop-dark-button" onClick={() => change(next => next.delete('q'))}>Clear Search</button>
-                : <Link className="shop-dark-button" href="/shop">Shop All Jerseys <ArrowRight size={16} aria-hidden="true" /></Link>}
+              {!liveCatalogue && <p className="shop-preview">Catalogue preview · Sample prices and sizes · Stock unverified</p>}
             </div>
-          )}
-          {!liveCatalogue && <p className="shop-preview">Catalogue preview · Sample prices and sizes · Stock unverified</p>}
+            {showSkeleton && <ProductGridSkeleton />}
+          </div>
         </section>
       </div>
 
@@ -185,14 +238,18 @@ export function Catalogue({ scope }: { scope: Scope }) {
             <button type="button" className="shop-clear" onClick={clear} disabled={!chips.length}>Clear all</button>
             <button type="button" className="icon" aria-label="Close filters" onClick={() => drawer.current?.close()}><X /></button>
           </div>
-          <div className="shop-drawer-filters"><FilterGroups {...groupProps} /></div>
-          <div className="shop-drawer-bottom"><button type="button" className="shop-dark-button" onClick={() => drawer.current?.close()}>Show {count}</button></div>
+          <div className="shop-drawer-filters" aria-busy={isPending}><FilterGroups {...groupProps} /></div>
+          <div className="shop-drawer-bottom"><button type="button" className="shop-dark-button" onClick={() => drawer.current?.close()}>{isPending ? 'Updating results…' : `Show ${count}`}</button></div>
         </div>
       </dialog>
     </div>
   );
 }
 
+function withQuery(path: string, query: Pick<URLSearchParams, 'toString'>) {
+  const suffix = query.toString();
+  return suffix ? `${path}?${suffix}` : path;
+}
 
 function SearchEmpty({ query, chips, clear, edit, suggest }: {
   query: string; chips: number; clear: () => void; edit: () => void; suggest: (value: string) => void;

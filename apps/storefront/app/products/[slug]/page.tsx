@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, permanentRedirect } from 'next/navigation';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ProductGrid } from '../../../components/products/ProductGrid';
 import { PurchasePanel } from '../../../components/products/PurchasePanel';
@@ -10,6 +9,7 @@ import { readStoreCatalogue } from '../../../lib/local-catalogue';
 import { readPublicStorefrontCms } from '../../../lib/local-cms';
 import { productDescription, productTitle } from '../../../lib/product-details';
 import { siteOrigin } from '../../../lib/support/metadata';
+import { readProductRoute } from './product-route';
 import '../../shop.css';
 import '../../product.css';
 
@@ -57,12 +57,7 @@ function relatedProducts(product: Product, inventory: Product[]) {
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const catalogue = await readStoreCatalogue();
-  const inventory = catalogue?.products ?? products;
-  const alias = catalogue?.aliases[slug];
-  if (alias && !inventory.some(item => item.slug === slug)) permanentRedirect('/products/' + alias);
-  const product = inventory.find(item => item.slug === slug);
-  if (!product) notFound();
+  const { product, inventory } = await readProductRoute(slug);
   const brand = product.brandLabel ?? brands.find(([id]) => id === product.brand)?.[1];
   const category = product.category === 'national'
     ? { label: 'National Team Jerseys', href: '/shop/national-teams' }

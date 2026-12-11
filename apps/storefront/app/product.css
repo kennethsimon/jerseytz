@@ -150,3 +150,10 @@
 .pdp-thumb, .pdp-sizes span, .pdp-editions span {
   transition: border-color var(--motion-fast), background-color var(--motion-fast), color var(--motion-fast);
 }
+
+.pdp-skeleton-heading {
+  block-size: clamp(32px, 3.8vw, 54px);
+  inline-size: 82%;
+}
+
+.pdp-page .shop-breadcrumb > .store-skeleton { inline-size: min(260px, 70%); }

@@ -177,3 +177,17 @@
 .account-order-tools select { border-radius: var(--radius-control); }
 .account-order-tools select:focus-visible { outline: var(--focus-ring); }
 .account-panel :where(input, select, textarea) { border-radius: var(--radius-control); }
+
+.store-account-loading { min-block-size: 350px; }
+.store-account-nav-placeholder { min-block-size: 200px; }
+
+.store-account-order-placeholder {
+  display: grid;
+  gap: 10px;
+  border-block-start: 1px solid var(--line);
+  padding: 20px 0;
+}
+
+@media (max-width: 820px) {
+  .store-account-nav-placeholder { min-block-size: 44px; }
+}

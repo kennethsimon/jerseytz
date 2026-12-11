@@ -130,7 +130,6 @@ function StorefrontContent({
 
   useEffect(() => {
     setSaved(currentSaved());
-    setWishlistLoaded(true);
     let mounted = true;
     if (liveCatalogue) {
       void commerceApi<string[]>('account/wishlist')
@@ -140,7 +139,10 @@ function StorefrontContent({
           latestSaved.current = ids;
           setSaved(ids);
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => { if (mounted) setWishlistLoaded(true); });
+    } else {
+      setWishlistLoaded(true);
     }
     function sync(event: StorageEvent) {
       if (

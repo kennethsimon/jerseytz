@@ -1,4 +1,4 @@
-import { useId, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { filterLabels, type FacetCounts, type Filter, type FilterOptions, type Filters } from '../../lib/shop';
 
@@ -16,6 +16,7 @@ type Props = {
 
 export function FilterGroups({ options, groups, counts, teamLabel, filters, min, max, onToggle, onPrice }: Props) {
   const facetId = useId();
+  const [expanded, setExpanded] = useState<Partial<Record<Filter | 'price', boolean>>>({});
 
   function applyPrice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,8 +27,12 @@ export function FilterGroups({ options, groups, counts, teamLabel, filters, min,
   return (
     <div className="shop-filter-groups">
       {groups.map(key => (
-        <details key={key} open={key === groups[0] || !!filters[key].length ? true : undefined}>
-          <summary>
+        <details key={key} open={expanded[key] ?? (key === groups[0] || !!filters[key].length)}>
+          <summary onClick={event => {
+            event.preventDefault();
+            const open = !event.currentTarget.parentElement?.hasAttribute('open');
+            setExpanded(previous => ({ ...previous, [key]: open }));
+          }}>
             <span>{key === 'team' ? teamLabel : filterLabels[key]}{filters[key].length > 0 && <small> ({filters[key].length})</small>}</span>
             <ChevronDown size={15} aria-hidden="true" />
           </summary>
@@ -46,8 +51,12 @@ export function FilterGroups({ options, groups, counts, teamLabel, filters, min,
           </div>
         </details>
       ))}
-      <details open={min !== undefined || max !== undefined ? true : undefined}>
-        <summary><span>Price (TZS)</span><ChevronDown size={15} aria-hidden="true" /></summary>
+      <details open={expanded.price ?? (min !== undefined || max !== undefined)}>
+        <summary onClick={event => {
+          event.preventDefault();
+          const open = !event.currentTarget.parentElement?.hasAttribute('open');
+          setExpanded(previous => ({ ...previous, price: open }));
+        }}><span>Price (TZS)</span><ChevronDown size={15} aria-hidden="true" /></summary>
         <form className="shop-price" onSubmit={applyPrice} key={`${min}-${max}`}>
           <label>Minimum<input name="min" type="number" inputMode="numeric" min={0} max={Number.MAX_SAFE_INTEGER} defaultValue={min} placeholder="0" /></label>
           <label>Maximum<input name="max" type="number" inputMode="numeric" min={0} max={Number.MAX_SAFE_INTEGER} defaultValue={max} placeholder="Any" /></label>

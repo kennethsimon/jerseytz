@@ -8,8 +8,8 @@ import { formatPrice } from '../../lib/catalogue';
 import type { DeliveryQuote } from '../../lib/checkout/model';
 import { BagPhoto, PrintDetails } from '../bag/ShoppingUI';
 
-export function OrderSummary({ items, totals, delivery, quoted = false }: {
-  items: readonly BagItem[]; totals: ReturnType<typeof orderTotals>; delivery: DeliveryQuote; quoted?: boolean;
+export function OrderSummary({ items, totals, delivery, quoted = false, updating }: {
+  items: readonly BagItem[]; totals: ReturnType<typeof orderTotals>; delivery: DeliveryQuote; quoted?: boolean; updating?: string;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -26,7 +26,8 @@ export function OrderSummary({ items, totals, delivery, quoted = false }: {
         <span><ShoppingBag size={17} aria-hidden="true" /> Order summary <ChevronDown size={15} aria-hidden="true" /></span>
         <strong className="checkout-mobile-estimate"><small>{quoted ? 'Quoted total' : 'Estimated total'}</small>{formatPrice(totals.total)}</strong>
       </summary>
-      <div className="checkout-order-content">
+      {updating && <p className="checkout-estimate-note" role="status">{updating}</p>}
+      <div className="checkout-order-content" aria-busy={!!updating}>
         <div className="checkout-order-heading">
           <div><h2>Order summary</h2><p>{totals.quantity} {totals.quantity === 1 ? 'item' : 'items'}</p></div>
           <Link className="checkout-link" href="/bag">Edit Bag</Link>

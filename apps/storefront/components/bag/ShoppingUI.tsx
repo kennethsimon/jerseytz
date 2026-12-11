@@ -25,13 +25,13 @@ export function ShoppingEmpty({ wishlist = false }: { wishlist?: boolean }) {
   </section>;
 }
 
-export function QuantityControl({ label, value, maximum, onChange }: {
-  label: string; value: number; maximum: number; onChange: (value: number) => void;
+export function QuantityControl({ label, value, maximum, disabled = false, onChange }: {
+  label: string; value: number; maximum: number; disabled?: boolean; onChange: (value: number) => void;
 }) {
   return <div className="shopping-quantity" role="group" aria-label={label}>
-    <button type="button" aria-label="Decrease quantity" disabled={value <= 1} onClick={() => onChange(value - 1)}><Minus size={16} aria-hidden="true" /></button>
+    <button type="button" aria-label="Decrease quantity" disabled={disabled || value <= 1} onClick={() => onChange(value - 1)}><Minus size={16} aria-hidden="true" /></button>
     <output aria-label={label}>{value}</output>
-    <button type="button" aria-label="Increase quantity" disabled={value >= maximum} onClick={() => onChange(value + 1)}><Plus size={16} aria-hidden="true" /></button>
+    <button type="button" aria-label="Increase quantity" disabled={disabled || value >= maximum} onClick={() => onChange(value + 1)}><Plus size={16} aria-hidden="true" /></button>
   </div>;
 }
 

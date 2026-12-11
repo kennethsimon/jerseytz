@@ -14,6 +14,8 @@ import {
 } from '../../lib/bag';
 import { useStorefront } from '../layout/StorefrontContext';
 import { ProductGrid } from '../products/ProductGrid';
+import { BagSkeleton } from '../shared/Loading';
+import { useDelayedPending } from '../shared/useDelayedPending';
 import { ConfigurationDrawer } from './ConfigurationDrawer';
 import { BagPhoto, PrintDetails, QuantityControl, ShoppingEmpty } from './ShoppingUI';
 import { useBag } from './BagProvider';
@@ -24,6 +26,7 @@ export function BagContents() {
   const {
     items,
     ready,
+    settleCommerce,
     commerceError,
     unavailable,
     discountCode,
@@ -36,6 +39,8 @@ export function BagContents() {
     setQuantity,
   } = useBag();
   const { saveProduct, products, liveCatalogue } = useStorefront();
+  const showSkeleton = useDelayedPending(!ready);
+  const [pendingLines, setPendingLines] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<{
     line: BagItem;
     product: Product;
@@ -60,13 +65,28 @@ export function BagContents() {
     document.getElementById('shopping-title')?.focus({ preventScroll: true });
   }
 
-  function removeLine(item: BagItem, moving = false) {
+  async function confirmLine(key: string, label: string) {
+    if (!liveCatalogue) return true;
+    setPendingLines(previous => ({ ...previous, [key]: label }));
+    try {
+      return await settleCommerce();
+    } finally {
+      setPendingLines(previous => {
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
+    }
+  }
+
+  async function removeLine(item: BagItem, moving = false) {
     if (moving && !saveProduct(item.productId)) {
       setNotice({ message: 'This jersey could not be saved.' });
       return;
     }
-    const removed = remove(bagItemKey(item));
-    if (!removed) return;
+    const key = bagItemKey(item);
+    const removed = remove(key);
+    if (!removed || !await confirmLine(key, 'Removing…')) return;
     focusTitle();
     const message = moving
       ? `${item.name} saved to your wishlist.${item.personalization ? ' Your printing choices are excluded.' : ''}`
@@ -123,36 +143,41 @@ export function BagContents() {
             <button
               className="shopping-text"
               type="button"
-              onClick={() => {
+              disabled={!!pendingLines[bagItemKey(notice.undo)]}
+              onClick={async () => {
                 const item = notice.undo;
                 if (!item) return;
-                focusTitle();
-                setNotice(
-                  add(item)
-                    ? { message: `${item.name} restored to your bag.` }
-                    : {
-                        message: 'This item exceeds the available stock or purchase limit.',
-                        undo: item,
-                      },
-                );
+                if (!add(item)) {
+                  setNotice({
+                    message: 'This item exceeds the available stock or purchase limit.',
+                    undo: item,
+                  });
+                  return;
+                }
+                if (await confirmLine(bagItemKey(item), 'Restoring…')) {
+                  focusTitle();
+                  setNotice({ message: `${item.name} restored to your bag.` });
+                }
               }}
             >
-              Undo
+              {pendingLines[bagItemKey(notice.undo)] ? 'Restoring…' : 'Undo'}
             </button>
           )}
         </div>
       )}
-      {ready && !items.length && <ShoppingEmpty />}
+      {showSkeleton && <BagSkeleton />}
+      {ready && !items.length && !commerceError && <ShoppingEmpty />}
       {items.length > 0 && (
         <>
           <div className="shopping-bag-layout">
             <ul className="shopping-items">
               {items.map(item => {
                 const key = bagItemKey(item);
+                const pending = pendingLines[key];
                 const product = bagProduct(item, products);
                 const description = `${item.name}, size ${item.size}${item.personalization ? `, ${item.personalization.name} ${item.personalization.number}` : ''}`;
                 return (
-                  <li className="shopping-item" key={key}>
+                  <li className="shopping-item" key={key} aria-busy={!!pending}>
                     <BagPhoto item={item} />
                     <div className="shopping-item-info">
                       <h2>
@@ -174,10 +199,12 @@ export function BagContents() {
                           label={`Quantity for ${description}`}
                           value={item.quantity}
                           maximum={variantCapacity(items, item, key)}
-                          onChange={quantity => {
-                            if (setQuantity(key, quantity))
-                              setAnnouncement(`${item.name} quantity updated to ${quantity}.`);
-                            else
+                          disabled={!!pending}
+                          onChange={async quantity => {
+                            if (setQuantity(key, quantity)) {
+                              if (await confirmLine(key, 'Updating quantity…'))
+                                setAnnouncement(`${item.name} quantity updated to ${quantity}.`);
+                            } else
                               setNotice({
                                 message:
                                   'This quantity exceeds the available stock or purchase limit.',
@@ -188,12 +215,14 @@ export function BagContents() {
                           {formatPrice(lineTotal(item))}
                         </strong>
                       </div>
+                      {pending && <p className="shopping-muted">{pending}</p>}
                       <div className="shopping-item-actions">
                         {product && (
                           <button
                             type="button"
                             className="shopping-text"
                             aria-label={`Edit ${description}`}
+                            disabled={!!pending}
                             onClick={event =>
                               setEditing({ line: item, product, trigger: event.currentTarget })
                             }
@@ -205,7 +234,8 @@ export function BagContents() {
                           type="button"
                           className="shopping-text"
                           aria-label={`Remove ${description}`}
-                          onClick={() => removeLine(item)}
+                            disabled={!!pending}
+                          onClick={() => void removeLine(item)}
                         >
                           Remove
                         </button>
@@ -213,7 +243,8 @@ export function BagContents() {
                           type="button"
                           className="shopping-text"
                           aria-label={`Move to wishlist: ${description}`}
-                          onClick={() => removeLine(item, true)}
+                            disabled={!!pending}
+                          onClick={() => void removeLine(item, true)}
                         >
                           Move to Wishlist
                         </button>
@@ -223,7 +254,7 @@ export function BagContents() {
                 );
               })}
             </ul>
-            <aside className="shopping-summary" aria-labelledby="order-summary">
+            <aside className="shopping-summary" aria-labelledby="order-summary" aria-busy={Object.keys(pendingLines).length > 0}>
               <h2 id="order-summary">Order Summary</h2>
               <dl>
                 <div>

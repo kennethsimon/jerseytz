@@ -1,5 +1,6 @@
 'use client';
 
+import { CheckoutLoading } from './CheckoutLoading';
 import { useMemo, useRef, useState, useTransition, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -103,7 +104,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
       <h1>Checkout</h1>
       {items.length > 0 && <p>Guest checkout <span aria-hidden="true">·</span> Tanzania <Link className="checkout-link checkout-account-link" href={authHref('login', '/checkout')}>Sign in</Link></p>}
     </div>
-    {!ready || !draftReady ? <p className="checkout-loading" role="status">Loading your checkout…</p>
+    {!ready || !draftReady ? <CheckoutLoading />
       : !items.length ? <section className="checkout-empty">
         <ShoppingBag size={29} strokeWidth={1.5} aria-hidden="true" />
         <h2>{bagChanged ? 'Your jerseys are no longer available.' : 'Your bag is empty.'}</h2>
@@ -126,7 +127,7 @@ export function Checkout({ configuration = checkoutConfiguration }: { configurat
         </div>}
         {quantityIssue && <p className="checkout-alert" role="alert">One or more quantities exceed the current limit. <Link className="checkout-link" href="/bag">Update Bag</Link></p>}
         <div className="checkout-layout">
-          <OrderSummary items={items} totals={totals} delivery={delivery} />
+          <OrderSummary items={items} totals={totals} delivery={delivery} updating={discountPending ? 'Updating the discount and total…' : undefined} />
           <form className="checkout-form" ref={form} noValidate onSubmit={review}>
             <section className="checkout-section" aria-labelledby="checkout-contact">
               <h2 id="checkout-contact">Contact information</h2>

@@ -252,3 +252,12 @@
   animation: section-reveal var(--motion-normal) var(--ease-enter) both;
 }
 .shop-toolbar select { border-radius: var(--radius-control); }
+
+.shop-discovery a[data-pending], .shop-team-rail a[data-pending] {
+  color: #ba0029;
+  background: var(--surface, #f3f3f3);
+}
+
+.shop-results-stack { display: grid; }
+.shop-results-stack > * { grid-area: 1 / 1; min-width: 0; align-self: start; }
+.shop-results-stack > [data-obscured] { visibility: hidden; }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -10,6 +10,8 @@ import { searchDiscovery, selectedProductsFor, type SearchLink } from '../../lib
 import { teamArtwork } from '../../lib/team-artwork';
 import { useStorefront } from '../layout/StorefrontContext';
 import { ProductGrid } from '../products/ProductGrid';
+import { ProductGridSkeleton } from '../shared/Loading';
+import { useDelayedPending } from '../shared/useDelayedPending';
 import { clearRecentSearches, readRecentSearches, rememberSearch } from './recent';
 
 function LinkGroup({ title, entries, close, record = false, clear }: {
@@ -45,7 +47,11 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
   const router = useRouter();
   const [draft, setDraft] = useState(initialQuery);
   const [recent, setRecent] = useState<string[]>([]);
-  const query = cleanSearch(draft);
+  const currentQuery = cleanSearch(draft);
+  const query = useDeferredValue(currentQuery);
+  const [retrying, startRetry] = useTransition();
+  const pending = query !== currentQuery || retrying;
+  const showSkeleton = useDelayedPending(pending);
   const results = useMemo(() => query ? searchProducts(products, query) : [], [query, products]);
   const discovery = useMemo(() => searchDiscovery(results, query, catalogue), [results, query, catalogue]);
   const unavailable = catalogue?.revision === -1;
@@ -93,7 +99,7 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
       close(true);
       return;
     }
-    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    if (pending || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     const shortcuts = Array.from(dialog.current?.querySelectorAll<HTMLAnchorElement>('[data-search-suggestion]') ?? []);
     const target = event.target;
     if (target !== input.current && !shortcuts.includes(target as HTMLAnchorElement)) return;
@@ -114,10 +120,10 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
           <Link className="wordmark" href="/" aria-label="JerseyTZ home" onNavigate={() => close()}>JERSEY<strong>TZ</strong><span>.</span></Link>
           <form role="search" action="/search" onSubmit={event => {
             event.preventDefault();
-            if (!query) return;
-            rememberSearch(query, products);
+            if (!currentQuery) return;
+            rememberSearch(currentQuery, products);
             close();
-            router.push(searchHref(query));
+            router.push(searchHref(currentQuery));
           }}>
             <button type="submit" className="icon jersey-search-submit" aria-label="Submit search"><Search size={20} aria-hidden="true" /></button>
             <input ref={input} type="search" name="q" aria-label="Search jerseys, teams or brands"
@@ -131,9 +137,9 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
         </div>
       </div>
       <p id="jersey-search-keyboard" className="shopping-sr-only">Use the arrow keys to move through suggestions, or press Enter to search.</p>
-      <p className="shopping-sr-only" role="status">{unavailable ? 'Search is temporarily unavailable.' : query ? `${results.length} matching ${results.length === 1 ? 'jersey' : 'jerseys'}` : 'Search suggestions available.'}</p>
+      <p className="shopping-sr-only" role="status">{pending ? 'Updating search results…' : unavailable ? 'Search is temporarily unavailable.' : query ? `${results.length} matching ${results.length === 1 ? 'jersey' : 'jerseys'}` : 'Search suggestions available.'}</p>
       <div className="shell jersey-search-body" data-query={query ? '' : undefined}>
-        <aside className="jersey-search-links" aria-label="Search suggestions">
+        <aside className="jersey-search-links" aria-label="Search suggestions" inert={pending}>
           {!query && <LinkGroup title="Recent searches" close={() => close()} record entries={recent.map(label => ({ label, id: label, href: searchHref(label) }))}
             clear={() => { clearRecentSearches(); setRecent([]); input.current?.focus(); }} />}
           <LinkGroup title={query && results.length ? 'Suggested searches' : 'Popular searches'} close={() => close()} record entries={query && !results.length ? searchDiscovery([], '').suggestions : discovery.suggestions} />
@@ -142,28 +148,35 @@ export function SearchOverlay({ trigger, initialQuery, onClose }: {
           <LinkGroup title="Brands" close={() => close()} entries={discovery.brands} />
           <LinkGroup title={query ? 'Collections' : 'Featured collections'} close={() => close()} entries={discovery.collections} />
         </aside>
-        <section className="jersey-search-products" key={query ? (results.length ? 'results' : 'empty') : 'discovery'} aria-label={query ? 'Matching products' : 'Selected jerseys'}>
+        <section className="jersey-search-products" aria-busy={pending} aria-label={query ? 'Matching products' : 'Selected jerseys'}>
           <header>
-            <div><h2>{unavailable ? 'Search is temporarily unavailable.' : query ? (results.length ? 'Matching jerseys' : 'No matches found.') : 'Discover jerseys'}</h2>
-              {query && results.length > 0 && <p>{results.length} {results.length === 1 ? 'result' : 'results'}</p>}
+            <div><h2>{pending ? 'Updating results…' : unavailable ? 'Search is temporarily unavailable.' : query ? (results.length ? 'Matching jerseys' : 'No matches found.') : 'Discover jerseys'}</h2>
+              {!pending && query && results.length > 0 && <p>{results.length} {results.length === 1 ? 'result' : 'results'}</p>}
             </div>
-            {!!results.length && <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query, products); close(); }}>
+            {!pending && !!results.length && <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query, products); close(); }}>
               View all results <ArrowRight size={15} aria-hidden="true" />
             </Link>}
           </header>
-          {unavailable
-            ? <div className="jersey-search-empty">
-              <p>Try reopening search in a moment, or visit the shop.</p>
-              <Link className="jersey-search-text" href="/shop" onNavigate={() => close()}>Browse jerseys</Link>
-            </div>
-            : displayed.length > 0
-            ? <ProductGrid products={displayed} sizes="(max-width: 700px) 46vw, (max-width: 1100px) 32vw, 234px" onProductLink={() => { if (query) rememberSearch(query, products); close(); }} />
-            : <div className="jersey-search-empty">
-              <p>No jerseys match “{query}”. Try another team, brand or jersey name.</p>
-              <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query, products); close(); }}>
-                See search results <ArrowDownLeft size={15} aria-hidden="true" />
-              </Link>
-            </div>}
+          {showSkeleton ? <ProductGridSkeleton /> : null}
+          <div inert={pending} hidden={showSkeleton || (pending && !displayed.length)}>
+            {unavailable
+              ? <div className="jersey-search-empty">
+                <p>Try loading the catalogue again, or visit the shop.</p>
+                <button type="button" className="jersey-search-text" onClick={() => {
+                  input.current?.focus();
+                  startRetry(() => router.refresh());
+                }}>Try again</button>
+                <Link className="jersey-search-text" href="/shop" onNavigate={() => close()}>Browse jerseys</Link>
+              </div>
+              : displayed.length > 0
+              ? <ProductGrid products={displayed} sizes="(max-width: 700px) 46vw, (max-width: 1100px) 32vw, 234px" onProductLink={() => { if (query) rememberSearch(query, products); close(); }} />
+              : <div className="jersey-search-empty">
+                <p>No jerseys match “{query}”. Try another team, brand or jersey name.</p>
+                <Link className="jersey-search-text" href={searchHref(query)} onNavigate={() => { rememberSearch(query, products); close(); }}>
+                  See search results <ArrowDownLeft size={15} aria-hidden="true" />
+                </Link>
+              </div>}
+          </div>
         </section>
       </div>
     </div>

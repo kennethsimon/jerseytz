@@ -5,7 +5,15 @@ import { teamArtwork } from '../../lib/team-artwork';
 import { discoveryLinks, teamOptions, type Filters, type Scope } from '../../lib/shop';
 import { useStorefront } from '../layout/StorefrontContext';
 
-export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }) {
+type Props = {
+  scope: Scope;
+  filters: Filters;
+  hrefFor: (href: string) => string;
+  navigate: (href: string, label: string) => void;
+  pendingHref?: string;
+};
+
+export function Discovery({ scope, filters, hrefFor, navigate, pendingHref }: Props) {
   const { images, products, catalogue } = useStorefront();
   const clubs = products.filter(product => product.category === 'club');
   const nations = products.filter(product => product.category === 'national');
@@ -24,6 +32,26 @@ export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }
     href: nationsPage ? `/shop/national-teams?team=${slug}` : `/shop/club/${slug}`,
     selected: selectedTeams.includes(slug),
   })) : [];
+
+  function link(href: string, label: string) {
+    const destination = hrefFor(href);
+    if (href !== '/shop' && !href.startsWith('/shop/')) return { href: destination };
+
+    const [path, query] = href.split('?');
+    const [pendingPath, pendingQuery] = pendingHref?.split('?') ?? [];
+    const isPending = path === pendingPath &&
+      new URLSearchParams(query).get('team') === new URLSearchParams(pendingQuery).get('team');
+
+    return {
+      href: destination,
+      prefetch: false as const,
+      'data-pending': isPending ? '' : undefined,
+      onNavigate: (event: { preventDefault: () => void }) => {
+        event.preventDefault();
+        navigate(destination, label);
+      },
+    };
+  }
 
   return (
     <>
@@ -49,7 +77,7 @@ export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }
             }
 
             return (
-              <Link key={href} href={href} data-selected={selected ? '' : undefined} aria-current={current ? 'page' : undefined}
+              <Link key={href} {...link(href, label)} data-selected={selected ? '' : undefined} aria-current={current ? 'page' : undefined}
                 aria-label={selected && !current ? `${label}, selected, ${count} ${count === 1 ? 'jersey' : 'jerseys'}` : undefined}>
                 {label}{number}
               </Link>
@@ -59,14 +87,14 @@ export function Discovery({ scope, filters }: { scope: Scope; filters: Filters }
       )}
       {!!teams.length && (
         <nav className={`shop-team-rail${teams.some(team => team.art) ? ' has-art' : ''}`} aria-label={nationsPage ? 'Browse national teams' : 'Browse clubs'}>
-          <Link href={allTeams.href} data-selected={allTeams.active ? '' : undefined} aria-current={allTeams.active ? 'page' : undefined}>
+          <Link {...link(allTeams.href, allTeams.label)} data-selected={allTeams.active ? '' : undefined} aria-current={allTeams.active ? 'page' : undefined}>
             <span className="shop-team-art"><LayoutGrid size={23} strokeWidth={1.5} aria-hidden="true" /></span>
             <span className="shop-team-name">{allTeams.label}</span>
           </Link>
           {teams.map(team => {
             const current = team.selected && selectedTeams.length === 1;
             return (
-              <Link key={team.href} href={team.href} data-selected={team.selected ? '' : undefined} aria-current={current ? 'page' : undefined}
+              <Link key={team.href} {...link(team.href, team.label)} data-selected={team.selected ? '' : undefined} aria-current={current ? 'page' : undefined}
                 aria-label={team.selected && !current ? `${team.label}, selected` : undefined}>
                 {team.art && <span className="shop-team-art"><Image src={team.art} alt="" width={52} height={52} unoptimized /></span>}
                 <span className="shop-team-name">{team.label}</span>
